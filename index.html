@@ -153,12 +153,8 @@
       justify-content: center;
     }
 
-    body.app-locked,
-    html.modal-locked,
-    body.modal-locked {
-      overflow: hidden !important;
-      overscroll-behavior: none !important;
-      touch-action: none;
+    body.app-locked {
+      overflow: hidden;
     }
 
     /* 4-Digit iPhone-style PIN Lock Screen */
@@ -1453,8 +1449,6 @@
       align-items: flex-end;
       justify-content: center;
       opacity: 0;
-      overscroll-behavior: contain;
-      touch-action: none;
       transition: opacity 0.25s var(--ease-smooth);
     }
 
@@ -1479,9 +1473,6 @@
       animation: sheetRise 0.36s var(--ease-spring);
       max-height: 88dvh;
       overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      touch-action: pan-y;
       scrollbar-width: none;
       transition: var(--theme-transition);
     }
@@ -3638,43 +3629,6 @@
     const BACKUP_CIPHER_PREFIX = 'PFENC1:';
     const BACKUP_KEY_BYTES = [0x50, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x46, 0x6c, 0x6f, 0x77, 0x32, 0x30, 0x32, 0x36, 0x21, 0x23];
 
-    let savedScrollY = 0;
-
-    function syncBodyModalScrollLock() {
-      const anyModalOpen = Boolean(document.querySelector('.modal-backdrop.open'));
-      const htmlEl = document.documentElement;
-      const bodyEl = document.body;
-
-      if (anyModalOpen) {
-        if (!bodyEl.classList.contains('modal-locked')) {
-          savedScrollY = window.scrollY || window.pageYOffset || 0;
-          htmlEl.classList.add('modal-locked');
-          bodyEl.classList.add('modal-locked');
-          bodyEl.style.position = 'fixed';
-          bodyEl.style.top = `-${savedScrollY}px`;
-          bodyEl.style.left = '0';
-          bodyEl.style.right = '0';
-          bodyEl.style.width = '100%';
-        }
-      } else if (bodyEl.classList.contains('modal-locked')) {
-        htmlEl.classList.remove('modal-locked');
-        bodyEl.classList.remove('modal-locked');
-        bodyEl.style.position = '';
-        bodyEl.style.top = '';
-        bodyEl.style.left = '';
-        bodyEl.style.right = '';
-        bodyEl.style.width = '';
-        window.scrollTo(0, savedScrollY);
-      }
-    }
-
-    function setModalOpen(backdropId, isOpen) {
-      const el = document.getElementById(backdropId);
-      if (!el) return;
-      el.classList.toggle('open', Boolean(isOpen));
-      syncBodyModalScrollLock();
-    }
-
     let pfAudioCtx = null;
     function ensureAudioContext() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -5739,7 +5693,7 @@
       document.getElementById('txActionIcon').textContent = cat.icon;
       document.getElementById('txActionTitle').textContent = `${cat.name} (${amtStr})`;
       document.getElementById('txActionSub').textContent = `${card.name} • ${dateStr}${tx.note ? ` • "${tx.note}"` : ''}`;
-      setModalOpen('txActionBackdrop', true);
+      document.getElementById('txActionBackdrop').classList.add('open');
     }
 
     function revertTransactionBalance(tx) {
@@ -5852,115 +5806,136 @@
       const amount = parseFloat(document.getElementById('nativeAmountInput').value) || 0;
       const fromCard = state.cards[activeCardIndex] || state.cards[0];
       const toCardId = document.getElementById('transferToSelect').value;
-      const toCard = state.cards.find(c => c.id === toCardId);
-
-      const rateContainer = document.getElementById('fxRateFieldsContainer');
-      const chargeContainer = document.getElementById('chargeModeContainer');
-      const rateLabel = document.getElementById('fxRateLabel');
-      const rateInput = document.getElementById('manualRateInput');
-      const feeInput = document.getElementById('manualFeeInput');
-      const chargeMode = document.getElementById('chargeModeSelect').value;
-      const summaryBox = document.getElementById('transferFxSummary');
-
-      if (!toCard) return;
+      const toCard = state.cards.find(c => c.id === toCardId) || state.cards.find(c => c.id !== fromCard.id);
+      if (!fromCard || !toCard) return;
 
       const sameCurrency = fromCard.currency === toCard.currency;
-      const fromSym = (CURRENCY_META[fromCard.currency] || CURRENCY_META.EUR).symbol;
-      const toSym = (CURRENCY_META[toCard.currency] || CURRENCY_META.EUR).symbol;
-
-      rateContainer.style.display = 'flex';
-      chargeContainer.style.display = 'block';
+      const rateInput = document.getElementById('manualRateInput');
+      const rateLabel = document.getElementById('fxRateLabel');
+      const fee = Math.max(0, parseFloat(document.getElementById('manualFeeInput').value) || 0);
+      const chargeMode = document.getElementById('chargeModeSelect').value;
 
       if (sameCurrency) {
-        rateLabel.textContent = `Rate (${fromCard.currency} ➔ ${toCard.currency})`;
         rateInput.value = '1';
         rateInput.disabled = true;
+        rateLabel.textContent = `Rate (${fromCard.currency} = ${toCard.currency})`;
       } else {
-        rateLabel.textContent = `Rate (1 ${fromCard.currency} = ? ${toCard.currency})`;
         rateInput.disabled = false;
-        if (rateInput.value === '1' || !rateInput.value) {
-          rateInput.value = (fromCard.currency === 'EUR' && toCard.currency === 'BDT') ? '130' : '1.08';
+        if (parseFloat(rateInput.value) === 1 || !rateInput.value) {
+          rateInput.value = fromCard.currency === 'EUR' && toCard.currency === 'BDT' ? '130' : '1';
         }
+        rateLabel.textContent = `Rate (1 ${fromCard.currency} = ? ${toCard.currency})`;
       }
 
-      const rate = parseFloat(rateInput.value) || 1;
-      const fee = parseFloat(feeInput.value) || 0;
-
-      let netForConversion = amount;
-      let totalDeductedFromSender = amount;
+      const rate = sameCurrency ? 1 : (parseFloat(rateInput.value) || 1);
+      let netAmountToConvert = amount;
+      let totalDeductedFromSource = amount;
 
       if (chargeMode === 'deduct_from_amount') {
-        netForConversion = Math.max(0, amount - fee);
-        totalDeductedFromSender = amount;
+        netAmountToConvert = Math.max(0, amount - fee);
+        totalDeductedFromSource = amount;
       } else {
-        netForConversion = amount;
-        totalDeductedFromSender = amount + fee;
+        netAmountToConvert = amount;
+        totalDeductedFromSource = amount + fee;
       }
 
-      const receiverGets = netForConversion * rate;
-
+      const convertedReceiverGets = netAmountToConvert * rate;
+      const summaryBox = document.getElementById('transferFxSummary');
       summaryBox.innerHTML = `
-        <div><strong>${t('btnTransfer')}:</strong> ${fromSym}${totalDeductedFromSender.toFixed(2)} (${fromCard.name}) ➔ ${toSym}${receiverGets.toFixed(2)} (${toCard.name})</div>
-        <div>${t('serviceCharge')}: ${fromSym}${fee.toFixed(2)} • ${t('chargeType')}: ${chargeMode === 'deduct_from_amount' ? t('inclusiveCharge') : t('exclusiveCharge')}</div>
+        <div><strong>${t('totalBalanceLabel')}:</strong> ${formatMoney(totalDeductedFromSource, fromCard.currency, true)} (${fromCard.name})</div>
+        <div><strong>Fee:</strong> ${formatMoney(fee, fromCard.currency, true)} • <strong>Rate:</strong> 1 ${fromCard.currency} = ${rate} ${toCard.currency}</div>
+        <div style="color:var(--emerald);font-weight:800;"><strong>Receiver Gets:</strong> ${formatMoney(convertedReceiverGets, toCard.currency, true)} (${toCard.name})</div>
       `;
+    }
+
+    function closeEntryOverlay() {
+      document.getElementById('entryOverlay').classList.remove('open');
+      editingTxId = null;
+      const banner = document.getElementById('liveBudgetBanner');
+      if (banner) {
+        banner.classList.remove('visible');
+        banner.innerHTML = '';
+      }
     }
 
     function renderCategoryStrip() {
       const strip = document.getElementById('catStrip');
       strip.innerHTML = '';
 
-      if (entryMode !== 'transfer') {
-        state.categories.forEach(cat => {
-          const item = document.createElement('div');
-          item.className = 'cat-item' + (selectedCatId === cat.id ? ' selected' : '');
-          item.innerHTML = `<div class="cat-circle">${cat.icon}</div><span class="cat-label">${cat.name}</span>`;
-          item.addEventListener('click', () => {
-            triggerHaptic();
-            selectedCatId = cat.id;
-            renderCategoryStrip();
-            updateLiveExpenseBudgetBanner();
-          });
-          strip.appendChild(item);
+      state.categories.forEach(cat => {
+        const div = document.createElement('div');
+        div.className = 'cat-item' + (selectedCatId === cat.id ? ' selected' : '');
+        div.innerHTML = `
+          <div class="cat-circle">${cat.icon}</div>
+          <span class="cat-label">${cat.name}</span>
+        `;
+        div.addEventListener('click', () => {
+          triggerHaptic();
+          selectedCatId = cat.id;
+          renderCategoryStrip();
+          updateLiveExpenseBudgetBanner();
         });
-      }
-
-      const addBtn = document.createElement('div');
-      addBtn.className = 'cat-item';
-      addBtn.innerHTML = `<div class="cat-circle" style="border:2px dashed var(--text-muted);font-size:20px;">+</div><span class="cat-label">${t('customLabel')}</span>`;
-      addBtn.addEventListener('click', () => {
-        triggerHaptic();
-        renderIconPicker();
-        setModalOpen('customCatBackdrop', true);
+        strip.appendChild(div);
       });
-      strip.appendChild(addBtn);
+
+      const addCustom = document.createElement('div');
+      addCustom.className = 'cat-item';
+      addCustom.innerHTML = `
+        <div class="cat-circle" style="border:1.5px dashed var(--text-muted);font-size:20px;">+</div>
+        <span class="cat-label">${t('customLabel')}</span>
+      `;
+      addCustom.addEventListener('click', () => {
+        renderIconPicker();
+        document.getElementById('customCatBackdrop').classList.add('open');
+      });
+      strip.appendChild(addCustom);
+    }
+
+    function renderIconPicker() {
+      const grid = document.getElementById('iconPickerGrid');
+      grid.innerHTML = '';
+      ICON_LIBRARY.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'icon-choice' + (selectedNewIcon === emoji ? ' active' : '');
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => {
+          selectedNewIcon = emoji;
+          renderIconPicker();
+        });
+        grid.appendChild(btn);
+      });
     }
 
     function renderPresets(currency) {
       const row = document.getElementById('presetsRow');
       row.innerHTML = '';
-      const values = currency === 'BDT' ? [500, 1000, 2000, 5000] : [5, 10, 20, 50, 100];
+      const values = currency === 'BDT' ? [500, 1000, 5000, 10000] : [5, 20, 50, 100];
       const sym = (CURRENCY_META[currency] || CURRENCY_META.EUR).symbol;
+
       values.forEach(val => {
-        const chip = document.createElement('button');
-        chip.className = 'preset-chip';
-        chip.textContent = `${sym}${val}`;
-        chip.addEventListener('click', () => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-chip';
+        btn.textContent = `${sym}${val}`;
+        btn.addEventListener('click', () => {
           triggerHaptic();
           document.getElementById('nativeAmountInput').value = val;
-          updateLiveExpenseBudgetBanner();
           if (entryMode === 'transfer') updateTransferLiveCalculation();
+          updateLiveExpenseBudgetBanner();
         });
-        row.appendChild(chip);
+        row.appendChild(btn);
       });
     }
 
     function handleTransactionSubmit() {
       ensureAudioContext();
+      reconcileVaultReservesWithCards();
       const amount = parseFloat(document.getElementById('nativeAmountInput').value);
       const note = document.getElementById('entryNoteInput').value.trim();
       const card = state.cards[activeCardIndex] || state.cards[0];
 
-      if (entryMode !== 'transfer' && !selectedCatId) {
+      if (!selectedCatId) {
         showToast(t('selectCatFirst'), true);
         return;
       }
@@ -5968,6 +5943,8 @@
         showToast(t('validAmountErr'), true);
         return;
       }
+
+      const catObj = state.categories.find(c => c.id === selectedCatId) || state.categories[0];
 
       if (editingTxId) {
         const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
@@ -5981,169 +5958,173 @@
       let transferFee = 0;
       let exchangeRate = 1;
       let chargeMode = 'deduct_from_amount';
-      let totalDeducted = amount;
+      let totalDeductedFromSource = amount;
 
       if (entryMode === 'transfer' && state.cards.length > 1) {
         toCardId = document.getElementById('transferToSelect').value;
         const toCard = state.cards.find(c => c.id === toCardId);
-        exchangeRate = parseFloat(document.getElementById('manualRateInput').value) || 1;
-        transferFee = parseFloat(document.getElementById('manualFeeInput').value) || 0;
+        transferFee = Math.max(0, parseFloat(document.getElementById('manualFeeInput').value) || 0);
         chargeMode = document.getElementById('chargeModeSelect').value;
+        const sameCurrency = card.currency === toCard.currency;
+        exchangeRate = sameCurrency ? 1 : (parseFloat(document.getElementById('manualRateInput').value) || 1);
 
-        let netForConversion = amount;
+        let netToConvert = amount;
         if (chargeMode === 'deduct_from_amount') {
-          netForConversion = Math.max(0, amount - transferFee);
-          totalDeducted = amount;
+          netToConvert = Math.max(0, amount - transferFee);
+          totalDeductedFromSource = amount;
         } else {
-          netForConversion = amount;
-          totalDeducted = amount + transferFee;
+          netToConvert = amount;
+          totalDeductedFromSource = amount + transferFee;
         }
+        convertedAmount = netToConvert * exchangeRate;
+      }
 
-        const freeSenderBal = getFreeSpendableBalance(card);
-        if (totalDeducted > freeSenderBal) {
-          if (editingTxId) {
-            const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
-            if (oldIdx !== -1) applyTransactionToCards(state.transactions[oldIdx]);
-          }
-          const msg = Number(card.balance) >= totalDeducted ? t('vaultLockedErr') : t('insufficientBal');
-          playConfirmationAnimation(false, amount, card.currency, msg);
-          return;
+      const freeSpendable = getFreeSpendableBalance(card);
+      const reservedAmt = getReservedAmountOnCard(card.id);
+
+      if (entryMode === 'expense' && Number(card.balance) < amount) {
+        if (editingTxId) {
+          const oldTx = state.transactions.find(t => t.id === editingTxId);
+          if (oldTx) applyTransactionBalanceDirect(oldTx);
         }
+        runConfirmationAnimation(false, card, amount, catObj, t('insufficientBal'), false);
+        return;
+      }
 
-        convertedAmount = netForConversion * exchangeRate;
-        card.balance = Number(card.balance) - totalDeducted;
+      if (entryMode === 'expense' && reservedAmt > 0 && amount > freeSpendable) {
+        if (editingTxId) {
+          const oldTx = state.transactions.find(t => t.id === editingTxId);
+          if (oldTx) applyTransactionBalanceDirect(oldTx);
+        }
+        runConfirmationAnimation(false, card, amount, catObj, t('vaultLockedErr'), false);
+        return;
+      }
+
+      if (entryMode === 'transfer' && Number(card.balance) < totalDeductedFromSource) {
+        if (editingTxId) {
+          const oldTx = state.transactions.find(t => t.id === editingTxId);
+          if (oldTx) applyTransactionBalanceDirect(oldTx);
+        }
+        runConfirmationAnimation(false, card, totalDeductedFromSource, catObj, t('insufficientBal'), false);
+        return;
+      }
+
+      if (entryMode === 'transfer' && reservedAmt > 0 && totalDeductedFromSource > freeSpendable) {
+        if (editingTxId) {
+          const oldTx = state.transactions.find(t => t.id === editingTxId);
+          if (oldTx) applyTransactionBalanceDirect(oldTx);
+        }
+        runConfirmationAnimation(false, card, totalDeductedFromSource, catObj, t('vaultLockedErr'), false);
+        return;
+      }
+
+      if (entryMode === 'add') {
+        card.balance = Number(card.balance) + amount;
+      } else if (entryMode === 'expense') {
+        card.balance = Number(card.balance) - amount;
+      } else if (entryMode === 'transfer') {
+        card.balance = Number(card.balance) - totalDeductedFromSource;
+        const toCard = state.cards.find(c => c.id === toCardId);
         if (toCard) {
           toCard.balance = Number(toCard.balance) + convertedAmount;
         }
-      } else if (entryMode === 'expense') {
-        const freeBal = getFreeSpendableBalance(card);
-        if (amount > freeBal) {
-          if (editingTxId) {
-            const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
-            if (oldIdx !== -1) applyTransactionToCards(state.transactions[oldIdx]);
-          }
-          const msg = Number(card.balance) >= amount ? t('vaultLockedErr') : t('insufficientBal');
-          playConfirmationAnimation(false, amount, card.currency, msg);
-          return;
-        }
-        card.balance = Number(card.balance) - amount;
-      } else if (entryMode === 'add') {
-        card.balance = Number(card.balance) + amount;
       }
 
-      const catObj = state.categories.find(c => c.id === selectedCatId);
-      const toCardObj = state.cards.find(c => c.id === toCardId);
-      const txCategoryName = entryMode === 'transfer'
-        ? `${t('btnTransfer')} ➔ ${toCardObj ? toCardObj.name : 'Card'}`
-        : (catObj ? catObj.name : 'Entry');
-      const txIcon = entryMode === 'transfer' ? '⇄' : (catObj ? catObj.icon : '💳');
+      const txRecord = {
+        id: editingTxId || ('tx_' + Date.now()),
+        cardId: card.id,
+        toCardId: toCardId,
+        sourceAmount: amount,
+        convertedAmount: convertedAmount,
+        transferFee: transferFee,
+        exchangeRate: exchangeRate,
+        chargeMode: chargeMode,
+        totalDeducted: totalDeductedFromSource,
+        type: entryMode,
+        categoryId: catObj.id,
+        categoryName: catObj.name,
+        icon: catObj.icon,
+        amount: amount,
+        currency: card.currency,
+        note: note,
+        date: editingTxId
+          ? (state.transactions.find(t => t.id === editingTxId)?.date || new Date().toISOString())
+          : new Date().toISOString()
+      };
 
       if (editingTxId) {
-        const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
-        if (oldIdx !== -1) {
-          const existingDate = state.transactions[oldIdx].date;
-          state.transactions[oldIdx] = {
-            ...state.transactions[oldIdx],
-            cardId: card.id,
-            toCardId,
-            sourceAmount: amount,
-            convertedAmount,
-            transferFee,
-            exchangeRate,
-            chargeMode,
-            totalDeducted,
-            type: entryMode,
-            categoryId: entryMode === 'transfer' ? 'transfer' : selectedCatId,
-            categoryName: txCategoryName,
-            icon: txIcon,
-            amount,
-            currency: card.currency,
-            note,
-            date: existingDate
-          };
-        }
+        const idx = state.transactions.findIndex(t => t.id === editingTxId);
+        if (idx !== -1) state.transactions[idx] = txRecord;
       } else {
-        const tx = {
-          id: 'tx_' + Date.now(),
-          cardId: card.id,
-          toCardId,
-          sourceAmount: amount,
-          convertedAmount,
-          transferFee,
-          exchangeRate,
-          chargeMode,
-          totalDeducted,
-          type: entryMode,
-          categoryId: entryMode === 'transfer' ? 'transfer' : selectedCatId,
-          categoryName: txCategoryName,
-          icon: txIcon,
-          amount,
-          currency: card.currency,
-          note,
-          date: new Date().toISOString()
-        };
-        state.transactions.unshift(tx);
+        state.transactions.unshift(txRecord);
       }
 
       saveState();
-      document.getElementById('entryOverlay').classList.remove('open');
-      editingTxId = null;
-      playConfirmationAnimation(true, amount, card.currency, note || txCategoryName);
+      closeEntryOverlay();
+      runConfirmationAnimation(true, card, entryMode === 'transfer' ? totalDeductedFromSource : amount, catObj, '', Boolean(editingTxId));
     }
 
-    function applyTransactionToCards(tx) {
+    function applyTransactionBalanceDirect(tx) {
       const card = state.cards.find(c => c.id === tx.cardId);
       if (!card) return;
       if (tx.type === 'add') {
         card.balance = Number(card.balance) + Number(tx.amount);
       } else if (tx.type === 'expense') {
-        card.balance = Math.max(0, Number(card.balance) - Number(tx.amount));
+        card.balance = Number(card.balance) - Number(tx.amount);
       } else if (tx.type === 'transfer') {
-        card.balance = Math.max(0, Number(card.balance) - Number(tx.totalDeducted ?? tx.amount));
+        card.balance = Number(card.balance) - Number(tx.totalDeducted ?? tx.amount);
         const toCard = state.cards.find(c => c.id === tx.toCardId);
-        if (toCard) toCard.balance = Number(toCard.balance) + Number(tx.convertedAmount);
+        if (toCard) {
+          toCard.balance = Number(toCard.balance) + Number(tx.convertedAmount);
+        }
       }
     }
 
-    function playConfirmationAnimation(success, amount, currency, subText) {
+    function runConfirmationAnimation(success, card, amount, catObj, failReason = '', isEdit = false) {
+      const backdrop = document.getElementById('confirmBackdrop');
       const spinner = document.getElementById('confirmSpinner');
       const avatar = document.getElementById('confirmAvatar');
       const title = document.getElementById('confirmTitle');
       const sub = document.getElementById('confirmSub');
       const stage = document.getElementById('confirmStage');
 
-      stage.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+      stage.querySelectorAll('.confetti-piece').forEach(c => c.remove());
       spinner.style.display = 'block';
       avatar.className = 'ring-avatar';
-      avatar.textContent = success ? '💸' : '⚠️';
-      title.textContent = success ? t('completed') : t('txDeclined');
-      sub.textContent = `${formatMoney(amount, currency, true)} • ${subText}`;
-      setModalOpen('confirmBackdrop', true);
+      avatar.textContent = catObj ? catObj.icon : '💸';
+      title.textContent = 'Processing...';
+      sub.textContent = `${card.name} • ${formatMoney(amount, card.currency, true)}`;
+      backdrop.classList.add('open');
 
       setTimeout(() => {
         spinner.style.display = 'none';
         if (success) {
+          playApplePaySuccessSound();
           avatar.classList.add('done');
           avatar.textContent = '✓';
-          playApplePaySuccessSound();
+          title.textContent = isEdit ? t('saveChangesBtn') : t('completed');
+          sub.textContent = `${formatMoney(amount, card.currency, true)} • ${card.name}`;
           triggerHaptic();
           spawnConfetti(stage);
           refreshAll(true);
-          const cardEl = document.querySelectorAll('.wallet-card')[activeCardIndex];
+
+          const cardEl = document.querySelector(`.wallet-card[data-card-id="${card.id}"]`);
           if (cardEl) {
             cardEl.classList.add('glow-success');
-            setTimeout(() => cardEl.classList.remove('glow-success'), 750);
+            setTimeout(() => cardEl.classList.remove('glow-success'), 950);
           }
         } else {
           avatar.classList.add('declined');
           avatar.textContent = '✕';
+          title.textContent = t('txDeclined');
+          sub.textContent = failReason || t('insufficientBal');
           triggerHaptic();
         }
       }, 420);
 
       setTimeout(() => {
-        setModalOpen('confirmBackdrop', false);
-      }, 1250);
+        backdrop.classList.remove('open');
+      }, 1150);
     }
 
     function spawnConfetti(container) {
@@ -6151,29 +6132,30 @@
       for (let i = 0; i < 16; i++) {
         const piece = document.createElement('div');
         piece.className = 'confetti-piece';
+        piece.style.background = colors[i % colors.length];
         const angle = (Math.PI * 2 * i) / 16;
         const dist = 45 + Math.random() * 45;
         piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
         piece.style.setProperty('--ty', `${Math.sin(angle) * dist - 20}px`);
-        piece.style.background = colors[i % colors.length];
         container.appendChild(piece);
       }
     }
 
-    let activeStmtCatFilter = 'all';
-
     function openStatementModal(cardId) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      triggerHaptic();
       statementCardId = cardId;
-      activeStmtCatFilter = 'all';
-      const card = state.cards.find(c => c.id === cardId) || state.cards[0];
+
       document.getElementById('stmtCardTitle').textContent = `${card.name} (•••• ${card.digits || '4568'})`;
-      document.getElementById('stmtCardBal').textContent = `${t('currentBalance')}: ${formatMoney(card.balance, card.currency)}`;
+      document.getElementById('stmtCardBal').textContent = `${t('currentBalance')}: ${formatMoney(card.balance, card.currency, true)}`;
       document.getElementById('stmtFromDate').value = '';
       document.getElementById('stmtToDate').value = '';
       document.getElementById('stmtSearchInput').value = '';
       document.getElementById('stmtTypeFilter').value = 'all';
-      renderStatementList();
-      setModalOpen('statementBackdrop', true);
+
+      renderStatementTransactions();
+      document.getElementById('statementBackdrop').classList.add('open');
     }
 
     function getFilteredStatementTransactions(card) {
@@ -6185,395 +6167,507 @@
       return state.transactions.filter(tx => {
         if (tx.cardId !== card.id && tx.toCardId !== card.id) return false;
         if (typeVal !== 'all' && tx.type !== typeVal) return false;
-        if (activeStmtCatFilter !== 'all' && tx.categoryId !== activeStmtCatFilter) return false;
 
         const txDateObj = new Date(tx.date);
-        const txDayStr = getLocalYearMonthDay(txDateObj);
-        if (fromVal && txDayStr < fromVal) return false;
-        if (toVal && txDayStr > toVal) return false;
+        const txLocalYmd = getLocalYearMonthDay(txDateObj);
+        if (fromVal && txLocalYmd < fromVal) return false;
+        if (toVal && txLocalYmd > toVal) return false;
 
         if (searchVal) {
-          const catObj = state.categories.find(c => c.id === tx.categoryId);
-          const catName = catObj ? catObj.name : (tx.categoryName || '');
-          const hay = `${catName} ${tx.note || ''} ${tx.amount}`.toLowerCase();
-          if (!hay.includes(searchVal)) return false;
+          const cat = state.categories.find(c => c.id === tx.categoryId);
+          const catName = (cat ? cat.name : (tx.categoryName || '')).toLowerCase();
+          const noteStr = (tx.note || '').toLowerCase();
+          if (!catName.includes(searchVal) && !noteStr.includes(searchVal)) return false;
         }
         return true;
       });
     }
 
-    function renderStatementList() {
+    function renderStatementTransactions() {
+      const card = state.cards.find(c => c.id === statementCardId);
+      if (!card) return;
       const list = document.getElementById('stmtTxList');
-      const catStrip = document.getElementById('stmtCatStrip');
-      const card = state.cards.find(c => c.id === statementCardId) || state.cards[0];
-      const matches = getFilteredStatementTransactions(card);
+      list.innerHTML = '';
+
+      const filtered = getFilteredStatementTransactions(card);
 
       let addedSum = 0;
       let expenseSum = 0;
-      const catBreak = {};
+      const catBreakdown = {};
 
-      matches.forEach(tx => {
-        if (tx.cardId === card.id) {
-          if (tx.type === 'add') {
-            addedSum += Number(tx.amount) || 0;
-          } else if (tx.type === 'expense') {
-            const amt = Number(tx.amount) || 0;
-            expenseSum += amt;
-            const catKey = tx.categoryId || 'other';
-            const catObj = state.categories.find(c => c.id === tx.categoryId);
-            const cName = (catObj && catObj.name) || tx.categoryName || 'Other';
-            const cIcon = (catObj && catObj.icon) || tx.icon || '💳';
-            if (!catBreak[catKey]) catBreak[catKey] = { id: catKey, name: cName, icon: cIcon, sum: 0 };
-            catBreak[catKey].sum += amt;
-          } else if (tx.type === 'transfer') {
-            expenseSum += Number(tx.totalDeducted ?? tx.amount) || 0;
-          }
-        } else if (tx.toCardId === card.id) {
-          addedSum += Number(tx.convertedAmount ?? tx.amount) || 0;
+      filtered.forEach(tx => {
+        const isIncomingTransfer = tx.type === 'transfer' && tx.toCardId === card.id && tx.cardId !== card.id;
+        if (tx.type === 'add') {
+          addedSum += Number(tx.amount) || 0;
+        } else if (isIncomingTransfer) {
+          addedSum += Number(tx.convertedAmount) || 0;
+        } else if (tx.type === 'expense') {
+          const expAmt = Number(tx.amount) || 0;
+          expenseSum += expAmt;
+          const cat = state.categories.find(c => c.id === tx.categoryId);
+          const label = `${(cat && cat.icon) || tx.icon || '💳'} ${(cat && cat.name) || tx.categoryName || 'Expense'}`;
+          catBreakdown[label] = (catBreakdown[label] || 0) + expAmt;
+        } else if (tx.type === 'transfer') {
+          expenseSum += Number(tx.totalDeducted ?? tx.amount) || 0;
         }
       });
 
-      const netSum = addedSum - expenseSum;
+      const netFlow = addedSum - expenseSum;
       const addedEl = document.getElementById('stmtAddedVal');
       const expEl = document.getElementById('stmtExpenseVal');
       const netEl = document.getElementById('stmtNetVal');
-      if (addedEl) addedEl.textContent = `+${formatMoney(addedSum, card.currency)}`;
-      if (expEl) expEl.textContent = `−${formatMoney(expenseSum, card.currency)}`;
+      if (addedEl) addedEl.textContent = `+${formatMoney(addedSum, card.currency, true)}`;
+      if (expEl) expEl.textContent = `−${formatMoney(expenseSum, card.currency, true)}`;
       if (netEl) {
-        netEl.textContent = `${netSum >= 0 ? '+' : '−'}${formatMoney(Math.abs(netSum), card.currency)}`;
-        netEl.style.color = netSum >= 0 ? 'var(--emerald)' : 'var(--danger)';
+        netEl.textContent = `${netFlow >= 0 ? '+' : '−'}${formatMoney(Math.abs(netFlow), card.currency, true)}`;
+        netEl.style.color = netFlow >= 0 ? 'var(--emerald)' : 'var(--danger)';
       }
 
-      if (catStrip) {
-        const sortedCats = Object.values(catBreak).sort((a, b) => b.sum - a.sum);
-        if (sortedCats.length === 0) {
-          catStrip.innerHTML = '';
+      const catStripEl = document.getElementById('stmtCatStrip');
+      if (catStripEl) {
+        const catEntries = Object.entries(catBreakdown).sort((a, b) => b[1] - a[1]);
+        if (catEntries.length === 0) {
+          catStripEl.style.display = 'none';
+          catStripEl.innerHTML = '';
         } else {
-          catStrip.innerHTML = sortedCats.map(item => {
-            const active = activeStmtCatFilter === item.id;
-            return `
-              <button type="button" class="stmt-cat-chip" data-stmt-cat="${item.id}" style="${active ? 'border-color:var(--emerald);background:var(--emerald-bg);' : ''}">
-                <span>${item.icon}</span>
-                <span>${item.name}</span>
-                <span style="color:var(--danger);">${formatMoney(item.sum, card.currency)}</span>
-              </button>
-            `;
-          }).join('');
-
-          catStrip.querySelectorAll('[data-stmt-cat]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const cid = btn.getAttribute('data-stmt-cat');
-              activeStmtCatFilter = activeStmtCatFilter === cid ? 'all' : cid;
-              renderStatementList();
-            });
-          });
+          catStripEl.style.display = 'flex';
+          catStripEl.innerHTML = catEntries.map(([lbl, sum]) =>
+            `<div class="stmt-cat-chip"><span>${lbl}</span><span style="color:var(--danger);">${formatMoney(sum, card.currency, true)}</span></div>`
+          ).join('');
         }
       }
 
-      list.innerHTML = '';
-      if (matches.length === 0) {
+      if (filtered.length === 0) {
         list.innerHTML = `<div class="empty-state">${t('noMatchFound')}</div>`;
         return;
       }
 
-      matches.forEach(tx => {
+      filtered.forEach(tx => {
         const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry', icon: tx.icon || '💳' };
         const dateStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        const item = document.createElement('div');
-        item.className = 'tx-item';
-        item.innerHTML = `
+        const row = document.createElement('div');
+        row.className = 'tx-item';
+        row.style.padding = '10px 12px';
+
+        let amtLabel = '';
+        if (tx.type === 'add') amtLabel = `+${formatMoney(tx.amount, card.currency, true)}`;
+        else if (tx.type === 'expense') amtLabel = `−${formatMoney(tx.amount, card.currency, true)}`;
+        else {
+          const toCard = state.cards.find(c => c.id === tx.toCardId);
+          amtLabel = `⇄ ${formatMoney(tx.totalDeducted ?? tx.amount, card.currency, true)}${toCard ? ` ➔ ${formatMoney(tx.convertedAmount, toCard.currency, true)}` : ''}`;
+        }
+
+        row.innerHTML = `
           <div class="tx-left">
-            <div class="tx-avatar">${cat.icon}</div>
+            <div class="tx-avatar" style="width:36px;height:36px;font-size:17px;">${cat.icon}</div>
             <div class="tx-meta">
-              <div class="tx-cat">${cat.name}${tx.note ? ` · ${tx.note}` : ''}</div>
+              <div class="tx-cat" style="font-size:13px;">${cat.name}${tx.note ? ` · ${tx.note}` : ''}</div>
               <div class="tx-sub">${dateStr}</div>
             </div>
           </div>
-          <div class="tx-amount ${tx.type}" style="font-size:13.5px;">${formatMoney(tx.sourceAmount || tx.amount, card.currency)}</div>
+          <div class="tx-amount ${tx.type}" style="font-size:13px;">${amtLabel}</div>
         `;
-        item.addEventListener('click', () => {
-          setModalOpen('statementBackdrop', false);
+        row.addEventListener('click', () => {
+          document.getElementById('statementBackdrop').classList.remove('open');
           openTxActionSheet(tx.id);
         });
-        list.appendChild(item);
+        list.appendChild(row);
       });
     }
 
-    function buildPrintablePdfHtml(titleText, subtitleText, summaryBlocksHtml, rowsHtml) {
-      return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8" />
-  <title>${titleText}</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; padding: 28px; color: #111827; max-width: 820px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111827; padding-bottom: 14px; margin-bottom: 18px; }
-    .brand { font-size: 22px; font-weight: 800; }
-    .sub { font-size: 12.5px; color: #4b5563; margin-top: 4px; }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 20px; }
-    .sum-card { background: #f3f4f6; border-radius: 10px; padding: 12px; }
-    .sum-lbl { font-size: 11px; text-transform: uppercase; color: #6b7280; font-weight: 700; }
-    .sum-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th { text-align: left; background: #111827; color: #ffffff; padding: 10px 8px; }
-    td { padding: 9px 8px; border-bottom: 1px solid #e5e7eb; }
-    .amt-add { color: #059669; font-weight: 700; text-align: right; }
-    .amt-exp { color: #dc2626; font-weight: 700; text-align: right; }
-    .amt-tr { color: #2563eb; font-weight: 700; text-align: right; }
-    .print-bar { margin-bottom: 16px; display: flex; gap: 10px; }
-    .print-btn { background: #111827; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-    @media print { .print-bar { display: none; } body { padding: 10px; } }
-  </style>
-</head>
-<body>
-  <div class="print-bar">
-    <button class="print-btn" onclick="window.print()">Save as PDF / Print</button>
-  </div>
-  <div class="header">
-    <div>
-      <div class="brand">PocketFlow — ${titleText}</div>
-      <div class="sub">${subtitleText}</div>
-    </div>
-    <div class="sub" style="text-align:right;">Generated: ${new Date().toLocaleString()}</div>
-  </div>
-  <div class="summary-grid">${summaryBlocksHtml}</div>
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Card</th>
-        <th>Category</th>
-        <th>Note</th>
-        <th style="text-align:right;">Amount</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-</body>
-</html>`;
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function openPdfReportWindow(htmlContent) {
-      const reportWin = window.open('', '_blank');
-      if (reportWin) {
-        reportWin.document.write(htmlContent);
-        reportWin.document.close();
-        setTimeout(() => {
-          try { reportWin.print(); } catch (e) {}
-        }, 300);
+    function formatReportAmount(amount, currencyCode) {
+      const num = Number(amount) || 0;
+      const decimals = currencyCode === 'JPY' || currencyCode === 'BDT' ? 0 : 2;
+      const formattedNum = num.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return `${currencyCode || 'EUR'} ${formattedNum}`;
+    }
+
+    function generateStatementPdf() {
+      const card = state.cards.find(c => c.id === statementCardId);
+      if (!card) return;
+      const filtered = getFilteredStatementTransactions(card);
+      const fromVal = document.getElementById('stmtFromDate').value || 'Beginning';
+      const toVal = document.getElementById('stmtToDate').value || 'Today';
+
+      let totalAdded = 0;
+      let totalExpense = 0;
+
+      const rowsHtml = filtered.map(tx => {
+        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry' };
+        const dateStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        let amtText = '';
+        if (tx.type === 'add') {
+          const v = Number(tx.amount) || 0;
+          totalAdded += v;
+          amtText = `+${formatReportAmount(v, card.currency)}`;
+        } else if (tx.type === 'expense') {
+          const v = Number(tx.amount) || 0;
+          totalExpense += v;
+          amtText = `-${formatReportAmount(v, card.currency)}`;
+        } else {
+          const v = Number(tx.totalDeducted ?? tx.amount) || 0;
+          totalExpense += v;
+          const toCard = state.cards.find(c => c.id === tx.toCardId);
+          amtText = `${formatReportAmount(v, card.currency)} -> ${toCard ? formatReportAmount(tx.convertedAmount, toCard.currency) : 'Card'}`;
+        }
+
+        return `
+          <tr>
+            <td>${escapeHtml(dateStr)}</td>
+            <td>${escapeHtml(cat.name)}</td>
+            <td>${escapeHtml(tx.note || '—')}</td>
+            <td style="text-align:right;font-weight:700;">${escapeHtml(amtText)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const printHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(card.name)} Statement</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 28px; color: #111827; }
+            h1 { font-size: 22px; margin-bottom: 4px; }
+            .sub { color: #6b7280; font-size: 13px; margin-bottom: 18px; }
+            .summary-grid { display: flex; gap: 12px; margin-bottom: 20px; }
+            .summary-box { flex: 1; background: #f3f4f6; padding: 12px; border-radius: 10px; }
+            .summary-lbl { font-size: 11px; color: #6b7280; text-transform: uppercase; font-weight: 700; }
+            .summary-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; text-align: left; }
+            th { background: #f9fafb; font-weight: 700; }
+            @media print { body { padding: 10px; } }
+          </style>
+        </head>
+        <body>
+          <h1>${escapeHtml(card.name)} (•••• ${escapeHtml(card.digits || '4568')})</h1>
+          <div class="sub">Period: ${escapeHtml(fromVal)} to ${escapeHtml(toVal)} • Currency: ${escapeHtml(card.currency)}</div>
+          <div class="summary-grid">
+            <div class="summary-box">
+              <div class="summary-lbl">Current Balance</div>
+              <div class="summary-val">${escapeHtml(formatReportAmount(card.balance, card.currency))}</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-lbl">Total Added</div>
+              <div class="summary-val" style="color:#059669;">+${escapeHtml(formatReportAmount(totalAdded, card.currency))}</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-lbl">Total Outflow</div>
+              <div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(totalExpense, card.currency))}</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="4" style="text-align:center;color:#6b7280;">No transactions in selected range</td></tr>'}
+            </tbody>
+          </table>
+          <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
+        </body>
+        </html>
+      `;
+
+      const win = window.open('', '_blank');
+      if (win) {
+        win.document.open();
+        win.document.write(printHtml);
+        win.document.close();
       } else {
         showToast('Please allow pop-ups to export PDF', true);
       }
     }
 
-    function generateCardStatementPdf() {
-      const card = state.cards.find(c => c.id === statementCardId) || state.cards[0];
-      const matches = getFilteredStatementTransactions(card);
-
-      let totalIn = 0;
-      let totalOut = 0;
-      const rowsHtml = matches.map(tx => {
-        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry' };
-        const dStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        let amtLabel = '';
-        let cls = 'amt-exp';
-        if (tx.type === 'add') {
-          const v = Number(tx.amount) || 0;
-          totalIn += v;
-          amtLabel = `+${formatMoney(v, card.currency, true)}`;
-          cls = 'amt-add';
-        } else if (tx.type === 'expense') {
-          const v = Number(tx.amount) || 0;
-          totalOut += v;
-          amtLabel = `−${formatMoney(v, card.currency, true)}`;
-          cls = 'amt-exp';
-        } else {
-          const outV = Number(tx.totalDeducted ?? tx.amount) || 0;
-          totalOut += outV;
-          const toCard = state.cards.find(c => c.id === tx.toCardId);
-          amtLabel = `⇄ ${formatMoney(outV, card.currency, true)}${toCard ? ` ➔ ${formatMoney(tx.convertedAmount, toCard.currency, true)}` : ''}`;
-          cls = 'amt-tr';
-        }
-        return `<tr><td>${dStr}</td><td>${card.name}</td><td>${cat.name}</td><td>${tx.note || '—'}</td><td class="${cls}">${amtLabel}</td></tr>`;
-      }).join('');
-
-      const summaryHtml = `
-        <div class="sum-card"><div class="sum-lbl">Current Balance</div><div class="sum-val">${formatMoney(card.balance, card.currency, true)}</div></div>
-        <div class="sum-card"><div class="sum-lbl">Total Added</div><div class="sum-val" style="color:#059669;">+${formatMoney(totalIn, card.currency, true)}</div></div>
-        <div class="sum-card"><div class="sum-lbl">Total Outflow</div><div class="sum-val" style="color:#dc2626;">−${formatMoney(totalOut, card.currency, true)}</div></div>
-      `;
-
-      const html = buildPrintablePdfHtml(
-        `${card.name} (•••• ${card.digits || '4568'}) Statement`,
-        `Currency: ${card.currency} • Transactions shown: ${matches.length}`,
-        summaryHtml,
-        rowsHtml || `<tr><td colspan="5" style="text-align:center;color:#6b7280;">No matching transactions</td></tr>`
-      );
-      openPdfReportWindow(html);
-    }
-
     function generateAllCardsSummaryPdf() {
-      const totalsByCurr = {};
+      const generatedAt = new Date().toLocaleString('en-GB');
+      const totalsByCurrency = {};
       state.cards.forEach(c => {
         const curr = c.currency || 'EUR';
-        totalsByCurr[curr] = (totalsByCurr[curr] || 0) + (Number(c.balance) || 0);
+        totalsByCurrency[curr] = (totalsByCurrency[curr] || 0) + (Number(c.balance) || 0);
       });
 
-      const summaryHtml = Object.entries(totalsByCurr).map(([curr, bal]) =>
-        `<div class="sum-card"><div class="sum-lbl">Total ${curr} Balance</div><div class="sum-val">${formatMoney(bal, curr, true)}</div></div>`
-      ).join('');
+      const totalBadgesHtml = Object.entries(totalsByCurrency).map(([curr, amt]) => `
+        <div class="summary-box">
+          <div class="summary-lbl">Total ${escapeHtml(curr)}</div>
+          <div class="summary-val">${escapeHtml(formatReportAmount(amt, curr))}</div>
+        </div>
+      `).join('');
 
-      const rowsHtml = state.transactions.map(tx => {
-        const card = state.cards.find(c => c.id === tx.cardId) || state.cards[0];
-        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry' };
-        const dStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        let amtLabel = '';
-        let cls = 'amt-exp';
-        if (tx.type === 'add') {
-          amtLabel = `+${formatMoney(tx.amount, card.currency, true)}`;
-          cls = 'amt-add';
-        } else if (tx.type === 'expense') {
-          amtLabel = `−${formatMoney(tx.amount, card.currency, true)}`;
-          cls = 'amt-exp';
-        } else {
-          const toCard = state.cards.find(c => c.id === tx.toCardId);
-          amtLabel = `⇄ ${formatMoney(tx.totalDeducted ?? tx.amount, card.currency, true)}${toCard ? ` ➔ ${formatMoney(tx.convertedAmount, toCard.currency, true)}` : ''}`;
-          cls = 'amt-tr';
-        }
-        return `<tr><td>${dStr}</td><td>${card ? card.name : 'Card'}</td><td>${cat.name}</td><td>${tx.note || '—'}</td><td class="${cls}">${amtLabel}</td></tr>`;
+      const cardRowsHtml = state.cards.map(c => {
+        let cardAdded = 0;
+        let cardSpent = 0;
+        let txCount = 0;
+
+        state.transactions.forEach(tx => {
+          if (tx.cardId === c.id) {
+            txCount++;
+            if (tx.type === 'add') cardAdded += Number(tx.amount) || 0;
+            if (tx.type === 'expense') cardSpent += Number(tx.amount) || 0;
+            if (tx.type === 'transfer') cardSpent += Number(tx.totalDeducted ?? tx.amount) || 0;
+          } else if (tx.type === 'transfer' && tx.toCardId === c.id) {
+            txCount++;
+            cardAdded += Number(tx.convertedAmount) || 0;
+          }
+        });
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(c.name)}</strong> (•••• ${escapeHtml(c.digits || '4568')})</td>
+            <td>${escapeHtml(c.currency)}</td>
+            <td>${txCount}</td>
+            <td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(cardAdded, c.currency))}</td>
+            <td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(cardSpent, c.currency))}</td>
+            <td style="text-align:right;font-weight:800;">${escapeHtml(formatReportAmount(c.balance, c.currency))}</td>
+          </tr>
+        `;
       }).join('');
 
-      const html = buildPrintablePdfHtml(
-        'All Cards Full Wallet Statement',
-        `Total Cards: ${state.cards.length} • Total Transactions: ${state.transactions.length}`,
-        summaryHtml,
-        rowsHtml || `<tr><td colspan="5" style="text-align:center;color:#6b7280;">No transactions recorded</td></tr>`
-      );
-      openPdfReportWindow(html);
+      const recentTxHtml = state.transactions.slice(0, 40).map(tx => {
+        const srcCard = state.cards.find(c => c.id === tx.cardId);
+        const dstCard = tx.toCardId ? state.cards.find(c => c.id === tx.toCardId) : null;
+        const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry' };
+        const dateStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const curr = (srcCard && srcCard.currency) || tx.currency || 'EUR';
+
+        let amtText = '';
+        if (tx.type === 'add') {
+          amtText = `+${formatReportAmount(tx.amount, curr)}`;
+        } else if (tx.type === 'expense') {
+          amtText = `-${formatReportAmount(tx.amount, curr)}`;
+        } else {
+          const outAmt = Number(tx.totalDeducted ?? tx.amount) || 0;
+          amtText = `${formatReportAmount(outAmt, curr)}${dstCard ? ` -> ${formatReportAmount(tx.convertedAmount, dstCard.currency)}` : ''}`;
+        }
+
+        return `
+          <tr>
+            <td>${escapeHtml(dateStr)}</td>
+            <td>${escapeHtml(srcCard ? srcCard.name : 'Card')}${dstCard ? ` -> ${escapeHtml(dstCard.name)}` : ''}</td>
+            <td>${escapeHtml(cat.name)}</td>
+            <td>${escapeHtml(tx.note || '—')}</td>
+            <td style="text-align:right;font-weight:700;">${escapeHtml(amtText)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const printHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>All Cards Summary Report</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 28px; color: #111827; }
+            h1 { font-size: 22px; margin-bottom: 4px; }
+            h2 { font-size: 16px; margin: 22px 0 10px; }
+            .sub { color: #6b7280; font-size: 13px; margin-bottom: 18px; }
+            .summary-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+            .summary-box { flex: 1; min-width: 150px; background: #f3f4f6; padding: 12px; border-radius: 10px; }
+            .summary-lbl { font-size: 11px; color: #6b7280; text-transform: uppercase; font-weight: 700; }
+            .summary-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 14px; }
+            th, td { border-bottom: 1px solid #e5e7eb; padding: 9px 7px; text-align: left; }
+            th { background: #f9fafb; font-weight: 700; }
+            @media print { body { padding: 10px; } }
+          </style>
+        </head>
+        <body>
+          <h1>All Cards Wallet Summary Report</h1>
+          <div class="sub">Generated: ${escapeHtml(generatedAt)} • Total Cards: ${state.cards.length} • Total Transactions: ${state.transactions.length}</div>
+          <div class="summary-grid">${totalBadgesHtml}</div>
+
+          <h2>Cards Overview</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Card</th>
+                <th>Currency</th>
+                <th>Tx Count</th>
+                <th>Added</th>
+                <th>Outflow</th>
+                <th style="text-align:right;">Balance</th>
+              </tr>
+            </thead>
+            <tbody>${cardRowsHtml}</tbody>
+          </table>
+
+          <h2>Recent Transactions (Up to 40)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Card / Route</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${recentTxHtml || '<tr><td colspan="5" style="text-align:center;color:#6b7280;">No transactions recorded</td></tr>'}</tbody>
+          </table>
+          <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
+        </body>
+        </html>
+      `;
+
+      const win = window.open('', '_blank');
+      if (win) {
+        win.document.open();
+        win.document.write(printHtml);
+        win.document.close();
+      } else {
+        showToast('Please allow pop-ups to export PDF', true);
+      }
+    }
+
+    function openSettingsModal() {
+      triggerHaptic();
+      showSettingsMenuHub();
+      renderSettingsCardsList();
+      renderColorSwatches('cardColorSwatches', selectedGradient, (grad, net) => {
+        selectedGradient = grad;
+        selectedNetwork = net;
+      });
+      renderThemeAndLangGrids();
+      renderSecurityTab();
+      document.getElementById('settingsBackdrop').classList.add('open');
+    }
+
+    function moveCardOrder(cardId, direction) {
+      const idx = state.cards.findIndex(c => c.id === cardId);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= state.cards.length) return;
+
+      const currentActiveCard = state.cards[activeCardIndex];
+      const temp = state.cards[idx];
+      state.cards[idx] = state.cards[targetIdx];
+      state.cards[targetIdx] = temp;
+
+      if (currentActiveCard) {
+        const newActiveIdx = state.cards.findIndex(c => c.id === currentActiveCard.id);
+        if (newActiveIdx !== -1) activeCardIndex = newActiveIdx;
+      }
+
+      saveState();
+      renderCards();
+      renderSettingsCardsList();
+      updateSettingsMenuSubtitles();
+      triggerHaptic();
     }
 
     function openEditCardDesignModal(cardId) {
       const card = state.cards.find(c => c.id === cardId);
       if (!card) return;
       triggerHaptic();
-      editingDesignCardId = card.id;
+      editingDesignCardId = cardId;
       tempDesignGrad = card.gradient || CARD_DESIGNS[0].grad;
-      tempDesignNetwork = card.network || "VISA";
-      document.getElementById('editDesignCardLabel').textContent = `${card.name} (•••• ${card.digits || '4568'}) • ${card.currency}`;
-      renderDesignSwatches('editCardDesignSwatches', () => tempDesignGrad, (grad, net) => {
+      tempDesignNetwork = card.network || CARD_DESIGNS[0].defaultNetwork || "VISA";
+
+      document.getElementById('editDesignCardLabel').textContent = `${card.name} (•••• ${card.digits || '4568'} • ${card.currency})`;
+      renderColorSwatches('editCardDesignSwatches', tempDesignGrad, (grad, net) => {
         tempDesignGrad = grad;
         tempDesignNetwork = net;
       });
-      setModalOpen('editCardDesignBackdrop', true);
+      document.getElementById('editCardDesignBackdrop').classList.add('open');
     }
 
-    function moveCardOrder(cardId, delta) {
-      const idx = state.cards.findIndex(c => c.id === cardId);
-      if (idx === -1) return;
-      const targetIdx = idx + delta;
-      if (targetIdx < 0 || targetIdx >= state.cards.length) return;
-
-      triggerHaptic();
-      const activeCardObj = state.cards[activeCardIndex];
-      const [moved] = state.cards.splice(idx, 1);
-      state.cards.splice(targetIdx, 0, moved);
-
-      if (activeCardObj) {
-        const newActiveIdx = state.cards.findIndex(c => c.id === activeCardObj.id);
-        if (newActiveIdx !== -1) activeCardIndex = newActiveIdx;
-      }
-
-      saveState();
-      renderCards();
-      renderSettingsCards();
-    }
-
-    function renderSettingsCards() {
+    function renderSettingsCardsList() {
       const list = document.getElementById('settingsCardsList');
       list.innerHTML = '';
+
       state.cards.forEach((c, idx) => {
+        const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
+        const designLabel = designObj ? designObj.name : 'Custom Design';
+        const isFirst = idx === 0;
+        const isLast = idx === state.cards.length - 1;
+
         const row = document.createElement('div');
         row.className = 'settings-card-row';
         row.innerHTML = `
           <div class="settings-card-info">
-            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name} (•••• ${c.digits || '4568'})</div>
-            <div style="font-size:11.5px;color:var(--text-secondary);">${c.currency} • ${formatMoney(c.balance, c.currency)}</div>
+            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name} •••• ${c.digits || '4568'}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${c.currency} • ${formatMoney(c.balance, c.currency, true)} • ${designLabel}</div>
           </div>
           <div class="settings-card-actions">
-            <button class="order-btn" data-move-dir="-1" data-card-id="${c.id}" ${idx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
-            <button class="order-btn" data-move-dir="1" data-card-id="${c.id}" ${idx === state.cards.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
-            <button class="design-edit-btn" data-edit-design="${c.id}">${t('designBtnLabel')}</button>
-            ${state.cards.length > 1 ? `<button class="order-btn" style="width:auto;padding:0 8px;color:var(--danger);font-size:11px;" data-del-card="${c.id}">${t('removeBtnLabel')}</button>` : ''}
+            <button type="button" class="order-btn" data-move-up="${c.id}" ${isFirst ? 'disabled' : ''} title="Move Up">↑</button>
+            <button type="button" class="order-btn" data-move-down="${c.id}" ${isLast ? 'disabled' : ''} title="Move Down">↓</button>
+            <button type="button" class="design-edit-btn" data-edit-design="${c.id}">${t('designBtnLabel')}</button>
+            ${state.cards.length > 1
+              ? `<button type="button" class="order-btn" style="width:auto;padding:0 8px;background:var(--danger-bg);color:var(--danger);border-color:transparent;font-size:11px;font-weight:700;" data-del-card="${c.id}">${t('removeBtnLabel')}</button>`
+              : ''}
           </div>
         `;
+
+        const upBtn = row.querySelector('[data-move-up]');
+        if (upBtn) upBtn.addEventListener('click', () => moveCardOrder(c.id, -1));
+
+        const downBtn = row.querySelector('[data-move-down]');
+        if (downBtn) downBtn.addEventListener('click', () => moveCardOrder(c.id, 1));
+
+        const editDesignBtn = row.querySelector('[data-edit-design]');
+        if (editDesignBtn) editDesignBtn.addEventListener('click', () => openEditCardDesignModal(c.id));
+
+        const delBtn = row.querySelector('[data-del-card]');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            if (!confirm(`Remove ${c.name}?`)) return;
+            state.cards = state.cards.filter(item => item.id !== c.id);
+            if (activeCardIndex >= state.cards.length) activeCardIndex = 0;
+            saveState();
+            renderSettingsCardsList();
+            refreshAll(false);
+          });
+        }
         list.appendChild(row);
-      });
-
-      list.querySelectorAll('[data-move-dir]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cid = btn.getAttribute('data-card-id');
-          const dir = parseInt(btn.getAttribute('data-move-dir'), 10);
-          moveCardOrder(cid, dir);
-        });
-      });
-
-      list.querySelectorAll('[data-edit-design]').forEach(btn => {
-        btn.addEventListener('click', () => openEditCardDesignModal(btn.getAttribute('data-edit-design')));
-      });
-
-      list.querySelectorAll('[data-del-card]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cid = btn.getAttribute('data-del-card');
-          state.cards = state.cards.filter(item => item.id !== cid);
-          activeCardIndex = 0;
-          saveState();
-          renderSettingsCards();
-          refreshAll(false);
-        });
       });
     }
 
-    function renderDesignSwatches(containerId, getCurrentGrad, onSelectDesign) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = '';
+    function renderColorSwatches(containerId, currentGrad, onSelect) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      wrap.innerHTML = '';
+
       CARD_DESIGNS.forEach(d => {
         const sw = document.createElement('div');
-        sw.className = 'swatch' + (getCurrentGrad() === d.grad ? ' active' : '');
+        sw.className = 'swatch' + (currentGrad === d.grad ? ' active' : '');
         sw.style.background = d.grad;
         sw.title = d.name;
         sw.addEventListener('click', () => {
           triggerHaptic();
-          onSelectDesign(d.grad, d.defaultNetwork);
-          renderDesignSwatches(containerId, getCurrentGrad, onSelectDesign);
+          onSelect(d.grad, d.defaultNetwork);
+          renderColorSwatches(containerId, d.grad, onSelect);
         });
-        container.appendChild(sw);
-      });
-    }
-
-    function renderIconPicker() {
-      const grid = document.getElementById('iconPickerGrid');
-      grid.innerHTML = '';
-      ICON_LIBRARY.forEach(ic => {
-        const btn = document.createElement('button');
-        btn.className = 'icon-choice' + (selectedNewIcon === ic ? ' active' : '');
-        btn.textContent = ic;
-        btn.addEventListener('click', () => {
-          triggerHaptic();
-          selectedNewIcon = ic;
-          renderIconPicker();
-        });
-        grid.appendChild(btn);
+        wrap.appendChild(sw);
       });
     }
 
     let toastTimer = null;
     function showToast(msg, isError = false, undoCallback = null) {
       const toast = document.getElementById('toastEl');
-      const toastMsg = document.getElementById('toastMsg');
+      const msgEl = document.getElementById('toastMsg');
       const undoBtn = document.getElementById('toastUndoBtn');
 
-      toastMsg.textContent = msg;
-      toast.classList.toggle('error', isError);
+      msgEl.textContent = msg;
+      toast.className = 'toast show' + (isError ? ' error' : '');
 
       if (undoCallback) {
         undoBtn.style.display = 'inline-block';
@@ -6585,47 +6679,48 @@
         undoBtn.style.display = 'none';
       }
 
-      toast.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.remove('show');
-      }, 3200);
+      }, 3600);
     }
 
     function refreshAll(animateTx = false) {
+      reconcileVaultReservesWithCards();
+      applyTheme();
       applyTranslations();
       updateEyeButtonsVisual();
       updateTotalBalancesHero();
       populateHomeCategoryFilter();
       renderCards();
       renderTransactions(animateTx);
+      updateLiveExpenseBudgetBanner();
       updateSettingsMenuSubtitles();
     }
 
-    function bindEvents() {
+    function setupEventListeners() {
       const carousel = document.getElementById('cardsCarousel');
       carousel.addEventListener('scroll', () => {
-        const cardWidth = carousel.clientWidth - 10;
-        if (cardWidth > 0) {
-          const idx = Math.round(carousel.scrollLeft / cardWidth);
-          if (idx !== activeCardIndex && idx >= 0 && idx < state.cards.length) {
-            activeCardIndex = idx;
-            syncActiveCardIndicator();
+        const cardWidth = carousel.clientWidth * 0.85 || 320;
+        const idx = Math.round(carousel.scrollLeft / cardWidth);
+        if (idx >= 0 && idx < state.cards.length && idx !== activeCardIndex) {
+          activeCardIndex = idx;
+          syncActiveCardIndicator();
+          renderTransactions(false);
+          updateLiveExpenseBudgetBanner();
+          if (homeActivityFilter === 'selected') {
             renderTransactions(false);
           }
         }
       }, { passive: true });
 
-      document.getElementById('toggleTotalEyeBtn').addEventListener('click', toggleTotalBalanceEye);
-      document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
-
-      document.querySelectorAll('.filter-tab').forEach(tab => {
+      document.querySelectorAll('.activity-filter-bar .filter-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           triggerHaptic();
-          document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.activity-filter-bar .filter-tab').forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
           homeActivityFilter = tab.dataset.filter;
-          renderTransactions(false);
+          renderTransactions(true);
         });
       });
 
@@ -6633,7 +6728,7 @@
       const homeSearchClear = document.getElementById('homeSearchClear');
       homeSearchInput.addEventListener('input', () => {
         homeSearchQuery = homeSearchInput.value;
-        homeSearchClear.style.display = homeSearchQuery ? 'flex' : 'none';
+        homeSearchClear.style.display = homeSearchQuery.trim() ? 'flex' : 'none';
         renderTransactions(false);
       });
       homeSearchClear.addEventListener('click', () => {
@@ -6642,48 +6737,57 @@
         homeSearchClear.style.display = 'none';
         renderTransactions(false);
       });
+
       document.getElementById('homeCatFilter').addEventListener('change', (e) => {
         homeCategoryFilter = e.target.value;
-        renderTransactions(false);
+        renderTransactions(true);
       });
+
+      document.getElementById('toggleTotalEyeBtn').addEventListener('click', toggleTotalBalanceEye);
+      document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
 
       document.getElementById('openAddBtn').addEventListener('click', () => openEntryOverlay('add'));
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
         if (state.cards.length < 2) {
-          showToast('Add at least 2 cards to transfer', true);
+          showToast('Add at least 2 cards to transfer!', true);
           return;
         }
         openEntryOverlay('transfer');
       });
-      document.getElementById('closeEntryBtn').addEventListener('click', () => {
-        editingTxId = null;
-        document.getElementById('entryOverlay').classList.remove('open');
-      });
+
+      document.getElementById('closeEntryBtn').addEventListener('click', closeEntryOverlay);
+      document.getElementById('submitTxBtn').addEventListener('click', handleTransactionSubmit);
 
       document.getElementById('nativeAmountInput').addEventListener('input', () => {
-        updateLiveExpenseBudgetBanner();
         if (entryMode === 'transfer') updateTransferLiveCalculation();
+        updateLiveExpenseBudgetBanner();
       });
       document.getElementById('transferToSelect').addEventListener('change', updateTransferLiveCalculation);
       document.getElementById('chargeModeSelect').addEventListener('change', updateTransferLiveCalculation);
       document.getElementById('manualRateInput').addEventListener('input', updateTransferLiveCalculation);
       document.getElementById('manualFeeInput').addEventListener('input', updateTransferLiveCalculation);
-      document.getElementById('submitTxBtn').addEventListener('click', handleTransactionSubmit);
 
-      document.getElementById('closeTxActionBtn').addEventListener('click', () => setModalOpen('txActionBackdrop', false));
+      document.getElementById('closeTxActionBtn').addEventListener('click', () => {
+        document.getElementById('txActionBackdrop').classList.remove('open');
+      });
+      document.getElementById('txActionBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'txActionBackdrop') e.target.classList.remove('open');
+      });
       document.getElementById('txActionEditBtn').addEventListener('click', () => {
         const id = selectedActionTxId;
-        setModalOpen('txActionBackdrop', false);
-        openEditTransaction(id);
+        document.getElementById('txActionBackdrop').classList.remove('open');
+        if (id) openEditTransaction(id);
       });
       document.getElementById('txActionDeleteBtn').addEventListener('click', () => {
         const id = selectedActionTxId;
-        setModalOpen('txActionBackdrop', false);
-        deleteTransactionById(id);
+        document.getElementById('txActionBackdrop').classList.remove('open');
+        if (id) deleteTransactionById(id);
       });
 
-      document.getElementById('closeCustomCatBtn').addEventListener('click', () => setModalOpen('customCatBackdrop', false));
+      document.getElementById('closeCustomCatBtn').addEventListener('click', () => {
+        document.getElementById('customCatBackdrop').classList.remove('open');
+      });
       document.getElementById('saveCustomCatBtn').addEventListener('click', () => {
         const name = document.getElementById('newCatName').value.trim();
         if (!name) return;
@@ -6692,43 +6796,30 @@
         selectedCatId = newCat.id;
         saveState();
         document.getElementById('newCatName').value = '';
-        setModalOpen('customCatBackdrop', false);
+        document.getElementById('customCatBackdrop').classList.remove('open');
         renderCategoryStrip();
         populateHomeCategoryFilter();
         updateLiveExpenseBudgetBanner();
       });
 
-      document.getElementById('closeStmtBtn').addEventListener('click', () => setModalOpen('statementBackdrop', false));
-      document.getElementById('stmtFromDate').addEventListener('change', renderStatementList);
-      document.getElementById('stmtToDate').addEventListener('change', renderStatementList);
-      document.getElementById('stmtSearchInput').addEventListener('input', renderStatementList);
-      document.getElementById('stmtTypeFilter').addEventListener('change', renderStatementList);
-      document.getElementById('downloadPdfBtn').addEventListener('click', generateCardStatementPdf);
-
-      document.getElementById('settingsBtn').addEventListener('click', () => {
-        triggerHaptic();
-        showSettingsMenuHub();
-        renderSettingsCards();
-        renderDesignSwatches('cardColorSwatches', () => selectedGradient, (grad, net) => {
-          selectedGradient = grad;
-          selectedNetwork = net;
-        });
-        renderThemeAndLangGrids();
-        renderSecurityTab();
-        clearDecryptedJsonState();
-        const smallInp = document.getElementById('backupSmallInput');
-        if (smallInp) smallInp.value = '';
-        setModalOpen('settingsBackdrop', true);
+      document.getElementById('closeStmtBtn').addEventListener('click', () => {
+        document.getElementById('statementBackdrop').classList.remove('open');
       });
+      ['stmtFromDate', 'stmtToDate', 'stmtSearchInput', 'stmtTypeFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderStatementTransactions);
+        document.getElementById(id).addEventListener('change', renderStatementTransactions);
+      });
+      document.getElementById('downloadPdfBtn').addEventListener('click', generateStatementPdf);
+
+      document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-        setModalOpen('settingsBackdrop', false);
-        showSettingsMenuHub();
+        document.getElementById('settingsBackdrop').classList.remove('open');
       });
 
-      document.querySelectorAll('[data-open-panel]').forEach(btn => {
+      document.querySelectorAll('.settings-menu-card[data-open-panel]').forEach(btn => {
         btn.addEventListener('click', () => {
           const panelId = btn.getAttribute('data-open-panel');
-          openSettingsPanel(panelId);
+          if (panelId) openSettingsPanel(panelId);
         });
       });
 
@@ -6749,30 +6840,37 @@
       document.getElementById('budgetMonthInput').addEventListener('change', renderBudgetsList);
 
       document.getElementById('saveBudgetLimitBtn').addEventListener('click', () => {
-        triggerHaptic();
         const currency = document.getElementById('budgetCurrencySelect').value || 'EUR';
         const month = document.getElementById('budgetMonthInput').value || getLocalYearMonth(new Date());
         const categoryId = document.getElementById('budgetCategorySelect').value;
         const limit = parseFloat(document.getElementById('budgetLimitInput').value);
 
-        if (!categoryId || isNaN(limit) || limit <= 0) {
+        if (!categoryId) {
+          showToast(t('selectCatFirst'), true);
+          return;
+        }
+        if (isNaN(limit) || limit <= 0) {
           showToast(t('validAmountErr'), true);
           return;
         }
 
-        const existingIdx = (state.budgets || []).findIndex(
+        if (!Array.isArray(state.budgets)) state.budgets = [];
+        const existingIdx = state.budgets.findIndex(
           b => b.categoryId === categoryId && b.currency === currency && b.month === month
         );
+
+        const budgetEntry = {
+          id: existingIdx !== -1 ? state.budgets[existingIdx].id : ('bgt_' + Date.now()),
+          categoryId,
+          currency,
+          month,
+          limit
+        };
+
         if (existingIdx !== -1) {
-          state.budgets[existingIdx].limit = limit;
+          state.budgets[existingIdx] = budgetEntry;
         } else {
-          state.budgets.unshift({
-            id: 'bdg_' + Date.now(),
-            categoryId,
-            currency,
-            month,
-            limit
-          });
+          state.budgets.unshift(budgetEntry);
         }
 
         saveState();
@@ -6780,21 +6878,18 @@
         renderBudgetsList();
         updateLiveExpenseBudgetBanner();
         updateSettingsMenuSubtitles();
-        showToast('Category budget saved');
+        showToast('Category budget saved!');
       });
 
       document.getElementById('newGoalCustodySelect').addEventListener('change', syncGoalCreateTargetCardOptions);
       document.getElementById('newGoalCurrencySelect').addEventListener('change', syncGoalCreateTargetCardOptions);
 
       document.getElementById('createGoalBtn').addEventListener('click', () => {
-        triggerHaptic();
         const name = document.getElementById('newGoalNameInput').value.trim();
-        const custody = document.getElementById('newGoalCustodySelect').value || 'vault';
+        const custody = document.getElementById('newGoalCustodySelect').value === 'cash' ? 'cash' : 'vault';
         const currency = document.getElementById('newGoalCurrencySelect').value || 'EUR';
         const target = parseFloat(document.getElementById('newGoalTargetInput').value);
-        const targetCardId = custody === 'vault'
-          ? (document.getElementById('newGoalTargetCardSelect').value || (state.cards[0] && state.cards[0].id) || '')
-          : '';
+        const pickedTargetCardId = document.getElementById('newGoalTargetCardSelect')?.value || '';
 
         if (!name) {
           showToast('Please enter a goal name', true);
@@ -6805,14 +6900,18 @@
           return;
         }
 
+        const fallbackCard = (state.cards || []).find(c => c.currency === currency) || (state.cards && state.cards[0]);
+        const targetCardId = custody === 'vault' ? (pickedTargetCardId || (fallbackCard ? fallbackCard.id : '')) : '';
+
+        if (!Array.isArray(state.goals)) state.goals = [];
         state.goals.unshift({
           id: 'goal_' + Date.now(),
           name,
           custody,
           currency,
-          targetCardId,
           target,
           saved: 0,
+          targetCardId,
           cardReserves: {}
         });
 
@@ -6821,17 +6920,19 @@
         document.getElementById('newGoalTargetInput').value = '';
         renderGoalsList();
         updateSettingsMenuSubtitles();
-        showToast('Savings goal created');
+        showToast('Savings goal created!');
       });
 
       document.getElementById('analyticsCardSelect').addEventListener('change', (e) => {
         analyticsCardScope = e.target.value;
         initAndRenderAnalytics();
       });
+
       document.getElementById('analyticsCurrencySelect').addEventListener('change', (e) => {
         analyticsCurrencyScope = e.target.value;
         renderAnalyticsChartsAndComparison();
       });
+
       document.querySelectorAll('#analyticsPeriodGroup .seg-pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           triggerHaptic();
@@ -6839,20 +6940,22 @@
           initAndRenderAnalytics();
         });
       });
+
       document.querySelectorAll('#analyticsFlowGroup .seg-pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           triggerHaptic();
           analyticsFlow = btn.dataset.flow;
-          document.querySelectorAll('#analyticsFlowGroup .seg-pill-btn').forEach(b => {
-            b.classList.toggle('active', b.dataset.flow === analyticsFlow);
-          });
-          renderAnalyticsChartsAndComparison();
+          initAndRenderAnalytics();
         });
       });
+
       document.getElementById('analyticsMonthInput').addEventListener('change', renderAnalyticsChartsAndComparison);
       document.getElementById('analyticsDateInput').addEventListener('change', renderAnalyticsChartsAndComparison);
 
-      document.getElementById('closeEditDesignBtn').addEventListener('click', () => setModalOpen('editCardDesignBackdrop', false));
+      document.getElementById('closeEditDesignBtn').addEventListener('click', () => {
+        document.getElementById('editCardDesignBackdrop').classList.remove('open');
+        editingDesignCardId = null;
+      });
       document.getElementById('applyCardDesignBtn').addEventListener('click', () => {
         if (!editingDesignCardId) return;
         const card = state.cards.find(c => c.id === editingDesignCardId);
@@ -6861,47 +6964,54 @@
           card.network = tempDesignNetwork;
           saveState();
           renderCards();
-          renderSettingsCards();
-          showToast('Card design updated');
+          renderSettingsCardsList();
+          showToast(t('updateDesignBtn'));
         }
-        setModalOpen('editCardDesignBackdrop', false);
+        document.getElementById('editCardDesignBackdrop').classList.remove('open');
+        editingDesignCardId = null;
       });
 
       document.getElementById('saveNewCardBtn').addEventListener('click', () => {
         const name = document.getElementById('newCardName').value.trim();
-        const digits = document.getElementById('newCardDigits').value.trim().slice(0, 4);
+        const digits = document.getElementById('newCardDigits').value.trim().slice(-4) || '0000';
         const currency = document.getElementById('newCardCurrency').value;
         const bal = parseFloat(document.getElementById('newCardBalance').value) || 0;
-        if (!name) return;
+
+        if (!name) {
+          showToast('Please enter card name', true);
+          return;
+        }
 
         state.cards.push({
           id: 'card_' + Date.now(),
           name,
-          digits: digits || '0000',
+          digits,
           currency,
           balance: bal,
           gradient: selectedGradient,
           network: selectedNetwork
         });
+
         saveState();
         document.getElementById('newCardName').value = '';
         document.getElementById('newCardDigits').value = '';
         document.getElementById('newCardBalance').value = '';
-        renderSettingsCards();
+        renderSettingsCardsList();
         refreshAll(false);
-        showToast('New card added');
+        showToast(`${name} added!`);
       });
 
       document.getElementById('pinToggleCheckbox').addEventListener('change', (e) => {
-        const wantsEnable = e.target.checked;
-        if (wantsEnable) {
-          e.target.checked = Boolean(state.pinEnabled && state.pinHash);
+        const wantEnable = e.target.checked;
+        if (wantEnable) {
+          e.target.checked = false;
           showPinOverlay('setup_new');
         } else {
           if (!state.pinHash) {
             state.pinEnabled = false;
             saveState();
             renderSecurityTab();
+            showToast(t('pinOffSuccess'));
             return;
           }
           e.target.checked = true;
@@ -6921,14 +7031,15 @@
       });
 
       document.getElementById('saveRecoveryKeyBtn').addEventListener('click', () => {
-        const keyVal = document.getElementById('recoveryKeyInput').value.trim();
-        if (!keyVal) {
-          showToast('Please type a secret recovery code first', true);
+        const keyInput = document.getElementById('recoveryKeyInput');
+        const val = keyInput.value.trim();
+        if (!val || val.length < 4) {
+          showToast('Enter at least 4 characters for recovery code', true);
           return;
         }
-        state.recoveryHash = hashSecret(keyVal);
+        state.recoveryHash = hashSecret(val);
         saveState();
-        document.getElementById('recoveryKeyInput').value = '';
+        keyInput.value = '';
         showToast(t('recoverySavedMsg'));
       });
 
@@ -6937,27 +7048,25 @@
       });
 
       document.getElementById('lockNowBtn').addEventListener('click', () => {
-        if (state.pinEnabled && state.pinHash) {
-          setModalOpen('settingsBackdrop', false);
-          showPinOverlay('unlock');
+        if (!state.pinHash) {
+          showPinOverlay('setup_new');
+          return;
         }
+        state.pinEnabled = true;
+        saveState();
+        document.getElementById('settingsBackdrop').classList.remove('open');
+        showPinOverlay('unlock');
       });
 
       document.querySelectorAll('#pinKeypad .pin-key[data-digit]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          handlePinDigit(btn.dataset.digit);
-        });
+        btn.addEventListener('click', () => handlePinDigit(btn.getAttribute('data-digit')));
       });
-
       document.getElementById('pinBackspaceBtn').addEventListener('click', handlePinBackspace);
-
       document.getElementById('pinCancelSetupBtn').addEventListener('click', () => {
-        triggerHaptic();
         pendingGoalWithdraw = null;
         hidePinOverlay();
         renderSecurityTab();
       });
-
       document.getElementById('pinUnlockWithRecoveryBtn').addEventListener('click', () => {
         const enteredKey = prompt(t('recoveryPromptMsg'));
         if (enteredKey === null) return;
@@ -6971,174 +7080,153 @@
           hidePinOverlay();
           showToast(t('pinOffSuccess'));
         } else {
-          showToast(t('recoveryWrongMsg'), true);
+          flashPinError(t('recoveryWrongMsg'));
         }
       });
 
       document.getElementById('allSummaryPdfBtn').addEventListener('click', generateAllCardsSummaryPdf);
 
       document.getElementById('copyBackupBtn').addEventListener('click', () => {
-        const cipherStr = encryptBackupPayload(JSON.stringify(state));
-        navigator.clipboard?.writeText(cipherStr).catch(() => {});
-        const smallInp = document.getElementById('backupSmallInput');
-        if (smallInp) {
-          smallInp.value = cipherStr;
-          try {
-            decryptFromEncryptedInput(cipherStr);
-          } catch (e) {}
+        const rawJson = JSON.stringify(state, null, 2);
+        const encryptedStr = encryptBackupPayload(rawJson);
+
+        const smallInput = document.getElementById('backupSmallInput');
+        if (smallInput) smallInput.value = encryptedStr;
+        setDecryptedJsonState(state);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(encryptedStr).catch(() => {});
         }
         showToast('Encrypted backup copied!');
       });
 
       const backupSmallInput = document.getElementById('backupSmallInput');
-      if (backupSmallInput) {
-        backupSmallInput.addEventListener('input', () => {
-          const val = backupSmallInput.value.trim();
-          if (!val) {
-            clearDecryptedJsonState();
-            return;
-          }
-          try {
-            decryptFromEncryptedInput(val);
-          } catch (e) {
-            currentParsedBackupData = null;
-            currentDecryptedJsonString = '';
-            const jsonBtn = document.getElementById('decryptedJsonBtn');
-            const previewBox = document.getElementById('decryptedPreviewBox');
-            if (jsonBtn) jsonBtn.style.display = 'none';
-            if (previewBox) previewBox.style.display = 'none';
-          }
-        });
-      }
+      const pasteEncryptedBtn = document.getElementById('pasteEncryptedBtn');
+      const decryptedJsonBtn = document.getElementById('decryptedJsonBtn');
 
-      document.getElementById('pasteEncryptedBtn').addEventListener('click', async () => {
-        triggerHaptic();
-        const smallInp = document.getElementById('backupSmallInput');
+      backupSmallInput.addEventListener('input', () => {
+        const val = backupSmallInput.value.trim();
+        if (!val) {
+          clearDecryptedJsonState();
+          return;
+        }
         try {
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            const clipText = await navigator.clipboard.readText();
-            if (clipText && clipText.trim()) {
-              smallInp.value = clipText.trim();
-              try {
-                decryptFromEncryptedInput(clipText.trim());
-                showToast('Pasted & decrypted!');
-              } catch (decErr) {
-                clearDecryptedJsonState();
-                showToast('Pasted text');
-              }
-              return;
-            }
-          }
-        } catch (e) {}
-        if (smallInp) {
-          smallInp.focus();
-          try {
-            document.execCommand('paste');
-          } catch (ex) {}
-          showToast('Tap & hold box to Paste');
+          decryptFromEncryptedInput(val);
+        } catch (err) {
+          clearDecryptedJsonState();
         }
       });
 
-      document.getElementById('decryptedJsonBtn').addEventListener('click', () => {
-        triggerHaptic();
+      pasteEncryptedBtn.addEventListener('click', async () => {
+        try {
+          let pasted = '';
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            pasted = await navigator.clipboard.readText();
+          }
+          if (!pasted) {
+            pasted = prompt('Paste your encrypted backup text here:') || '';
+          }
+          if (!pasted.trim()) return;
+
+          backupSmallInput.value = pasted.trim();
+          decryptFromEncryptedInput(pasted.trim());
+          showToast('Encrypted text decrypted!');
+        } catch (err) {
+          clearDecryptedJsonState();
+          showToast('Invalid encrypted backup text!', true);
+        }
+      });
+
+      decryptedJsonBtn.addEventListener('click', () => {
         const previewBox = document.getElementById('decryptedPreviewBox');
         const jsonArea = document.getElementById('decryptedJsonArea');
-        if (!currentDecryptedJsonString && backupSmallInput && backupSmallInput.value.trim()) {
-          try {
-            decryptFromEncryptedInput(backupSmallInput.value.trim());
-          } catch (e) {
-            showToast('Invalid encrypted text', true);
-            return;
-          }
+        if (!currentDecryptedJsonString) return;
+
+        if (jsonArea) jsonArea.value = currentDecryptedJsonString;
+        if (previewBox) {
+          previewBox.style.display = previewBox.style.display === 'none' ? 'block' : 'block';
         }
-        if (currentDecryptedJsonString && previewBox && jsonArea) {
-          jsonArea.value = currentDecryptedJsonString;
-          const isHidden = previewBox.style.display === 'none' || !previewBox.style.display;
-          previewBox.style.display = isHidden ? 'block' : 'none';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(currentDecryptedJsonString).catch(() => {});
         }
+        showToast('Decrypted JSON shown & copied!');
       });
 
       document.getElementById('restoreBackupBtn').addEventListener('click', () => {
         try {
-          const rawVal = backupSmallInput ? backupSmallInput.value.trim() : '';
-          const parsed = currentParsedBackupData || decryptFromEncryptedInput(rawVal);
-          if (parsed && Array.isArray(parsed.cards) && parsed.cards.length > 0) {
-            const preservedPinEnabled = state.pinEnabled;
-            const preservedPinHash = state.pinHash;
-            const preservedRecoveryHash = state.recoveryHash;
-
-            state = parsed;
-            if (!state.theme) state.theme = state.darkMode ? 'dark' : 'light';
-            if (!state.lang) state.lang = 'en';
-            if (!Array.isArray(state.categories) || state.categories.length === 0) {
-              state.categories = [...DEFAULT_CATEGORIES];
-            }
-            state.budgets = Array.isArray(state.budgets) ? state.budgets : [];
-            state.goals = Array.isArray(state.goals) ? state.goals : [];
-            state.pinEnabled = preservedPinEnabled;
-            state.pinHash = preservedPinHash;
-            state.recoveryHash = preservedRecoveryHash;
-
-            saveState();
-            applyTheme();
-            renderThemeAndLangGrids();
-            renderSecurityTab();
-            refreshAll(true);
-            setModalOpen('settingsBackdrop', false);
-            showSettingsMenuHub();
-            showToast('Backup restored successfully!');
-          } else {
-            showToast('Invalid backup data', true);
+          let parsed = currentParsedBackupData;
+          if (!parsed) {
+            const raw = backupSmallInput.value.trim();
+            parsed = decryptFromEncryptedInput(raw);
           }
+
+          if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
+            throw new Error('Invalid backup data');
+          }
+
+          const prevSnapshot = JSON.parse(JSON.stringify(state));
+          state = {
+            ...getDefaultState(),
+            ...parsed,
+            theme: parsed.theme || (parsed.darkMode ? 'dark' : 'light'),
+            lang: parsed.lang || 'en',
+            hideTotalBalance: parsed.hideTotalBalance !== undefined ? Boolean(parsed.hideTotalBalance) : Boolean(parsed.hideBalances),
+            hideActivityBalances: parsed.hideActivityBalances !== undefined ? Boolean(parsed.hideActivityBalances) : Boolean(parsed.hideBalances),
+            pinEnabled: Boolean(parsed.pinEnabled && parsed.pinHash),
+            pinHash: parsed.pinHash || '',
+            recoveryHash: parsed.recoveryHash || state.recoveryHash || hashSecret('0000'),
+            budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
+            goals: Array.isArray(parsed.goals) ? parsed.goals : []
+          };
+          saveState();
+          activeCardIndex = 0;
+          backupSmallInput.value = '';
+          clearDecryptedJsonState();
+          refreshAll(true);
+          renderSettingsCardsList();
+          renderThemeAndLangGrids();
+          document.getElementById('settingsBackdrop').classList.remove('open');
+          showToast('Backup restored!', false, () => {
+            state = prevSnapshot;
+            saveState();
+            refreshAll(false);
+          });
         } catch (err) {
-          showToast('Could not decrypt backup text', true);
+          showToast('Invalid encrypted backup data!', true);
         }
       });
 
       document.getElementById('resetWalletBtn').addEventListener('click', () => {
-        if (!confirm('Reset all card balances to 0 and clear transactions?')) return;
-        const previousStateSnapshot = JSON.parse(JSON.stringify(state));
+        if (!confirm('Reset all card balances to 0 and clear all transactions?')) return;
+        const prevSnapshot = JSON.parse(JSON.stringify(state));
         state = getZeroedWalletState();
         saveState();
         activeCardIndex = 0;
         refreshAll(false);
-        renderSettingsCards();
-        setModalOpen('settingsBackdrop', false);
-        showSettingsMenuHub();
+        renderSettingsCardsList();
+        document.getElementById('settingsBackdrop').classList.remove('open');
         showToast('All balances reset to 0', false, () => {
-          state = previousStateSnapshot;
+          state = prevSnapshot;
           saveState();
-          applyTheme();
-          renderThemeAndLangGrids();
-          renderSecurityTab();
           refreshAll(false);
-          showToast('Restored previous wallet state');
         });
       });
 
       ['txActionBackdrop', 'customCatBackdrop', 'statementBackdrop', 'settingsBackdrop', 'editCardDesignBackdrop'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) {
-            setModalOpen(id, false);
-            if (id === 'settingsBackdrop') {
-              showSettingsMenuHub();
-            }
+            e.target.classList.remove('open');
+            if (id === 'editCardDesignBackdrop') editingDesignCardId = null;
           }
         });
       });
     }
 
-    function initApp() {
-      applyTheme();
-      refreshAll(false);
-      bindEvents();
-
-      if (state.pinEnabled && state.pinHash) {
-        showPinOverlay('unlock');
-      }
+    setupEventListeners();
+    refreshAll(false);
+    if (state.pinEnabled && state.pinHash) {
+      showPinOverlay('unlock');
     }
-
-    initApp();
   </script>
 </body>
 </html>
