@@ -2792,7 +2792,7 @@
       </div>
 
       <!-- Arranged Menu Buttons Shown First When Opening Settings -->
-      <div class="settings-menu-grid" id="settingsMenuGrid">
+      <div style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b>☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;">Sign out</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
         <button type="button" class="settings-menu-card" data-open-panel="budgetGoalsTab">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">🎯</div>
@@ -4069,7 +4069,7 @@
     function saveState() {
       reconcileVaultReservesWithCards();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if(window.__pfSync) window.__pfSync();
       } catch (e) {}
     }
 
@@ -6577,7 +6577,22 @@
             </tbody>
           </table>
           <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
-                </body>
+                <script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyDgb89JaTANJpmwNUtNsPKIwA6k89zx6YE",authDomain:"pocketflow-shawon.firebaseapp.com",projectId:"pocketflow-shawon",storageBucket:"pocketflow-shawon.firebasestorage.app",messagingSenderId:"585916503109",appId:"1:585916503109:web:72e33840bb41f01ab93f2c"};
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);let user=null,timer=null,loading=false;
+const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('pocketflow'));
+async function push(){if(!user||loading)return;const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));try{await setDoc(doc(db,'users',user.uid),{data,updatedAt:Date.now()});status('Synced ✓ '+user.email);}catch(e){status('Sync error: '+e.message);}}
+window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
+function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
+document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
+document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){loading=true;Object.entries(snap.data().data).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}else{await push();}}catch(e){status('Load error: '+e.message);}});
+setInterval(()=>{if(user)push();},30000);
+</script>
+</body>
         </html>
       `;
 
