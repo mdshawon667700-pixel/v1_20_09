@@ -3701,6 +3701,29 @@
       return BACKUP_CIPHER_PREFIX + btoa(binary);
     }
 
+    async function encryptBackupPayloadV2(jsonStr, password) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, keyMat, {name:'AES-GCM', length:256}, false, ['encrypt']);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(jsonStr)));
+      const out = new Uint8Array(salt.length + iv.length + ct.length);
+      out.set(salt,0); out.set(iv,salt.length); out.set(ct,salt.length+iv.length);
+      let bin=''; out.forEach(b=>bin+=String.fromCharCode(b));
+      return 'PFENC2:' + btoa(bin);
+    }
+    async function decryptBackupPayloadV2(inputStr, password) {
+      const bin = atob(inputStr.slice(7));
+      const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
+      const salt=bytes.slice(0,16), iv=bytes.slice(16,28), ct=bytes.slice(28);
+      const enc=new TextEncoder();
+      const keyMat=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+      const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},keyMat,{name:'AES-GCM',length:256},false,['decrypt']);
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
     function decryptBackupPayload(inputStr) {
       const trimmed = String(inputStr || '').trim();
       if (!trimmed) throw new Error('Empty backup');
@@ -3731,7 +3754,7 @@
       return JSON.parse(decoder.decode(plainBytes));
     }
 
-    function hashSecret(val) {
+    function hashSecretLegacy(val) {
       const str = 'pf_sec_v1:' + String(val || '');
       let h1 = 0x811c9dc5;
       let h2 = 0x01000193;
@@ -3743,6 +3766,16 @@
         h2 = Math.imul(h2, 0x85ebca6b);
       }
       return (h1 >>> 0).toString(16) + '-' + (h2 >>> 0).toString(16);
+    }
+
+    function hashSecret(val) {
+      let h = hashSecretLegacy(val);
+      for (let i = 0; i < 50000; i++) h = hashSecretLegacy(h + ':' + val);
+      return 'v2:' + h;
+    }
+    function verifySecret(val, stored) {
+      if (!stored) return false;
+      return stored.startsWith('v2:') ? hashSecret(val) === stored : hashSecretLegacy(val) === stored;
     }
 
     function getDefaultState() {
@@ -4630,13 +4663,20 @@
       if (jsonArea) jsonArea.value = '';
     }
 
-    function decryptFromEncryptedInput(rawVal) {
+    async function decryptFromEncryptedInput(rawVal) {
       const cleaned = String(rawVal || '').trim();
       if (!cleaned) {
         clearDecryptedJsonState();
         return null;
       }
-      const parsed = decryptBackupPayload(cleaned);
+      let parsed;
+      if (cleaned.startsWith('PFENC2:')) {
+        const pw = prompt('Enter backup password:');
+        if (!pw) throw new Error('Password required');
+        parsed = await decryptBackupPayloadV2(cleaned, pw);
+      } else {
+        parsed = decryptBackupPayload(cleaned);
+      }
       if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
         throw new Error('Invalid backup payload');
       }
@@ -4736,14 +4776,14 @@
 
     function handlePinComplete() {
       if (pinFlowMode === 'unlock') {
-        if (hashSecret(pinBuffer) === state.pinHash) {
+        if (verifySecret(pinBuffer, state.pinHash)) {
           triggerHaptic();
           hidePinOverlay();
         } else {
           flashPinError(t('pinWrong'));
         }
       } else if (pinFlowMode === 'goal_unlock') {
-        if (hashSecret(pinBuffer) === state.pinHash) {
+        if (verifySecret(pinBuffer, state.pinHash)) {
           const req = pendingGoalWithdraw;
           triggerHaptic();
           hidePinOverlay();
@@ -7059,7 +7099,7 @@
           e.target.checked = true;
           const enteredKey = prompt(t('recoveryPromptMsg'));
           if (enteredKey === null) return;
-          if (state.recoveryHash && state.recoveryHash !== hashSecret('0000') && hashSecret(enteredKey.trim()) === state.recoveryHash) {
+          if (state.recoveryHash && !verifySecret('0000', state.recoveryHash) && verifySecret(enteredKey.trim(), state.recoveryHash)) {
             state.pinEnabled = false;
             state.pinHash = '';
             saveState();
@@ -7112,7 +7152,7 @@
       document.getElementById('pinUnlockWithRecoveryBtn').addEventListener('click', () => {
         const enteredKey = prompt(t('recoveryPromptMsg'));
         if (enteredKey === null) return;
-        if (state.recoveryHash && state.recoveryHash !== hashSecret('0000') && hashSecret(enteredKey.trim()) === state.recoveryHash) {
+        if (state.recoveryHash && !verifySecret('0000', state.recoveryHash) && verifySecret(enteredKey.trim(), state.recoveryHash)) {
           state.pinEnabled = false;
           state.pinHash = '';
           pendingGoalWithdraw = null;
@@ -7128,9 +7168,12 @@
 
       document.getElementById('allSummaryPdfBtn').addEventListener('click', generateAllCardsSummaryPdf);
 
-      document.getElementById('copyBackupBtn').addEventListener('click', () => {
+      document.getElementById('copyBackupBtn').addEventListener('click', async () => {
+        const pw = prompt('Set a backup password (remember it, without it backup cannot be restored):');
+        if (!pw || pw.length < 4) { showToast('Backup cancelled: password too short', true); return; }
         const rawJson = JSON.stringify(state, null, 2);
-        const encryptedStr = encryptBackupPayload(rawJson);
+        const encryptedStr = await encryptBackupPayloadV2(rawJson, pw);
+        localStorage.setItem('pocketflow_last_backup', String(Date.now()));
 
         const smallInput = document.getElementById('backupSmallInput');
         if (smallInput) smallInput.value = encryptedStr;
@@ -7146,14 +7189,14 @@
       const pasteEncryptedBtn = document.getElementById('pasteEncryptedBtn');
       const decryptedJsonBtn = document.getElementById('decryptedJsonBtn');
 
-      backupSmallInput.addEventListener('input', () => {
+      backupSmallInput.addEventListener('input', async () => {
         const val = backupSmallInput.value.trim();
         if (!val) {
           clearDecryptedJsonState();
           return;
         }
         try {
-          decryptFromEncryptedInput(val);
+          await decryptFromEncryptedInput(val);
         } catch (err) {
           clearDecryptedJsonState();
         }
@@ -7171,7 +7214,7 @@
           if (!pasted.trim()) return;
 
           backupSmallInput.value = pasted.trim();
-          decryptFromEncryptedInput(pasted.trim());
+          await decryptFromEncryptedInput(pasted.trim());
           showToast('Encrypted text decrypted!');
         } catch (err) {
           clearDecryptedJsonState();
@@ -7194,12 +7237,12 @@
         showToast('Decrypted JSON shown & copied!');
       });
 
-      document.getElementById('restoreBackupBtn').addEventListener('click', () => {
+      document.getElementById('restoreBackupBtn').addEventListener('click', async () => {
         try {
           let parsed = currentParsedBackupData;
           if (!parsed) {
             const raw = backupSmallInput.value.trim();
-            parsed = decryptFromEncryptedInput(raw);
+            parsed = await decryptFromEncryptedInput(raw);
           }
 
           if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
@@ -7266,6 +7309,10 @@
 
     setupEventListeners();
     refreshAll(false);
+    const lastBackup = Number(localStorage.getItem('pocketflow_last_backup') || 0);
+    if (state.transactions.length > 0 && Date.now() - lastBackup > 14*24*60*60*1000) {
+      setTimeout(() => showToast('Backup nao: Settings > Backup & All PDF', true), 1500);
+    }
     if (state.pinEnabled && state.pinHash) {
       showPinOverlay('unlock');
     }
