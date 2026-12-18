@@ -548,7 +548,7 @@
 
 
 
-    .monthly-summary { margin-top:12px; background:var(--accent-dark); color:var(--accent-dark-text); border:none; border-radius:20px; padding:16px 18px; box-shadow:var(--shadow-sm); text-align:left; } .monthly-summary .ms-row span:last-child{font-weight:800;} .monthly-summary .ms-bar{background:rgba(255,255,255,.25);} .monthly-summary .ms-bar-fill{background:var(--accent-dark-text);}
+    .monthly-summary { margin-top:12px; background:linear-gradient(135deg,var(--bg-card),var(--bg-subtle)); color:var(--text-primary); border:1px solid var(--border-color); border-top:4px solid var(--accent-dark); border-radius:20px; padding:16px 18px; box-shadow:var(--shadow-sm); text-align:left; } .monthly-summary .ms-row span:last-child{font-weight:800;} .monthly-summary .ms-bar{background:var(--bg-subtle);} .monthly-summary .ms-bar-fill{background:var(--accent-dark);}
     .monthly-summary h4 { font-size:13px; font-weight:800; margin-bottom:8px; }
     .ms-row { display:flex; justify-content:space-between; font-size:13px; font-weight:700; padding:3px 0; }
     .ms-bar { height:8px; border-radius:999px; background:var(--bg-subtle); overflow:hidden; margin-top:8px; }
@@ -6901,8 +6901,8 @@
         const {inc,exp}=sums[cur]||{inc:0,exp:0};
         const net=inc-exp;
         const pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;
-        return `<div class="ms-row"><span>${cur} Income</span><span style="opacity:.9">+${formatMoney(inc,cur,true)}</span></div>
-        <div class="ms-row"><span>${cur} Expense</span><span style="opacity:.75">−${formatMoney(exp,cur,true)}</span></div>
+        return `<div class="ms-row"><span>${cur} Income</span><span style="color:var(--emerald)">+${formatMoney(inc,cur,true)}</span></div>
+        <div class="ms-row"><span>${cur} Expense</span><span style="color:var(--danger)">−${formatMoney(exp,cur,true)}</span></div>
         <div class="ms-row"><span>${cur} Net</span><span>${formatMoney(net,cur,true)}</span></div>
         <div class="ms-bar"><div class="ms-bar-fill" style="width:${pct}%"></div></div>`;
       }).join('');
