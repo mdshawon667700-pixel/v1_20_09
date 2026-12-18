@@ -4982,7 +4982,7 @@
       if (panelWrapper) panelWrapper.style.display = 'block';
       if (titleEl) titleEl.textContent = labelMap[panelId] || t('settingsTitle');
 
-      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab'].forEach(id => {
+      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab'].forEach(id => {
         const panelEl = document.getElementById(id);
         if (!panelEl) return;
         const isMatch = id === panelId;
