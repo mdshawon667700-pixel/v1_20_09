@@ -3743,7 +3743,7 @@
         hideActivityBalances: false,
         pinEnabled: false,
         pinHash: '',
-        recoveryHash: hashSecret('0000'),
+        recoveryHash: '',
         cards: [
           {
             id: 'card_1',
@@ -3785,7 +3785,7 @@
         hideActivityBalances: Boolean(state.hideActivityBalances),
         pinEnabled: Boolean(state.pinEnabled),
         pinHash: state.pinHash || '',
-        recoveryHash: state.recoveryHash || hashSecret('0000'),
+        recoveryHash: state.recoveryHash || '',
         cards: zeroedCards,
         categories: Array.isArray(state.categories) && state.categories.length > 0 ? [...state.categories] : [...DEFAULT_CATEGORIES],
         budgets: Array.isArray(state.budgets) ? [...state.budgets] : [],
@@ -3910,7 +3910,7 @@
               (typeof parsed.pinCode === 'string' && parsed.pinCode.length === 4 ? hashSecret(parsed.pinCode) : '');
             parsed.pinHash = migratedHash;
             parsed.pinEnabled = Boolean(parsed.pinEnabled && parsed.pinHash);
-            parsed.recoveryHash = parsed.recoveryHash || hashSecret('0000');
+            parsed.recoveryHash = parsed.recoveryHash || '';
             parsed.budgets = Array.isArray(parsed.budgets) ? parsed.budgets : [];
             const fallbackCard = parsed.cards[0];
             parsed.goals = Array.isArray(parsed.goals)
@@ -4099,7 +4099,7 @@
       const list = matchingCards.length > 0 ? matchingCards : (state.cards || []);
 
       targetCardSel.innerHTML = list.map(c =>
-        `<option value="${c.id}">${c.name} (••${c.digits || '0000'} • ${c.currency})</option>`
+        `<option value="${c.id}">${escapeHtml(c.name)} (••${c.digits || '0000'} • ${c.currency})</option>`
       ).join('');
 
       if (prevVal && [...targetCardSel.options].some(o => o.value === prevVal)) {
@@ -4125,7 +4125,7 @@
         const prevCat = catSel.value;
         catSel.innerHTML = (state.categories || [])
           .filter(c => c.id !== 'salary')
-          .map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`)
+          .map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`)
           .join('');
         if (prevCat && [...catSel.options].some(o => o.value === prevCat)) {
           catSel.value = prevCat;
@@ -4185,7 +4185,7 @@
         return `
           <div class="budget-item-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div style="font-size:13.5px;font-weight:800;">${cat.icon} ${cat.name} <span style="font-size:11px;color:var(--text-secondary);">(${pct}%)</span></div>
+              <div style="font-size:13.5px;font-weight:800;">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)} <span style="font-size:11px;color:var(--text-secondary);">(${pct}%)</span></div>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="font-size:12px;">${badgeHtml}</span>
                 <button type="button" class="order-btn" data-del-budget="${b.id}" title="Delete budget" style="color:var(--danger);">✕</button>
@@ -4236,11 +4236,11 @@
         const vaultCard = (state.cards || []).find(c => c.id === g.targetCardId) || (state.cards && state.cards[0]);
         const custodyLabel = !isVault
           ? '💵 Cash Vault'
-          : `🏦 Vault: ${vaultCard ? `${vaultCard.name} (••${vaultCard.digits || '0000'})` : 'Card'}`;
+          : `🏦 Vault: ${vaultCard ? `${escapeHtml(vaultCard.name)} (••${vaultCard.digits || '0000'})` : 'Card'}`;
 
         const sourceCardOptionsHtml = (state.cards || []).map(c => {
           const freeBal = getFreeSpendableBalance(c);
-          return `<option value="${c.id}">From: ${c.name} (${c.currency}) • Free ${formatMoney(freeBal, c.currency, true)}</option>`;
+          return `<option value="${c.id}">From: ${escapeHtml(c.name)} (${c.currency}) • Free ${formatMoney(freeBal, c.currency, true)}</option>`;
         }).join('');
 
         return `
@@ -4248,7 +4248,7 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:14.5px;font-weight:800;">🎯 ${g.name}</span>
+                  <span style="font-size:14.5px;font-weight:800;">🎯 ${escapeHtml(g.name)}</span>
                   <span class="card-currency-pill" style="background:var(--bg-input);color:var(--text-primary);">${g.currency}</span>
                   <span class="goal-custody-pill">${custodyLabel}</span>
                 </div>
@@ -4274,7 +4274,7 @@
                   ${activeGoalActionType === 'deposit'
                     ? (isVault
                         ? `Source Card ➔ Fixed Vault: ${vaultCard ? vaultCard.name : 'Card'} (${g.currency})`
-                        : `Source Card ➔ Cash Goal: ${g.name} (${g.currency})`)
+                        : `Source Card ➔ Cash Goal: ${escapeHtml(g.name)} (${g.currency})`)
                     : `Move from ${isVault && vaultCard ? vaultCard.name : g.name} (${g.currency}) ➔ Card`}
                 </div>
                 ${activeGoalActionType === 'deposit' ? `
@@ -4282,7 +4282,7 @@
                     ${sourceCardOptionsHtml}
                   </select>
                   ${isVault && vaultCard ? `
-                    <div class="goal-vault-info">🏦 Fixed Vault Destination: <strong>${vaultCard.name} (${vaultCard.currency})</strong></div>
+                    <div class="goal-vault-info">🏦 Fixed Vault Destination: <strong>${escapeHtml(vaultCard.name)} (${vaultCard.currency})</strong></div>
                   ` : ''}
                 ` : `
                   <div class="goal-lock-notice">
@@ -4379,8 +4379,8 @@
           rateInput.value = '1';
           rateInput.disabled = true;
           hintEl.textContent = isVault
-            ? `Moves ${formatMoney(amt, sourceCard.currency, true)} from ${sourceCard.name} ➔ Fixed Vault ${vaultCard ? vaultCard.name : ''}`
-            : `Moves ${formatMoney(amt, sourceCard.currency, true)} from ${sourceCard.name} ➔ Cash Goal`;
+            ? `Moves ${formatMoney(amt, sourceCard.currency, true)} from ${escapeHtml(sourceCard.name)} ➔ Fixed Vault ${vaultCard ? vaultCard.name : ''}`
+            : `Moves ${formatMoney(amt, sourceCard.currency, true)} from ${escapeHtml(sourceCard.name)} ➔ Cash Goal`;
         } else {
           rateInput.disabled = false;
           const rate = parseFloat(rateInput.value) || 1;
@@ -4427,7 +4427,7 @@
       }
 
       state.transactions.unshift({
-        id: 'tx_' + Date.now(),
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
         cardId: card.id,
         toCardId: null,
         sourceAmount: cardAdded,
@@ -4507,7 +4507,7 @@
         }
 
         state.transactions.unshift({
-          id: 'tx_' + Date.now(),
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
           cardId: sourceCard.id,
           toCardId: isVault && vaultCard && vaultCard.id !== sourceCard.id ? vaultCard.id : null,
           sourceAmount: amt,
@@ -4519,8 +4519,8 @@
           type: 'transfer',
           categoryId: 'goal_save',
           categoryName: isVault
-            ? `Vault (${vaultCard ? vaultCard.name : 'Card'}): ${rawGoal.name}`
-            : `Cash Goal: ${rawGoal.name}`,
+            ? `Vault (${vaultCard ? vaultCard.name : 'Card'}): ${escapeHtml(rawGoal.name)}`
+            : `Cash Goal: ${escapeHtml(rawGoal.name)}`,
           icon: isVault ? '🏦' : '💵',
           amount: amt,
           currency: sourceCard.currency,
@@ -4554,7 +4554,7 @@
         }
 
         const warningConfirmed = confirm(
-          `⚠️ Warning: You are about to move ${formatMoney(amt, rawGoal.currency, true)} out of "${rawGoal.name}" Vault into ${vaultCard.name}.\n\nReason: ${reason}\n\nContinue to PIN verification?`
+          `⚠️ Warning: You are about to move ${formatMoney(amt, rawGoal.currency, true)} out of "${escapeHtml(rawGoal.name)}" Vault into ${escapeHtml(vaultCard.name)}.\n\nReason: ${reason}\n\nContinue to PIN verification?`
         );
         if (!warningConfirmed) {
           showToast('Cancelled — Vault stays locked');
@@ -5155,7 +5155,7 @@
             <div class="donut-legend-item">
               <div class="donut-legend-left">
                 <span class="donut-swatch" style="background:${s.color};"></span>
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.icon} ${s.name}</span>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.icon} ${escapeHtml(s.name)}</span>
               </div>
               <span style="font-variant-numeric:tabular-nums;white-space:nowrap;">${s.pct.toFixed(0)}%</span>
             </div>
@@ -5193,7 +5193,7 @@
             return `
               <div class="bar-row-item">
                 <div class="bar-row-top">
-                  <span>${item.icon} ${item.name} <span style="color:var(--text-secondary);font-weight:600;">(${sharePct}%)</span></span>
+                  <span>${item.icon} ${escapeHtml(item.name)} <span style="color:var(--text-secondary);font-weight:600;">(${sharePct}%)</span></span>
                   <span style="font-variant-numeric:tabular-nums;">${formatMoney(item.amount, displayCurrency, true)}</span>
                 </div>
                 <div class="bar-track">
@@ -5306,7 +5306,7 @@
         return `
           <div class="compare-cat-row">
             <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.icon} ${r.name}</div>
+              <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.icon} ${escapeHtml(r.name)}</div>
               <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
                 Prev: ${formatMoney(r.prevAmt, currency, true)} • Curr: ${formatMoney(r.currAmt, currency, true)}
               </div>
@@ -5389,7 +5389,7 @@
           card.className = 'theme-option-card' + (state.theme === th.id ? ' active' : '');
           card.innerHTML = `
             <div class="theme-preview-dot" style="background: linear-gradient(135deg, ${th.bg} 50%, ${th.accent} 50%);"></div>
-            <span style="font-size:12.5px;font-weight:700;">${th.name}</span>
+            <span style="font-size:12.5px;font-weight:700;">${escapeHtml(th.name)}</span>
           `;
           card.addEventListener('click', () => {
             triggerHaptic();
@@ -5666,10 +5666,10 @@
         }
         row.innerHTML = `
           <div class="tx-left">
-            <div class="tx-avatar">${cat.icon}</div>
+            <div class="tx-avatar">${escapeHtml(cat.icon)}</div>
             <div class="tx-meta">
-              <div class="tx-cat">${cat.name}${tx.note ? ` · <span style="font-weight:500;color:var(--text-secondary)">${tx.note}</span>` : ''}</div>
-              <div class="tx-sub">${card.name} • ${dateStr}</div>
+              <div class="tx-cat">${escapeHtml(cat.name)}${tx.note ? ` · <span style="font-weight:500;color:var(--text-secondary)">${tx.note}</span>` : ''}</div>
+              <div class="tx-sub">${escapeHtml(card.name)} • ${dateStr}</div>
             </div>
           </div>
           <div class="tx-amount ${amountClass}" style="font-size:13.5px;">${prefix}${displayAmtStr}</div>
@@ -5842,9 +5842,9 @@
       const convertedReceiverGets = netAmountToConvert * rate;
       const summaryBox = document.getElementById('transferFxSummary');
       summaryBox.innerHTML = `
-        <div><strong>${t('totalBalanceLabel')}:</strong> ${formatMoney(totalDeductedFromSource, fromCard.currency, true)} (${fromCard.name})</div>
+        <div><strong>${t('totalBalanceLabel')}:</strong> ${formatMoney(totalDeductedFromSource, fromCard.currency, true)} (${escapeHtml(fromCard.name)})</div>
         <div><strong>Fee:</strong> ${formatMoney(fee, fromCard.currency, true)} • <strong>Rate:</strong> 1 ${fromCard.currency} = ${rate} ${toCard.currency}</div>
-        <div style="color:var(--emerald);font-weight:800;"><strong>Receiver Gets:</strong> ${formatMoney(convertedReceiverGets, toCard.currency, true)} (${toCard.name})</div>
+        <div style="color:var(--emerald);font-weight:800;"><strong>Receiver Gets:</strong> ${formatMoney(convertedReceiverGets, toCard.currency, true)} (${escapeHtml(toCard.name)})</div>
       `;
     }
 
@@ -5866,8 +5866,8 @@
         const div = document.createElement('div');
         div.className = 'cat-item' + (selectedCatId === cat.id ? ' selected' : '');
         div.innerHTML = `
-          <div class="cat-circle">${cat.icon}</div>
-          <span class="cat-label">${cat.name}</span>
+          <div class="cat-circle">${escapeHtml(cat.icon)}</div>
+          <span class="cat-label">${escapeHtml(cat.name)}</span>
         `;
         div.addEventListener('click', () => {
           triggerHaptic();
@@ -6031,7 +6031,7 @@
       }
 
       const txRecord = {
-        id: editingTxId || ('tx_' + Date.now()),
+        id: editingTxId || ('tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9)),
         cardId: card.id,
         toCardId: toCardId,
         sourceAmount: amount,
@@ -6259,9 +6259,9 @@
 
         row.innerHTML = `
           <div class="tx-left">
-            <div class="tx-avatar" style="width:36px;height:36px;font-size:17px;">${cat.icon}</div>
+            <div class="tx-avatar" style="width:36px;height:36px;font-size:17px;">${escapeHtml(cat.icon)}</div>
             <div class="tx-meta">
-              <div class="tx-cat" style="font-size:13px;">${cat.name}${tx.note ? ` · ${tx.note}` : ''}</div>
+              <div class="tx-cat" style="font-size:13px;">${escapeHtml(cat.name)}${tx.note ? ` · ${tx.note}` : ''}</div>
               <div class="tx-sub">${dateStr}</div>
             </div>
           </div>
@@ -6604,7 +6604,7 @@
         row.className = 'settings-card-row';
         row.innerHTML = `
           <div class="settings-card-info">
-            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name} •••• ${c.digits || '4568'}</div>
+            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)} •••• ${c.digits || '4568'}</div>
             <div style="font-size:11.5px;color:var(--text-secondary);">${c.currency} • ${formatMoney(c.balance, c.currency, true)} • ${designLabel}</div>
           </div>
           <div class="settings-card-actions">
@@ -6629,7 +6629,7 @@
         const delBtn = row.querySelector('[data-del-card]');
         if (delBtn) {
           delBtn.addEventListener('click', () => {
-            if (!confirm(`Remove ${c.name}?`)) return;
+            if (!confirm(`Remove ${escapeHtml(c.name)}?`)) return;
             state.cards = state.cards.filter(item => item.id !== c.id);
             if (activeCardIndex >= state.cards.length) activeCardIndex = 0;
             saveState();
@@ -7017,7 +7017,7 @@
           e.target.checked = true;
           const enteredKey = prompt(t('recoveryPromptMsg'));
           if (enteredKey === null) return;
-          if (hashSecret(enteredKey.trim()) === state.recoveryHash) {
+          if (state.recoveryHash && state.recoveryHash !== hashSecret('0000') && hashSecret(enteredKey.trim()) === state.recoveryHash) {
             state.pinEnabled = false;
             state.pinHash = '';
             saveState();
@@ -7070,7 +7070,7 @@
       document.getElementById('pinUnlockWithRecoveryBtn').addEventListener('click', () => {
         const enteredKey = prompt(t('recoveryPromptMsg'));
         if (enteredKey === null) return;
-        if (hashSecret(enteredKey.trim()) === state.recoveryHash) {
+        if (state.recoveryHash && state.recoveryHash !== hashSecret('0000') && hashSecret(enteredKey.trim()) === state.recoveryHash) {
           state.pinEnabled = false;
           state.pinHash = '';
           pendingGoalWithdraw = null;
@@ -7174,7 +7174,7 @@
             hideActivityBalances: parsed.hideActivityBalances !== undefined ? Boolean(parsed.hideActivityBalances) : Boolean(parsed.hideBalances),
             pinEnabled: Boolean(parsed.pinEnabled && parsed.pinHash),
             pinHash: parsed.pinHash || '',
-            recoveryHash: parsed.recoveryHash || state.recoveryHash || hashSecret('0000'),
+            recoveryHash: parsed.recoveryHash || state.recoveryHash || '',
             budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
             goals: Array.isArray(parsed.goals) ? parsed.goals : []
           };
