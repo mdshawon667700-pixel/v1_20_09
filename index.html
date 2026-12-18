@@ -2519,6 +2519,12 @@
           <button class="quick-btn" id="quickIncentiveBtn">💰 Incentive +€3</button>
           <button class="quick-btn" id="quickDutyBtn">✅ Duty Day</button>
         </div>
+        <div class="quick-row">
+          <button class="quick-btn" id="quickRentBtn">🏠 Rent −€150</button>
+          <button class="quick-btn" id="quickSalaryBtn">💶 Salary +€1100</button>
+          <button class="quick-btn" id="quickDpsBtn">🏦 DPS ৳6000</button>
+        </div>
+
 
       </section>
     </div>
@@ -6007,6 +6013,28 @@
       showToast(kind === 'duty' ? 'Duty day added: −€3 coffee, +€3 incentive' : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added');
     }
 
+
+    function quickFixedAmount(kind) {
+      const conf = {
+        rent:{type:'expense',cat:'bills',amount:150,currency:'EUR',note:'House rent'},
+        salary:{type:'add',cat:'salary',amount:1100,currency:'EUR',note:'Monthly salary'},
+        dps:{type:'expense',cat:'bills',amount:6000,currency:'BDT',note:'EBL DPS'}
+      }[kind];
+      if (!conf) return;
+      let card = state.cards[activeCardIndex];
+      if (!card || card.currency !== conf.currency) card = state.cards.find(c=>c.currency===conf.currency);
+      if (!card) { showToast('No '+conf.currency+' card found', true); return; }
+      const month = getLocalYearMonth(new Date());
+      const already = state.transactions.some(tx=>tx.note===conf.note && getLocalYearMonth(new Date(tx.date))===month);
+      if (already && !confirm(conf.note+' already added this month. Add again?')) return;
+      if (conf.type==='expense' && Number(card.balance) < conf.amount && !confirm('Balance is less than amount. Add anyway?')) return;
+      const catObj = state.categories.find(c=>c.id===conf.cat) || {id:conf.cat,name:conf.cat,icon:'💰'};
+      card.balance = Number(card.balance) + (conf.type==='add'?conf.amount:-conf.amount);
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
+      saveState(); refreshAll(false);
+      showToast(conf.note+' added');
+    }
+
     function handleTransactionSubmit() {
       ensureAudioContext();
       reconcileVaultReservesWithCards();
@@ -6829,6 +6857,9 @@
       document.getElementById('quickCoffeeBtn').addEventListener('click', () => quickFixedEntry('coffee'));
       document.getElementById('quickIncentiveBtn').addEventListener('click', () => quickFixedEntry('incentive'));
       document.getElementById('quickDutyBtn').addEventListener('click', () => quickFixedEntry('duty'));
+      document.getElementById('quickRentBtn').addEventListener('click', () => quickFixedAmount('rent'));
+      document.getElementById('quickSalaryBtn').addEventListener('click', () => quickFixedAmount('salary'));
+      document.getElementById('quickDpsBtn').addEventListener('click', () => quickFixedAmount('dps'));
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
         if (state.cards.length < 2) {
