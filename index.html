@@ -3144,7 +3144,7 @@
           <button class="pill-btn pill-add" id="addDebtBtn" style="width:100%;margin-top:10px;">+ Add Debt</button>
           <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
           <div id="grocerySplitBox"></div>
-          <button class="pill-btn pill-add" id="addGroceryBtn" style="width:100%;margin-top:10px;">+ Add Shared Grocery</button>
+          <button class="pill-btn pill-add" id="addGroceryBtn" style="width:100%;margin-top:10px;">+ Roommate Total / Manual Entry</button>
         </div>
       </div>
     </div>
@@ -3678,6 +3678,7 @@
       { id: 'food', name: 'Food', icon: '🍔' },
       { id: 'coffee', name: 'Coffee', icon: '☕' },
       { id: 'grocery', name: 'Grocery', icon: '🛒' },
+      { id: 'shared_grocery', name: 'Shared Grocery', icon: '🧺' },
       { id: 'transport', name: 'Metro', icon: '🚆' },
       { id: 'shopping', name: 'Shopping', icon: '🛍️' },
       { id: 'bills', name: 'Bills', icon: '⚡' },
@@ -6872,18 +6873,23 @@
     function renderDebtGrocery() {
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
-      if(dl) dl.innerHTML = debts.length? debts.map((d,i)=>`<div class="ms-row"><span>${escapeHtml(d.name)}</span><span>${escapeHtml(d.amount)} <button onclick="payDebt(${i})">Pay</button></span></div>`).join('') : '<p>No debt added yet.</p>';
+      if(dl) dl.innerHTML = debts.length? debts.map((d,i)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} via ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${escapeHtml(d.currency||'')} ${rem.toFixed(2)} left<br><small>of ${escapeHtml(String(d.amount))}</small></span></div>${hist}<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">Pay</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">Delete</button></div>`;}).join('') : '<p>No debt added yet. Tap Add Debt.</p>';
+      const now=new Date(); const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+      const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&String(t.date).startsWith(ym)).reduce((a,t)=>a+Number(t.amount||0),0);
       const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
-      const mine=g.filter(x=>x.who==='me').reduce((a,x)=>a+x.amount,0);
-      const room=g.filter(x=>x.who==='roommate').reduce((a,x)=>a+x.amount,0);
+      const mineManual=g.filter(x=>x.who==='me'&&String(x.date||'').startsWith(ym)).reduce((a,x)=>a+x.amount,0);
+      const mine=mineTx+mineManual;
+      const room=Number(localStorage.getItem('pocketflow_roommate_total_'+ym)||0);
       const diff=(mine-room)/2;
       const gb=document.getElementById('grocerySplitBox');
-      if(gb) gb.innerHTML=`<div class="ms-row"><span>Me</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
+      if(gb) gb.innerHTML=`<div class="ms-row"><span>Me (Shared Grocery)</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate (monthly total)</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
     }
-    window.payDebt=function(i){const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const v=parseFloat(prompt('Paid amount:'));if(isNaN(v))return;debts[i].amount=Math.max(0,debts[i].amount-v);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    window.deleteDebt=function(i){if(!confirm('Delete this debt?'))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    window.payDebt=function(i){const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];const v=parseFloat(prompt('Paid amount:'));if(isNaN(v)||v<=0)return;const src=prompt('Paid from? Cash or card name:','Cash')||'Cash';const date=prompt('Date (YYYY-MM-DD):',new Date().toISOString().slice(0,10))||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name.toLowerCase()===src.trim().toLowerCase());if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));refreshAll(false);};
     function syncCardSelect(){const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
     function refreshAll(animateTx = false) {
+      if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
       renderMonthlySummary(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
       applyTheme();
@@ -7031,8 +7037,8 @@
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
-      document.getElementById('addDebtBtn').addEventListener('click', ()=>{const name=prompt('Debt name (Shop/Mama/Aunty):');if(!name)return;const amount=parseFloat(prompt('Amount:'));if(isNaN(amount))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();});
-      document.getElementById('addGroceryBtn').addEventListener('click', ()=>{const who=confirm('OK = Me, Cancel = Roommate')?'me':'roommate';const amount=parseFloat(prompt('Shared grocery amount €:'));if(isNaN(amount))return;const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who,amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));renderDebtGrocery();});
+      document.getElementById('addDebtBtn').addEventListener('click', ()=>{const name=prompt('From whom?');if(!name)return;const amount=parseFloat(prompt('Amount:'));if(isNaN(amount))return;const currency=prompt('Currency EUR or BDT:','EUR')||'EUR';const date=prompt('Date taken (YYYY-MM-DD):',new Date().toISOString().slice(0,10))||'';const reason=prompt('Reason (optional):','')||'';const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency,date,reason,payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();});
+      document.getElementById('addGroceryBtn').addEventListener('click', ()=>{const who=confirm('OK = Roommate monthly total, Cancel = My manual shared grocery')?'roommate':'me';const amount=parseFloat(prompt(who==='roommate'?'Roommate total this month €:':'My shared grocery amount €:'));if(isNaN(amount))return;const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who,amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));}renderDebtGrocery();});
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsBackdrop').classList.remove('open');
       });
