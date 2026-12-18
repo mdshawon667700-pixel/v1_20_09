@@ -562,6 +562,10 @@
 .pf-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text-secondary);}
 .pf-form input,.pf-form select{width:100%;height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
 .pf-row{display:flex;gap:10px}.pf-row>div{flex:1}
+.pf-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
+.pf-modal.open{display:flex}
+.pf-modal-card{width:100%;max-width:420px;max-height:88dvh;overflow:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
+.pf-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:var(--bg-subtle);color:var(--text-primary);font-size:18px;cursor:pointer;}
 .bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:200; display:flex; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--bg-card); border-top:1px solid var(--border-color); box-shadow:0 -6px 20px rgba(0,0,0,.08); }
     .bottom-nav button { flex:1; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:800; cursor:pointer; padding:6px 2px; border-radius:14px; transition:background .2s ease,color .2s ease,transform .15s ease; }
     .bottom-nav button span { display:block; font-size:22px; line-height:1.1; }
@@ -3145,31 +3149,31 @@
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
           <h4 style="font-weight:800;margin-bottom:10px;">📒 Debt Tracker</h4>
           <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;">+ Add Debt</button>
-          <div id="addDebtForm" class="pf-form" style="display:none;">
+          <div id="addDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addDebtModal">✕</button><div id="addDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b>Add New Debt</b>
             <label>From whom?</label><input id="debtName" placeholder="Name">
             <div class="pf-row"><div><label>Amount</label><input id="debtAmount" type="number" step="0.01" placeholder="0.00"></div><div><label>Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
             <label>Date taken</label><input id="debtDate" type="date">
             <label>Reason (optional)</label><input id="debtReason" placeholder="Why did you take it?">
-            <button class="pill-btn pill-add" id="saveDebtBtn" style="width:100%;margin-top:10px;">Save Debt</button>
-          </div>
-          <div id="payDebtForm" class="pf-form" style="display:none;">
+            <button class="pill-btn pill-add" id="saveDebtBtn" style="width:100%;margin-top:14px;">Save Debt</button>
+          </div></div></div>
+          <div id="payDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="payDebtModal">✕</button><div id="payDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b id="payDebtTitle">Pay Debt</b>
             <label>Paid amount</label><input id="payAmount" type="number" step="0.01" placeholder="0.00">
             <label>Paid from</label><select id="paySource"></select>
             <label>Payment date</label><input id="payDate" type="date">
-            <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:10px;">Save Payment</button>
-          </div>
+            <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;">Save Payment</button>
+          </div></div></div>
           <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
           <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
           <div id="grocerySplitBox"></div>
-          <div class="pf-form">
-            <b>Roommate total this month (€)</b>
-            <div style="display:flex;gap:8px;margin-top:8px;"><input id="roommateTotalInput" type="number" step="0.01" class="form-input" placeholder="e.g. 60" style="flex:1;"><button class="pill-btn pill-add" id="saveRoommateBtn">Save</button></div>
-            <b style="display:block;margin-top:14px;">My shared grocery manual (€)</b>
-            <div style="display:flex;gap:8px;margin-top:8px;"><input id="myGroceryInput" type="number" step="0.01" class="form-input" placeholder="e.g. 25.40" style="flex:1;"><button class="pill-btn pill-add" id="saveMyGroceryBtn">Add</button></div>
-            <small>Tip: Expense-e Shared Grocery category dile ekhane automatic uthbe.</small>
-          </div>
+          <button class="pill-btn pill-add" id="toggleGroceryBtn" style="width:100%;margin-top:12px;">+ Add Grocery Entry</button>
+          <div id="groceryModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="groceryModal">✕</button>
+            <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b>Grocery Entry</b>
+            <label>Whose entry?</label><select id="groceryWho"><option value="roommate">Roommate total this month</option><option value="me">My shared grocery (manual)</option></select>
+            <label>Amount (€)</label><input id="groceryAmount" type="number" step="0.01" placeholder="0.00">
+            <button class="pill-btn pill-add" id="saveGroceryBtn" style="width:100%;margin-top:14px;">Save</button></div>
+          </div></div>
         </div>
       </div>
     </div>
@@ -6910,7 +6914,7 @@
       if(gb) gb.innerHTML=`<div class="ms-row"><span>Me (Shared Grocery)</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate (monthly total)</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
     }
     window.deleteDebt=function(i){if(!confirm('Delete this debt?'))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
-    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtForm').style.display='block';document.getElementById('payDebtForm').scrollIntoView({behavior:'smooth'});};
+    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
     function refreshAll(animateTx = false) {
@@ -7061,12 +7065,13 @@
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('cardsTab'); });
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
-      document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>{const f=document.getElementById('addDebtForm');f.style.display=f.style.display==='none'?'block':'none';});
+      document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>{document.getElementById('addDebtModal').classList.add('open');});
       document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);
-      document.getElementById('saveDebtBtn').addEventListener('click',()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtForm').style.display='none';renderDebtGrocery();showToast('Debt saved');});
-      document.getElementById('savePayBtn').addEventListener('click',()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtForm').style.display='none';refreshAll(false);showToast('Payment saved');});
-      document.getElementById('saveRoommateBtn').addEventListener('click',()=>{const amount=parseFloat(document.getElementById('roommateTotalInput').value);if(isNaN(amount))return;const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));renderDebtGrocery();showToast('Roommate total saved');});
-      document.getElementById('saveMyGroceryBtn').addEventListener('click',()=>{const amount=parseFloat(document.getElementById('myGroceryInput').value);if(isNaN(amount))return;const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));document.getElementById('myGroceryInput').value='';renderDebtGrocery();showToast('Added');});
+      document.getElementById('saveDebtBtn').addEventListener('click',()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');});
+      document.getElementById('savePayBtn').addEventListener('click',()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');});
+      document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
+      document.getElementById('toggleGroceryBtn').addEventListener('click',()=>document.getElementById('groceryModal').classList.add('open'));
+      document.getElementById('saveGroceryBtn').addEventListener('click',()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');});
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsBackdrop').classList.remove('open');
