@@ -3165,6 +3165,7 @@
             <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;">Save Payment</button>
           </div></div></div>
           <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
+          <details style="margin-top:10px;"><summary style="font-weight:800;cursor:pointer;">📦 Archive — cleared debts (tap to open/close)</summary><div id="archiveList"></div></details>
           <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
           <div id="grocerySplitBox"></div>
           <button class="pill-btn pill-add" id="toggleGroceryBtn" style="width:100%;margin-top:12px;">+ Add Grocery Entry</button>
@@ -6902,7 +6903,10 @@
     function renderDebtGrocery() {
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
-      if(dl) dl.innerHTML = debts.length? debts.map((d,i)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} via ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${escapeHtml(d.currency||'')} ${rem.toFixed(2)} left<br><small>of ${escapeHtml(String(d.amount))}</small></span></div>${hist}<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">Pay</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">Delete</button></div>`;}).join('') : '<p>No debt added yet. Tap Add Debt.</p>';
+      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} via ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?'✅ Cleared':escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' left'}<br><small>of ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">Pay</button> `}<button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">Delete</button></div>`;};
+      const wi=debts.map((d,i)=>({d,i,left:(d.amount||0)-(d.payments||[]).reduce((a,x)=>a+x.amount,0)}));
+      if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>No active debt. Tap Add Debt.</p>';}
+      const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>Nothing cleared yet.</p>';}
       const now=new Date(); const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
       const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&String(t.date).startsWith(ym)).reduce((a,t)=>a+Number(t.amount||0),0);
       const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
