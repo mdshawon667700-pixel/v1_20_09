@@ -566,6 +566,12 @@
 .pf-modal.open{display:flex}
 .pf-modal-card{width:100%;max-width:420px;max-height:88dvh;overflow:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
 .pf-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:var(--bg-subtle);color:var(--text-primary);font-size:18px;cursor:pointer;}
+.mini-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.mini-card{aspect-ratio:1.58;border-radius:16px;padding:14px;color:#fff;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:pointer;}
+.mini-card .mc-name{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mini-card .mc-bal{font-weight:800;font-size:16px;}
+.mini-card .mc-sub{font-size:11px;opacity:.85;}
+.blank-card{border:2px dashed var(--border-color);color:var(--text-secondary);background:var(--bg-subtle);align-items:center;justify-content:center;text-align:center;box-shadow:none;}
 .bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:200; display:flex; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--bg-card); border-top:1px solid var(--border-color); box-shadow:0 -6px 20px rgba(0,0,0,.08); }
     .bottom-nav button { flex:1; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:800; cursor:pointer; padding:6px 2px; border-radius:14px; transition:background .2s ease,color .2s ease,transform .15s ease; }
     .bottom-nav button span { display:block; font-size:22px; line-height:1.1; }
@@ -2930,9 +2936,9 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
-          <div class="settings-builder-card">
+          <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
             <input type="text" class="form-input" id="newCardName" placeholder="Card Name (e.g. UniCredit, Postepay...)" />
             <div class="aligned-grid-2 even">
@@ -2952,7 +2958,7 @@
             </div>
             <input type="number" class="form-input" id="newCardBalance" placeholder="Initial Balance (0)" step="any" />
             <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveNewCardBtn" data-i18n="saveCardBtn">Save Card</button>
-          </div>
+          </div></div></div>
         </div>
 
         <!-- 2. Analytics, Visual Charts & Month-over-Month Comparison Panel -->
@@ -6781,7 +6787,10 @@
     function renderSettingsCardsList() {
       const list = document.getElementById('settingsCardsList');
       list.innerHTML = '';
-
+      const grid=document.getElementById('miniCardsGrid');
+      if(grid){grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,#334155,#0f172a)'}"><div><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')} • ${escapeHtml(c.currency)}</div></div><div class="mc-bal">${formatMoney(c.balance,c.currency,true)}</div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;">+</div><div style="font-weight:800;">Add New Card</div></div>';
+      grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);showToast(state.cards[activeCardIndex].name+' selected');}));
+      const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});}
       state.cards.forEach((c, idx) => {
         const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
         const designLabel = designObj ? designObj.name : 'Custom Design';
@@ -7262,7 +7271,7 @@
         document.getElementById('newCardName').value = '';
         document.getElementById('newCardDigits').value = '';
         document.getElementById('newCardBalance').value = '';
-        renderSettingsCardsList();
+        document.getElementById('addCardModal').classList.remove('open');renderSettingsCardsList();
         refreshAll(false);
         showToast(`${name} added!`);
       });
