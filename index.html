@@ -560,8 +560,8 @@
     #settingsBackdrop .bottom-sheet { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
     .pf-form{margin-top:14px;padding:16px;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-card);}
 .pf-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text-secondary);}
-.pf-form input,.pf-form select{width:100%;height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
-.pf-row{display:flex;gap:10px}.pf-row>div{flex:1}
+.pf-form input,.pf-form select{width:100%;height:48px;-webkit-appearance:none;appearance:none;text-align:left;min-width:0;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
+.pf-row{display:flex;gap:10px}.pf-row>div{flex:1;min-width:0}input[type=date]{font-family:inherit;}
 .pf-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
 .pf-modal.open{display:flex}
 .pf-modal-card{width:100%;max-width:420px;max-height:88dvh;overflow:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
@@ -2936,7 +2936,7 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn">⇄ Transfer</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn">⇄ Transfer</button><button class="pill-btn" id="cardDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
@@ -6927,8 +6927,8 @@
       if(gb) gb.innerHTML=`<div class="ms-row"><span>Me (Shared Grocery)</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate (monthly total)</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
     }
     window.deleteDebt=function(i){if(!confirm('Delete this debt?'))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
-    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
-    function syncCardSelect(){const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
+    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
+    function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
     function refreshAll(animateTx = false) {
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
@@ -6994,6 +6994,7 @@
       document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
 
       document.getElementById('openAddBtn').addEventListener('click', () => openEntryOverlay('add'));
+      document.getElementById('cardDefaultBtn').addEventListener('click',()=>{localStorage.setItem('pocketflow_default_card',state.cards[activeCardIndex].id);document.getElementById('cardActionModal').classList.remove('open');refreshAll(false);showToast('⭐ Default: '+state.cards[activeCardIndex].name);});
       document.getElementById('cardAddBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('add');});
       document.getElementById('cardExpenseBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('expense');});
       document.getElementById('cardTransferBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
