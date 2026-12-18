@@ -553,6 +553,10 @@
     .ms-row { display:flex; justify-content:space-between; font-size:13px; font-weight:700; padding:3px 0; }
     .ms-bar { height:8px; border-radius:999px; background:var(--bg-subtle); overflow:hidden; margin-top:8px; }
     .ms-bar-fill { height:100%; background:linear-gradient(90deg,#059669,#2563eb); border-radius:999px; }
+
+    #settingsBtn { position:fixed; right:18px; bottom:calc(18px + env(safe-area-inset-bottom)); width:58px; height:58px; border-radius:50%; border:none; background:linear-gradient(135deg,#111827,#374151); color:#fff; font-size:26px; cursor:pointer; box-shadow:0 10px 24px rgba(0,0,0,.30); z-index:60; transition:transform .2s ease, box-shadow .2s ease; }
+    #settingsBtn:hover { transform:translateY(-3px) rotate(30deg); box-shadow:0 14px 30px rgba(0,0,0,.35); }
+    #settingsBtn:active { transform:scale(.94); }
     .quick-row { display:flex; gap:8px; margin-top:10px; }
     .quick-btn { flex:1; border:none; color:#fff; border-radius:16px; padding:12px 4px; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,.18); transition:transform .15s ease, box-shadow .15s ease; }
     .quick-btn:active { transform:scale(.96); box-shadow:0 3px 8px rgba(0,0,0,.18); }
