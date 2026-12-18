@@ -2936,7 +2936,7 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionRow" style="display:none;gap:8px;margin-bottom:14px;"><button class="pill-btn pill-add" id="cardAddBtn" style="flex:1;">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" style="flex:1;">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" style="flex:1;">⇄ Transfer</button></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
@@ -6789,7 +6789,7 @@
       list.innerHTML = '';
       const grid=document.getElementById('miniCardsGrid');
       if(grid){grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,#334155,#0f172a)'}"><div><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')} • ${escapeHtml(c.currency)}</div></div><div class="mc-bal">${formatMoney(c.balance,c.currency,true)}</div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;">+</div><div style="font-weight:800;">Add New Card</div></div>';
-      grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);showToast(state.cards[activeCardIndex].name+' selected');}));
+      grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);const ar=document.getElementById('cardActionRow');if(ar)ar.style.display='flex';showToast(state.cards[activeCardIndex].name+' selected');}));
       const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});}
       state.cards.forEach((c, idx) => {
         const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
@@ -6994,6 +6994,9 @@
       document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
 
       document.getElementById('openAddBtn').addEventListener('click', () => openEntryOverlay('add'));
+      document.getElementById('cardAddBtn').addEventListener('click', () => openEntryOverlay('add'));
+      document.getElementById('cardExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
+      document.getElementById('cardTransferBtn').addEventListener('click', () => document.getElementById('openTransferBtn').click());
       document.getElementById('quickCoffeeBtn').addEventListener('click', () => quickFixedEntry('coffee'));
       document.getElementById('quickIncentiveBtn').addEventListener('click', () => quickFixedEntry('incentive'));
       document.getElementById('quickDutyBtn').addEventListener('click', () => quickFixedEntry('duty'));
