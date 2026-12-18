@@ -555,6 +555,9 @@
     .ms-bar-fill { height:100%; background:linear-gradient(90deg,#059669,#2563eb); border-radius:999px; }
 
 
+
+    #settingsBackdrop { align-items:stretch; background:var(--bg-main); }
+    #settingsBackdrop .bottom-sheet { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
     .bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--bg-card); border-top:1px solid var(--border-color); box-shadow:0 -6px 20px rgba(0,0,0,.08); }
     .bottom-nav button { flex:1; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:800; cursor:pointer; padding:6px 2px; border-radius:14px; transition:background .2s ease,color .2s ease,transform .15s ease; }
     .bottom-nav button span { display:block; font-size:22px; line-height:1.1; }
@@ -2535,6 +2538,7 @@
           <button class="pill-btn pill-expense" id="openExpenseBtn" data-i18n="btnExpense">− Expense</button>
           <button class="pill-btn pill-transfer" id="openTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button>
         </div>
+        <select id="activeCardSelect" class="form-select" style="width:100%;margin-top:10px;"></select>
         <div class="quick-row">
           <button class="quick-btn" id="quickCoffeeBtn">☕ Nasta −€3</button>
           <button class="quick-btn" id="quickIncentiveBtn">💰 Incentive +€3</button>
@@ -2553,7 +2557,7 @@
     </div>
 
     <!-- ZONE 2: Middle Dedicated Card Carousel Zone -->
-    <section class="cards-wrapper">
+    <section class="cards-wrapper" style="display:none">
       <div class="cards-carousel" id="cardsCarousel"></div>
       <div class="card-dots" id="cardDots"></div>
     </section>
@@ -2786,7 +2790,7 @@
           <span class="settings-menu-chevron">›</span>
         </button>
 
-        <button type="button" class="settings-menu-card" data-open-panel="cardsTab">
+        <button type="button" class="settings-menu-card" data-open-panel="cardsTab" style="display:none">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">💳</div>
             <div>
@@ -2797,7 +2801,7 @@
           <span class="settings-menu-chevron">›</span>
         </button>
 
-        <button type="button" class="settings-menu-card" data-open-panel="analyticsTab">
+        <button type="button" class="settings-menu-card" data-open-panel="analyticsTab" style="display:none">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">📊</div>
             <div>
@@ -3141,12 +3145,22 @@
   <div class="toast" id="toastEl">
     <span id="toastMsg">Done</span>
     <button class="toast-undo" id="toastUndoBtn" style="display:none;">Undo</button>
-  </div>
+  
+        <div id="debtTab" class="settings-tab-panel" style="display:none;">
+          <h4 style="font-weight:800;margin-bottom:10px;">📒 Debt Tracker</h4>
+          <div id="debtList"></div>
+          <button class="pill-btn pill-add" id="addDebtBtn" style="width:100%;margin-top:10px;">+ Add Debt</button>
+          <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
+          <div id="grocerySplitBox"></div>
+          <button class="pill-btn pill-add" id="addGroceryBtn" style="width:100%;margin-top:10px;">+ Add Shared Grocery</button>
+        </div>
+</div>
 
   <nav class="bottom-nav">
     <button id="navHomeBtn" class="active"><span>🏠</span>Home</button>
     <button id="navAnalyticsBtn"><span>📊</span>Analytics</button>
     <button id="navCardsBtn"><span>💳</span>Cards</button>
+    <button id="navDebtBtn"><span>📒</span>Debt</button>
     <button id="navSettingsBtn"><span>⚙️</span>Settings</button>
   </nav>
 
@@ -4941,7 +4955,7 @@
         menuGrid.classList.add('settings-menu-grid');
       }
       if (panelWrapper) panelWrapper.style.display = 'none';
-      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab'].forEach(id => {
+      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
@@ -4960,7 +4974,8 @@
         analyticsTab: t('tabAnalytics'),
         appearanceTab: t('tabAppearance'),
         securityTab: t('tabSecurity'),
-        backupTab: t('tabBackup')
+        backupTab: t('tabBackup'),
+        debtTab: 'Debt & Grocery'
       };
 
       if (menuGrid) menuGrid.style.display = 'none';
@@ -6853,8 +6868,23 @@
       }).join('');
     }
 
+
+    function renderDebtGrocery() {
+      const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
+      const dl=document.getElementById('debtList');
+      if(dl) dl.innerHTML = debts.length? debts.map((d,i)=>`<div class="ms-row"><span>${escapeHtml(d.name)}</span><span>${escapeHtml(d.amount)} <button onclick="payDebt(${i})">Pay</button></span></div>`).join('') : '<p>No debt added yet.</p>';
+      const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
+      const mine=g.filter(x=>x.who==='me').reduce((a,x)=>a+x.amount,0);
+      const room=g.filter(x=>x.who==='roommate').reduce((a,x)=>a+x.amount,0);
+      const diff=(mine-room)/2;
+      const gb=document.getElementById('grocerySplitBox');
+      if(gb) gb.innerHTML=`<div class="ms-row"><span>Me</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
+    }
+    window.payDebt=function(i){const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const v=parseFloat(prompt('Paid amount:'));if(isNaN(v))return;debts[i].amount=Math.max(0,debts[i].amount-v);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    function syncCardSelect(){const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
+
     function refreshAll(animateTx = false) {
-      renderMonthlySummary();
+      renderMonthlySummary(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
       applyTheme();
       applyTranslations();
@@ -6995,10 +7025,14 @@
 
       document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
       const setNavActive = (id) => document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active', b.id===id));
-      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); window.scrollTo({top:0,behavior:'smooth'}); });
+      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); document.getElementById('settingsBackdrop').classList.remove('open'); window.scrollTo({top:0,behavior:'smooth'}); });
       document.getElementById('navAnalyticsBtn').addEventListener('click', () => { setNavActive('navAnalyticsBtn'); openSettingsModal(); openSettingsPanel('analyticsTab'); });
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); openSettingsModal(); openSettingsPanel('cardsTab'); });
+      document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); openSettingsModal(); });
+      document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
+      document.getElementById('addDebtBtn').addEventListener('click', ()=>{const name=prompt('Debt name (Shop/Mama/Aunty):');if(!name)return;const amount=parseFloat(prompt('Amount:'));if(isNaN(amount))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();});
+      document.getElementById('addGroceryBtn').addEventListener('click', ()=>{const who=confirm('OK = Me, Cancel = Roommate')?'me':'roommate';const amount=parseFloat(prompt('Shared grocery amount €:'));if(isNaN(amount))return;const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who,amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));renderDebtGrocery();});
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsBackdrop').classList.remove('open');
       });
