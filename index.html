@@ -2533,7 +2533,8 @@
           <button class="quick-btn" id="quickIncentiveBtn">💰 Incentive +€3</button>
           <button class="quick-btn" id="quickDutyBtn">✅ Duty Day</button>
         </div>
-        <div class="quick-row">
+        <button class="quick-btn" id="monthlyToggleBtn" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#0f766e,#115e59)">📅 Monthly ▾</button>
+        <div class="quick-row" id="monthlyQuickRow" style="display:none">
           <button class="quick-btn" id="quickRentBtn">🏠 Rent −€150</button>
           <button class="quick-btn" id="quickSalaryBtn">💶 Salary +€1100</button>
           <button class="quick-btn" id="quickDpsBtn">🏦 DPS ৳6000</button>
@@ -6908,6 +6909,12 @@
       document.getElementById('quickSalaryBtn').addEventListener('click', () => quickFixedAmount('salary'));
       document.getElementById('quickDpsBtn').addEventListener('click', () => quickFixedAmount('dps'));
       document.getElementById('quickChargeBtn').addEventListener('click', quickServiceCharge);
+      document.getElementById('monthlyToggleBtn').addEventListener('click', () => {
+        const row = document.getElementById('monthlyQuickRow');
+        const open = row.style.display === 'none';
+        row.style.display = open ? 'flex' : 'none';
+        document.getElementById('monthlyToggleBtn').textContent = open ? '📅 Monthly ▴' : '📅 Monthly ▾';
+      });
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
         if (state.cards.length < 2) {
