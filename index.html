@@ -546,6 +546,10 @@
       gap: 10px;
     }
 
+
+    .quick-row { display:flex; gap:8px; margin-top:10px; }
+    .quick-btn { flex:1; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); border-radius:999px; padding:10px 6px; font-size:12.5px; font-weight:700; cursor:pointer; }
+    .quick-btn:active { transform:scale(.97); }
     .pill-btn {
       display: inline-flex;
       align-items: center;
@@ -2510,6 +2514,12 @@
           <button class="pill-btn pill-expense" id="openExpenseBtn" data-i18n="btnExpense">− Expense</button>
           <button class="pill-btn pill-transfer" id="openTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button>
         </div>
+        <div class="quick-row">
+          <button class="quick-btn" id="quickCoffeeBtn">☕ Nasta −€3</button>
+          <button class="quick-btn" id="quickIncentiveBtn">💰 Incentive +€3</button>
+          <button class="quick-btn" id="quickDutyBtn">✅ Duty Day</button>
+        </div>
+
       </section>
     </div>
 
@@ -5928,6 +5938,35 @@
       });
     }
 
+
+    function quickFixedEntry(kind) {
+      const card = state.cards[activeCardIndex] || state.cards[0];
+      if (!card) return;
+      if (card.currency !== 'EUR') { showToast('Select an EUR card first', true); return; }
+      const today = getLocalYearMonthDay(new Date());
+      const items = kind === 'duty'
+        ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee'},{type:'add',cat:'salary',note:'Daily incentive'}]
+        : kind === 'coffee'
+          ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee'}]
+          : [{type:'add',cat:'salary',note:'Daily incentive'}];
+      const already = items.some(it => state.transactions.some(tx => tx.note === it.note && getLocalYearMonthDay(new Date(tx.date)) === today));
+      if (already && !confirm('Already added today. Add again?')) return;
+      if (items.some(it => it.type === 'expense') && Number(card.balance) < 3 && kind !== 'duty') { showToast(t('insufficientBal'), true); return; }
+      items.forEach(it => {
+        const catObj = state.categories.find(c => c.id === it.cat) || {id:it.cat,name:it.cat,icon:it.type==='add'?'💰':'☕'};
+        card.balance = Number(card.balance) + (it.type === 'add' ? 3 : -3);
+        state.transactions.unshift({
+          id:'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,9),
+          cardId:card.id, toCardId:null, sourceAmount:3, convertedAmount:3, transferFee:0,
+          exchangeRate:1, chargeMode:'deduct_from_amount', totalDeducted:3,
+          type:it.type, categoryId:catObj.id, categoryName:catObj.name, icon:catObj.icon,
+          amount:3, currency:card.currency, note:it.note, date:new Date().toISOString()
+        });
+      });
+      saveState(); refreshAll(false);
+      showToast(kind === 'duty' ? 'Duty day added: −€3 coffee, +€3 incentive' : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added');
+    }
+
     function handleTransactionSubmit() {
       ensureAudioContext();
       reconcileVaultReservesWithCards();
@@ -6747,6 +6786,9 @@
       document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
 
       document.getElementById('openAddBtn').addEventListener('click', () => openEntryOverlay('add'));
+      document.getElementById('quickCoffeeBtn').addEventListener('click', () => quickFixedEntry('coffee'));
+      document.getElementById('quickIncentiveBtn').addEventListener('click', () => quickFixedEntry('incentive'));
+      document.getElementById('quickDutyBtn').addEventListener('click', () => quickFixedEntry('duty'));
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
         if (state.cards.length < 2) {
