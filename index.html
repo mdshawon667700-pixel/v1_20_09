@@ -6577,22 +6577,7 @@
             </tbody>
           </table>
           <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
-                <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const cfg={apiKey:"AIzaSyDgb89JaTANJpmwNUtNsPKIwA6k89zx6YE",authDomain:"pocketflow-shawon.firebaseapp.com",projectId:"pocketflow-shawon",storageBucket:"pocketflow-shawon.firebasestorage.app",messagingSenderId:"585916503109",appId:"1:585916503109:web:72e33840bb41f01ab93f2c"};
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);let user=null,timer=null,loading=false;
-const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('pocketflow'));
-async function push(){if(!user||loading)return;const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));try{await setDoc(doc(db,'users',user.uid),{data,updatedAt:Date.now()});status('Synced ✓ '+user.email);}catch(e){status('Sync error: '+e.message);}}
-window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
-function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
-document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
-document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){loading=true;Object.entries(snap.data().data).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}else{await push();}}catch(e){status('Load error: '+e.message);}});
-setInterval(()=>{if(user)push();},30000);
-</script>
-</body>
+                </body>
         </html>
       `;
 
@@ -7530,5 +7515,20 @@ setInterval(()=>{if(user)push();},30000);
     }
   </script>
 
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyDgb89JaTANJpmwNUtNsPKIwA6k89zx6YE",authDomain:"pocketflow-shawon.firebaseapp.com",projectId:"pocketflow-shawon",storageBucket:"pocketflow-shawon.firebasestorage.app",messagingSenderId:"585916503109",appId:"1:585916503109:web:72e33840bb41f01ab93f2c"};
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);let user=null,timer=null,loading=false;
+const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('pocketflow'));
+async function push(){if(!user||loading)return;const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));try{await setDoc(doc(db,'users',user.uid),{data,updatedAt:Date.now()});status('Synced ✓ '+user.email);}catch(e){status('Sync error: '+e.message);}}
+window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
+function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
+document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
+document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){loading=true;Object.entries(snap.data().data).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}else{await push();}}catch(e){status('Load error: '+e.message);}});
+setInterval(()=>{if(user)push();},30000);
+</script>
 </body>
 </html>
