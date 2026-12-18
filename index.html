@@ -548,7 +548,7 @@
 
 
 
-    .monthly-summary { margin-top:12px; background:var(--bg-subtle); color:var(--text-primary); border:1px solid var(--border-color); border-left:4px solid var(--accent-dark); border-radius:16px; padding:12px 14px; box-shadow:var(--shadow-sm); text-align:left; } .monthly-summary .ms-row span:last-child{font-weight:800;} .monthly-summary .ms-bar{background:var(--bg-subtle);} .monthly-summary .ms-bar-fill{background:var(--accent-dark);}
+    .monthly-summary { margin-top:12px; background:var(--bg-subtle); color:var(--text-primary); border:1px solid var(--border-color); border:none; box-shadow:var(--shadow-md), inset 0 1px 0 var(--border-color); border-radius:16px; padding:12px 14px; box-shadow:var(--shadow-sm); text-align:left; } .monthly-summary .ms-row span:last-child{font-weight:800;} .monthly-summary .ms-bar{background:var(--bg-subtle);} .monthly-summary .ms-bar-fill{background:var(--accent-dark);}
     .monthly-summary h4 { font-size:13px; font-weight:800; margin-bottom:8px; }
     .ms-row { display:flex; justify-content:space-between; font-size:13px; font-weight:700; padding:3px 0; }
     .ms-bar { height:8px; border-radius:999px; background:var(--bg-subtle); overflow:hidden; margin-top:8px; }
@@ -2530,7 +2530,7 @@
       <header class="top-bar">
         <div class="wallet-title-group">
           <div class="wallet-heading-row">
-            <h1 class="wallet-title" data-i18n="walletTitle">Wallet</h1>
+            <h1 class="wallet-title" id="todayDateTitle" style="font-size:20px;">Wallet</h1>
           </div>
         </div>
         <div class="header-actions">
@@ -6930,7 +6930,7 @@
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
-    function refreshAll(animateTx = false) {
+    function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
       renderMonthlySummary(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
