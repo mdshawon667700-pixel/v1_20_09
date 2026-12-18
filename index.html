@@ -3140,7 +3140,6 @@
 
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
           <h4 style="font-weight:800;margin-bottom:10px;">📒 Debt Tracker</h4>
-          <div id="debtList"></div>
           <div style="margin-top:14px;padding:12px;border:1px solid var(--border-color);border-radius:14px;">
             <b>+ Add New Debt</b>
             <input id="debtName" class="form-input" placeholder="From whom?" style="width:100%;margin-top:8px;">
@@ -3156,6 +3155,7 @@
             <input id="payDate" type="date" class="form-input" style="width:100%;margin-top:8px;">
             <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:10px;">Save Payment</button>
           </div>
+          <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
           <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
           <div id="grocerySplitBox"></div>
           <div style="margin-top:12px;padding:12px;border:1px solid var(--border-color);border-radius:14px;">
