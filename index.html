@@ -2523,6 +2523,7 @@
           <button class="quick-btn" id="quickRentBtn">🏠 Rent −€150</button>
           <button class="quick-btn" id="quickSalaryBtn">💶 Salary +€1100</button>
           <button class="quick-btn" id="quickDpsBtn">🏦 DPS ৳6000</button>
+          <button class="quick-btn" id="quickChargeBtn">🏦 Charge −</button>
         </div>
 
 
@@ -5997,7 +5998,6 @@
           : [{type:'add',cat:'salary',note:'Daily incentive'}];
       const already = items.some(it => state.transactions.some(tx => tx.note === it.note && getLocalYearMonthDay(new Date(tx.date)) === today));
       if (already && !confirm('Already added today. Add again?')) return;
-      if (items.some(it => it.type === 'expense') && Number(card.balance) < 3 && kind !== 'duty') { showToast(t('insufficientBal'), true); return; }
       items.forEach(it => {
         const catObj = state.categories.find(c => c.id === it.cat) || {id:it.cat,name:it.cat,icon:it.type==='add'?'💰':'☕'};
         card.balance = Number(card.balance) + (it.type === 'add' ? 3 : -3);
@@ -6033,6 +6033,20 @@
       state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
       saveState(); refreshAll(false);
       showToast(conf.note+' added');
+    }
+
+
+    function quickServiceCharge() {
+      const card = state.cards[activeCardIndex] || state.cards[0];
+      if (!card) return;
+      const val = prompt('Bank service charge amount ('+card.currency+'):');
+      const amount = parseFloat(val);
+      if (isNaN(amount) || amount <= 0) return;
+      const catObj = state.categories.find(c=>c.id==='bills') || {id:'bills',name:'Bills',icon:'⚡'};
+      card.balance = Number(card.balance) - amount;
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type:'expense',categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:amount,currency:card.currency,note:'Bank service charge',date:new Date().toISOString()});
+      saveState(); refreshAll(false);
+      showToast('Service charge added, balance: '+formatMoney(card.balance, card.currency, true));
     }
 
     function handleTransactionSubmit() {
@@ -6089,14 +6103,6 @@
       const freeSpendable = getFreeSpendableBalance(card);
       const reservedAmt = getReservedAmountOnCard(card.id);
 
-      if (entryMode === 'expense' && Number(card.balance) < amount) {
-        if (editingTxId) {
-          const oldTx = state.transactions.find(t => t.id === editingTxId);
-          if (oldTx) applyTransactionBalanceDirect(oldTx);
-        }
-        runConfirmationAnimation(false, card, amount, catObj, t('insufficientBal'), false);
-        return;
-      }
 
       if (entryMode === 'expense' && reservedAmt > 0 && amount > freeSpendable) {
         if (editingTxId) {
@@ -6860,6 +6866,7 @@
       document.getElementById('quickRentBtn').addEventListener('click', () => quickFixedAmount('rent'));
       document.getElementById('quickSalaryBtn').addEventListener('click', () => quickFixedAmount('salary'));
       document.getElementById('quickDpsBtn').addEventListener('click', () => quickFixedAmount('dps'));
+      document.getElementById('quickChargeBtn').addEventListener('click', quickServiceCharge);
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
         if (state.cards.length < 2) {
