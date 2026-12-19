@@ -2478,7 +2478,7 @@
       align-items: center;
       gap: 12px;
       box-shadow: var(--shadow-lg);
-      z-index: 250;
+      z-index: 950;
       transition: transform 0.34s var(--ease-spring), opacity 0.25s ease, visibility 0s linear 0.34s;
     }
 
@@ -3398,7 +3398,7 @@
   </div>
 
   <!-- Signed-out entry warning (Shawon: ask first, OK = phone only, Close = cancel) -->
-  <div id="pfSignedOutModal" class="pf-modal" style="z-index:500;">
+  <div id="pfSignedOutModal" class="pf-modal" style="z-index:900;">
     <div class="pf-modal-card" role="alertdialog" aria-modal="true" aria-labelledby="pfSignedOutTitle">
       <button class="pf-close" id="pfSignedOutCloseX" type="button" aria-label="Close">✕</button>
       <div style="font-size:17px;font-weight:800;margin-bottom:10px;" id="pfSignedOutTitle">⚠️ Not signed in</div>
@@ -6928,19 +6928,20 @@
       const card = state.cards.find(c => c.id === tx.cardId);
       if (!card) return;
       if (tx.type === 'add') {
-        card.balance = Math.max(0, Number(card.balance) - Number(tx.amount));
+        card.balance = Number(card.balance) - Number(tx.amount);
       } else if (tx.type === 'expense') {
         card.balance = Number(card.balance) + Number(tx.amount);
       } else if (tx.type === 'transfer') {
         card.balance = Number(card.balance) + Number(tx.totalDeducted ?? tx.amount);
         const toCard = state.cards.find(c => c.id === tx.toCardId);
         if (toCard) {
-          toCard.balance = Math.max(0, Number(toCard.balance) - Number(tx.convertedAmount));
+          toCard.balance = Number(toCard.balance) - Number(tx.convertedAmount||0);
         }
       }
     }
 
-    function deleteTransactionById(txId) {
+    function deleteTransactionById(txId) { window.__pfGateEntry(()=>deleteTransactionByIdInner(txId)); }
+    function deleteTransactionByIdInner(txId) {
       const idx = state.transactions.findIndex(t => t.id === txId);
       if (idx === -1) return;
       const tx = state.transactions[idx];
@@ -7009,6 +7010,7 @@
           }
         });
 
+        if (!editTx) { document.getElementById('manualFeeInput').value='0'; document.getElementById('manualRateInput').value=''; document.getElementById('chargeModeSelect').value='deduct_from_amount'; }
         if (editTx && editTx.toCardId) {
           sel.value = editTx.toCardId;
           if (editTx.exchangeRate) document.getElementById('manualRateInput').value = editTx.exchangeRate;
@@ -7245,6 +7247,10 @@
 
       const catObj = state.categories.find(c => c.id === selectedCatId) || state.categories[0];
       const undoSnap = pfUndoCapture();
+      const balanceSnap = state.cards.map(c=>({id:c.id,balance:Number(c.balance)||0}));
+      const goalsSnap = JSON.stringify(state.goals||[]);
+      const restoreBalances = () => { balanceSnap.forEach(b=>{ const c=state.cards.find(x=>x.id===b.id); if(c) c.balance=b.balance; });
+        try{ state.goals=JSON.parse(goalsSnap); }catch(e){} };
 
       if (editingTxId) {
         const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
@@ -7266,7 +7272,7 @@
         transferFee = Math.max(0, parseFloat(document.getElementById('manualFeeInput').value) || 0);
         chargeMode = document.getElementById('chargeModeSelect').value;
         const sameCurrency = card.currency === toCard.currency;
-        exchangeRate = sameCurrency ? 1 : (parseFloat(document.getElementById('manualRateInput').value) || 1);
+        exchangeRate = sameCurrency ? 1 : parseFloat(document.getElementById('manualRateInput').value);
 
         let netToConvert = amount;
         if (chargeMode === 'deduct_from_amount') {
@@ -7277,6 +7283,11 @@
           totalDeductedFromSource = amount + transferFee;
         }
         convertedAmount = netToConvert * exchangeRate;
+        if (!toCard || toCard.id===card.id) { restoreBalances(); showToast('Onno card select korun',true); return; }
+        if (!isFinite(transferFee) || transferFee < 0) { restoreBalances(); showToast('Fee thik na — 0 ba beshi din',true); return; }
+        if (!sameCurrency && (!isFinite(exchangeRate) || exchangeRate <= 0)) { restoreBalances(); showToast('Rate thik na — 0-er beshi rate din',true); return; }
+        if (chargeMode==='deduct_from_amount' && transferFee >= amount) { restoreBalances(); showToast('Fee amount-er soman/beshi — receiver 0 pabe. Fee koman.',true); return; }
+        if (transferFee > amount*0.5 && !confirm('Fee onek beshi: '+transferFee+' (amount '+amount+'). Tao transfer korben?')) { restoreBalances(); return; }
       }
 
       const freeSpendable = getFreeSpendableBalance(card);
@@ -7284,32 +7295,26 @@
 
 
       if (entryMode === 'expense' && reservedAmt > 0 && amount > freeSpendable) {
-        if (editingTxId) {
-          const oldTx = state.transactions.find(t => t.id === editingTxId);
-          if (oldTx) applyTransactionBalanceDirect(oldTx);
-        }
+        restoreBalances();
         runConfirmationAnimation(false, card, amount, catObj, t('vaultLockedErr'), false);
         return;
       }
 
       if (entryMode === 'transfer' && Number(card.balance) < totalDeductedFromSource) {
-        if (editingTxId) {
-          const oldTx = state.transactions.find(t => t.id === editingTxId);
-          if (oldTx) applyTransactionBalanceDirect(oldTx);
-        }
+        restoreBalances();
         runConfirmationAnimation(false, card, totalDeductedFromSource, catObj, t('insufficientBal'), false);
         return;
       }
 
       if (entryMode === 'transfer' && reservedAmt > 0 && totalDeductedFromSource > freeSpendable) {
-        if (editingTxId) {
-          const oldTx = state.transactions.find(t => t.id === editingTxId);
-          if (oldTx) applyTransactionBalanceDirect(oldTx);
-        }
+        restoreBalances();
         runConfirmationAnimation(false, card, totalDeductedFromSource, catObj, t('vaultLockedErr'), false);
         return;
       }
 
+      if (entryMode === 'expense' && amount > Number(card.balance)) {
+        if (!confirm('Balance kom: card-e '+Number(card.balance).toFixed(2)+' '+card.currency+', expense '+amount+'. Balance negative hobe. Tao save korben?')) { restoreBalances(); return; }
+      }
       if (entryMode === 'add') {
         card.balance = Number(card.balance) + amount;
       } else if (entryMode === 'expense') {
@@ -8093,14 +8098,16 @@
 
         const delBtn = row.querySelector('[data-del-card]');
         if (delBtn) {
-          delBtn.addEventListener('click', () => {
-            if (!confirm(`Remove ${escapeHtml(c.name)}?`)) return;
+          delBtn.addEventListener('click', () => window.__pfGateEntry(() => {
+            if (!confirm(`Remove ${c.name}?`)) return;
+            const activeId = state.cards[activeCardIndex] && state.cards[activeCardIndex].id;
             state.cards = state.cards.filter(item => item.id !== c.id);
-            if (activeCardIndex >= state.cards.length) activeCardIndex = 0;
+            const ni = state.cards.findIndex(item=>item.id===activeId);
+            activeCardIndex = ni>=0 ? ni : Math.min(activeCardIndex, state.cards.length-1);
             saveState();
             renderSettingsCardsList();
             refreshAll(false);
-          });
+          }));
         }
         list.appendChild(row);
       });
@@ -8343,8 +8350,8 @@
         gb.innerHTML=html;
       }
     }
-    window.deleteDebt=function(i){if(!window.__pfRequireSignIn())return;if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
-    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
+    window.deleteDebt=function(i){window.__pfGateEntry(()=>deleteDebtInner(i));};window.deleteDebtInner=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
     function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
@@ -8440,7 +8447,7 @@
       document.getElementById('cardAddBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('add');});
       document.getElementById('cardExpenseBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('expense');});
       document.getElementById('cardTransferBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
-      document.getElementById('undoLastBtn').addEventListener('click', pfUndoPerform);
+      document.getElementById('undoLastBtn').addEventListener('click', () => window.__pfGateEntry(pfUndoPerform));
       pfUndoUpdateButton();
       document.getElementById('quickCoffeeBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedEntry('coffee')));
       document.getElementById('quickIncentiveBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedEntry('incentive')));
@@ -8568,15 +8575,15 @@
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
       document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>{['debtName','debtAmount','debtReason'].forEach(id=>document.getElementById(id).value='');document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);document.getElementById('addDebtModal').classList.add('open');});
       document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);
-      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
-      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
+      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)||amount<=0){showToast('Name ar 0-er beshi amount dao',true);return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
+      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);const card=src.startsWith('card:')?state.cards.find(c=>c.id===src.slice(5)):null;let cardAmount=v;if(card&&card.currency!==d.currency){const rate=parseFloat(prompt('Debt '+d.currency+', card '+card.currency+'. Rate din: 1 '+card.currency+' = koto '+d.currency+'? (jemon 1 EUR = 130 BDT hole 130)',''));if(!isFinite(rate)||rate<=0){showToast('Rate chara onno currency card theke pay hobe na',true);return;}cardAmount=Math.round((v/rate)*100)/100;if(!confirm(v+' '+d.currency+' = '+cardAmount+' '+card.currency+' card theke katbe. Thik ache?'))return;}if(card&&cardAmount>Number(card.balance)&&!confirm('Card balance kom ('+Number(card.balance).toFixed(2)+' '+card.currency+'), katbe '+cardAmount+'. Balance negative hobe. Tao save?'))return;d.payments=d.payments||[];d.payments.push({amount:v,source:card?card.name:'Cash',cardAmount:cardAmount,cardCurrency:card?card.currency:d.currency,date});if(card){card.balance=Number(card.balance)-cardAmount;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:cardAmount,convertedAmount:cardAmount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:cardAmount,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:cardAmount,currency:card.currency,note:'Debt payment: '+d.name+' ('+v+' '+d.currency+')',date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
       document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
       document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';const whoSel=document.getElementById('groceryWho');whoSel.innerHTML='<option value="roommate">'+t('roommateTotalOption')+'</option><option value="me">'+t('mySharedGroceryOption')+'</option>'+pfGroceryPeopleData().people.map(function(p){return '<option value="person:'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' '+t('totalThisMonthSuffix')+'</option>';}).join('');document.getElementById('groceryModal').classList.add('open');});
       document.getElementById('saveGroceryBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');}));
       document.getElementById('addGroceryPersonBtn').addEventListener('click',()=>{document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.add('open');});
-      document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');});
+      document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');}));
       document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
-      document.getElementById('saveReminderBtn').addEventListener('click',()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');});
+      document.getElementById('saveReminderBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');}));
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsBackdrop').classList.remove('open');
@@ -8606,7 +8613,7 @@
       document.getElementById('budgetCurrencySelect').addEventListener('change', renderBudgetsList);
       document.getElementById('budgetMonthInput').addEventListener('change', renderBudgetsList);
 
-      document.getElementById('saveBudgetLimitBtn').addEventListener('click', () => {
+      document.getElementById('saveBudgetLimitBtn').addEventListener('click', () => window.__pfGateEntry(() => {
         const currency = document.getElementById('budgetCurrencySelect').value || 'EUR';
         const month = document.getElementById('budgetMonthInput').value || getLocalYearMonth(new Date());
         const categoryId = document.getElementById('budgetCategorySelect').value;
@@ -8646,12 +8653,12 @@
         updateLiveExpenseBudgetBanner();
         updateSettingsMenuSubtitles();
         showToast('Category budget saved!');
-      });
+      }));
 
       document.getElementById('newGoalCustodySelect').addEventListener('change', syncGoalCreateTargetCardOptions);
       document.getElementById('newGoalCurrencySelect').addEventListener('change', syncGoalCreateTargetCardOptions);
 
-      document.getElementById('createGoalBtn').addEventListener('click', () => {
+      document.getElementById('createGoalBtn').addEventListener('click', () => window.__pfGateEntry(() => {
         const name = document.getElementById('newGoalNameInput').value.trim();
         const custody = document.getElementById('newGoalCustodySelect').value === 'cash' ? 'cash' : 'vault';
         const currency = document.getElementById('newGoalCurrencySelect').value || 'EUR';
@@ -8688,7 +8695,7 @@
         renderGoalsList();
         updateSettingsMenuSubtitles();
         showToast('Savings goal created!');
-      });
+      }));
 
       document.getElementById('analyticsCardSelect').addEventListener('change', (e) => {
         analyticsCardScope = e.target.value;
@@ -8857,22 +8864,24 @@
       async function createEncryptedBackupString() {
         const pw = prompt('Set a backup password (remember it, without it backup cannot be restored):');
         if (!pw || pw.length < 4) { showToast('Backup cancelled: password too short', true); return null; }
-        const rawJson = JSON.stringify(state, null, 2);
+        const pw2 = prompt('Password abar likhun (confirm):');
+        if (pw2 !== pw) { showToast('Backup cancelled: password mile nai', true); return null; }
+        const keys={};
+        Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')&&k!=='pocketflow_last_backup').forEach(k=>{keys[k]=localStorage.getItem(k);});
+        const rawJson = JSON.stringify({pfBackup:3,exportedAt:new Date().toISOString(),wallet:state,keys:keys}, null, 2);
         const encryptedStr = await encryptBackupPayloadV2(rawJson, pw);
         localStorage.setItem('pocketflow_last_backup', String(Date.now()));
         const smallInput = document.getElementById('backupSmallInput');
         if (smallInput) smallInput.value = encryptedStr;
-        setDecryptedJsonState(state);
+        setDecryptedJsonState(JSON.parse(rawJson));
         return encryptedStr;
       }
 
       document.getElementById('copyBackupBtn').addEventListener('click', async () => {
         const encryptedStr = await createEncryptedBackupString();
         if (!encryptedStr) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(encryptedStr).catch(() => {});
-        }
-        showToast('Encrypted backup copied!');
+        try { await navigator.clipboard.writeText(encryptedStr); showToast('Encrypted backup copied (shob data shoho)!'); }
+        catch(e){ showToast('Copy hoy nai — Download Backup File use korun', true); }
       });
 
       document.getElementById('downloadBackupBtn').addEventListener('click', async () => {
@@ -8998,17 +9007,21 @@
         showToast('Decrypted JSON shown & copied!');
       });
 
-      document.getElementById('restoreBackupBtn').addEventListener('click', async () => {
+      document.getElementById('restoreBackupBtn').addEventListener('click', () => window.__pfGateEntry(async () => {
         try {
           let parsed = currentParsedBackupData;
           if (!parsed) {
             const raw = backupSmallInput.value.trim();
             parsed = await decryptFromEncryptedInput(raw);
           }
-
+          let backupKeys=null;
+          if (parsed && parsed.pfBackup===3 && parsed.wallet) { backupKeys=parsed.keys||{}; parsed=parsed.wallet; }
           if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
             throw new Error('Invalid backup data');
           }
+          if (!confirm('Backup restore korben? Ekhonkar data History-te save hobe, tarpor backup-er data ashbe.'+(backupKeys?' (debts/grocery/reminders/documents shoho)':' (purano backup: shudhu wallet)'))) return;
+          try{ if(window.__pfSaveLocalSnapshot) window.__pfSaveLocalSnapshot('before-restore'); }catch(e){}
+          if (backupKeys) { Object.entries(backupKeys).forEach(([k,v])=>{ if(k.startsWith('pocketflow')&&typeof v==='string') localStorage.setItem(k,v); }); }
 
           const prevSnapshot = JSON.parse(JSON.stringify(state));
           state = {
@@ -9032,17 +9045,14 @@
           renderSettingsCardsList();
           renderThemeAndLangGrids();
           document.getElementById('settingsBackdrop').classList.remove('open');
-          showToast('Backup restored!', false, () => {
-            state = prevSnapshot;
-            saveState();
-            refreshAll(false);
-          });
+          showToast('Backup restored! App reload hocche…');
+          setTimeout(()=>location.reload(),900);
         } catch (err) {
           showToast('Invalid encrypted backup data!', true);
         }
-      });
+      }));
 
-      document.getElementById('resetWalletBtn').addEventListener('click', () => {
+      document.getElementById('resetWalletBtn').addEventListener('click', () => window.__pfGateEntry(() => {
         if (!confirm('Reset all card balances to 0 and clear all transactions?')) return;
         const prevSnapshot = JSON.parse(JSON.stringify(state));
         state = getZeroedWalletState();
@@ -9056,7 +9066,7 @@
           saveState();
           refreshAll(false);
         });
-      });
+      }));
 
       ['txActionBackdrop', 'customCatBackdrop', 'statementBackdrop', 'settingsBackdrop', 'editCardDesignBackdrop'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
@@ -9312,10 +9322,12 @@
         const blob=await r.blob(); const url=URL.createObjectURL(blob);
         window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),60000);
       }
-      async function deleteDoc(rec){
+      async function deleteDoc(rec){ return window.__pfGateEntry(()=>deleteDocInner(rec)); }
+      async function deleteDocInner(rec){
         if(!confirm('Delete "'+rec.name+'" from Drive? (Drive trash-e jabe)')) return;
-        await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId),
+        try{ await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId),
           {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+        }catch(e){ if(!/404/.test(e.message)) throw e; }
         const d=docs().map(x=>x.id===rec.id?Object.assign({},x,{deleted:true,updatedAt:Date.now()}):x);
         saveDocs(d); render(); showToast('🗑️ Document deleted (Drive trash)');
       }
@@ -9376,7 +9388,7 @@
           chosenFiles=files; refreshUploadBtn();
           showToast('📎 '+files.length+' file chosen — ekhon Upload chap din');
         };
-        if(up) up.onclick=async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive()){ refreshUploadBtn(); return; }
+        if(up) up.onclick=()=>window.__pfGateEntry(async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive()){ refreshUploadBtn(); return; }
           const files=chosenFiles.slice();
           const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
           const baseName=$('pfDocName').value.trim();
@@ -9396,7 +9408,7 @@
           refreshUploadBtn();
           if(ok) showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':''));
           if(errs.length) showToast('Upload hoy nai, file selected ache — abar try korun: '+errs.join('; '),true);
-        };
+        });
         refreshUploadBtn();
         ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const typeEl=$('pfDocType'); if(typeEl){ typeEl.onchange=updateAmountFields; typeEl.oninput=updateAmountFields; }
@@ -9404,7 +9416,7 @@
         if(nt&&modal) nt.onclick=()=>{ renderCustomTypeList(); modal.classList.add('open'); const n=$('pfDocNewTypeName'); if(n) setTimeout(()=>{ try{n.focus({preventScroll:true});}catch(e){n.focus();} },50); };
         const mc=$('pfDocTypeModalClose'); if(mc&&modal) mc.onclick=()=>modal.classList.remove('open');
         if(modal) modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('open'); };
-        const ct=$('pfDocCreateTypeBtn'); if(ct) ct.onclick=createCustomType;
+        const ct=$('pfDocCreateTypeBtn'); if(ct) ct.onclick=()=>window.__pfGateEntry(createCustomType);
         populateTypeSelects(); renderCustomTypeList();
         updateAmountFields();
         const dt=$('pfDocDate'); if(dt&&!dt.value) dt.value=new Date().toISOString().slice(0,10);
