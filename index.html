@@ -2866,7 +2866,7 @@
       </div>
 
       <!-- Arranged Menu Buttons Shown First When Opening Settings -->
-      <div id="googleSyncBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="googleSyncTitle">☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;" data-i18n="googleSignIn">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;" data-i18n="googleSignOut">Sign out</button><div id="pfConflictBox" style="display:none;margin-top:12px;padding:12px;border:1px solid #e0a800;border-radius:12px;"><b data-i18n="pfConflictTitle">⚠️ Sync conflict — dui phone-e alada data</b><div id="pfConflictText" style="font-size:13px;opacity:.85;margin:6px 0 10px;"></div><button type="button" class="pill-btn pill-add" id="pfUseCloudBtn" style="width:100%;" data-i18n="pfUseCloud">☁️ Use cloud version (this phone saved in History)</button><button type="button" class="pill-btn" id="pfUsePhoneBtn" style="width:100%;margin-top:8px;" data-i18n="pfUsePhone">📱 Use this phone (cloud saved in History)</button><button type="button" class="pill-btn" id="pfConflictLaterBtn" style="width:100%;margin-top:8px;" data-i18n="pfConflictLater">Decide later (sync paused, nothing overwritten)</button></div><div id="pfSyncBtns" style="display:none;"><button type="button" class="pill-btn" id="pfSyncNowBtn" style="width:100%;margin-top:8px;" data-i18n="pfSyncNow">🔄 Sync Now</button><button type="button" class="pill-btn" id="pfSnapshotBtn" style="width:100%;margin-top:8px;" data-i18n="pfSnapshotNow">📸 Save Snapshot Now</button><button type="button" class="pill-btn" id="pfHistoryBtn" style="width:100%;margin-top:8px;" data-i18n="pfHistoryBtn">🕘 History / Restore</button><div id="pfHistoryBox" style="display:none;margin-top:12px;"></div></div></div><div id="appUpdateBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="appUpdateTitle">🔄 App Update</b><div style="font-size:13px;opacity:.75;margin:6px 0 10px;" data-i18n="appUpdateHint">Tap to load the latest version. Your data stays safe.</div><button type="button" class="pill-btn pill-add" id="checkUpdateBtn" style="width:100%;" data-i18n="checkUpdateBtn">🔄 Check for Update / Refresh App</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
+      <div id="googleSyncBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="googleSyncTitle">☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><div style="font-size:13px;margin:0 0 10px;">✅ Signed in = entries save &amp; sync.<br>⛔ Not signed in = entries will NOT save. Age sign in korun, tarpor entry din.</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;" data-i18n="googleSignIn">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;" data-i18n="googleSignOut">Sign out</button><div id="pfSyncBtns" style="display:none;"><button type="button" class="pill-btn" id="pfSyncNowBtn" style="width:100%;margin-top:8px;" data-i18n="pfSyncNow">🔄 Sync Now</button><button type="button" class="pill-btn" id="pfSnapshotBtn" style="width:100%;margin-top:8px;" data-i18n="pfSnapshotNow">📸 Save Snapshot Now</button><button type="button" class="pill-btn" id="pfHistoryBtn" style="width:100%;margin-top:8px;" data-i18n="pfHistoryBtn">🕘 History / Restore</button><div id="pfHistoryBox" style="display:none;margin-top:12px;"></div></div></div><div id="appUpdateBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="appUpdateTitle">🔄 App Update</b><div style="font-size:13px;opacity:.75;margin:6px 0 10px;" data-i18n="appUpdateHint">Tap to load the latest version. Your data stays safe.</div><button type="button" class="pill-btn pill-add" id="checkUpdateBtn" style="width:100%;" data-i18n="checkUpdateBtn">🔄 Check for Update / Refresh App</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
         <button type="button" class="settings-menu-card" data-open-panel="budgetGoalsTab">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">🎯</div>
@@ -4670,7 +4670,28 @@
       return getDefaultState();
     }
 
+    // Shawon's simple rule: signed in = save; NOT signed in = do not save.
+    let pfSignInToastAt = 0;
+    window.__pfSignedOut = function () {
+      try { return localStorage.getItem('pf_auth_state') === 'out'; } catch (e) { return false; }
+    };
+    window.__pfRequireSignIn = function () {
+      if (!window.__pfSignedOut()) return true;
+      const now = Date.now();
+      if (now - pfSignInToastAt > 2500) {
+        pfSignInToastAt = now;
+        try { showToast('⛔ Sign in first to save — age Google diye sign in korun, tarpor entry din. Entry save hoy nai.', true); } catch (e) {}
+      }
+      return false;
+    };
     function saveState() {
+      if (window.__pfSignedOut()) {
+        // Discard the unsaved change: restore last saved state, keep viewing it.
+        window.__pfRequireSignIn();
+        try { state = loadState(); } catch (e) {}
+        try { if (typeof refreshAll === 'function') refreshAll(false); } catch (e) {}
+        return;
+      }
       reconcileVaultReservesWithCards();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if(window.__pfSync) window.__pfSync();
@@ -4897,7 +4918,7 @@
         viewBtn.style.display = 'none'; removeBtn.style.display = 'none';
       }
     }
-    async function pfReceiptAttachFile(txId, file) {
+    async function pfReceiptAttachFile(txId, file) { if(!window.__pfRequireSignIn()) return;
       if (!txId || !file) return;
       if (file.type && file.type.indexOf('image/') !== 0) { showToast('Please choose a photo/image', true); return; }
       showToast('Saving receipt photo…');
@@ -8005,7 +8026,7 @@
       try { var d=JSON.parse(localStorage.getItem('pocketflow_reminders')||'[]'); if(Array.isArray(d)) return d; } catch(e) {}
       return [];
     }
-    function pfSaveRemindersData(d) { localStorage.setItem('pocketflow_reminders', JSON.stringify(d)); if(window.__pfSync) window.__pfSync(); }
+    function pfSaveRemindersData(d) { if(!window.__pfRequireSignIn()) return; localStorage.setItem('pocketflow_reminders', JSON.stringify(d)); if(window.__pfSync) window.__pfSync(); }
     function pfTodayLocalStr() { var n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
     function pfReminderWhenLabel(diff) { return diff<0?Math.abs(diff)+' '+(Math.abs(diff)===1?t('dayWord'):t('daysWord'))+' '+t('overdueSuffix'):diff===0?t('dueToday'):t('dueInPrefix')+' '+diff+' '+(diff===1?t('dayWord'):t('daysWord')); }
     function renderHomeReminders() {
@@ -8054,7 +8075,7 @@
       try { var d = JSON.parse(localStorage.getItem('pocketflow_grocery_people') || '{}'); if (d && Array.isArray(d.people)) { if (!d.totals || typeof d.totals !== 'object') d.totals = {}; return d; } } catch (e) {}
       return { people: [], totals: {} };
     }
-    function pfSaveGroceryPeopleData(d) { localStorage.setItem('pocketflow_grocery_people', JSON.stringify(d)); if (window.__pfSync) window.__pfSync(); }
+    function pfSaveGroceryPeopleData(d) { if(!window.__pfRequireSignIn()) return; localStorage.setItem('pocketflow_grocery_people', JSON.stringify(d)); if (window.__pfSync) window.__pfSync(); }
     window.removeGroceryPerson = function(id) {
       var d = pfGroceryPeopleData();
       var person = d.people.find(function(p){ return p.id === id; });
@@ -8105,7 +8126,7 @@
         gb.innerHTML=html;
       }
     }
-    window.deleteDebt=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    window.deleteDebt=function(i){if(!window.__pfRequireSignIn())return;if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
@@ -8321,11 +8342,11 @@
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
       document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>{['debtName','debtAmount','debtReason'].forEach(id=>document.getElementById(id).value='');document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);document.getElementById('addDebtModal').classList.add('open');});
       document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);
-      document.getElementById('saveDebtBtn').addEventListener('click',()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');});
-      document.getElementById('savePayBtn').addEventListener('click',()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');});
+      document.getElementById('saveDebtBtn').addEventListener('click',()=>{if(!window.__pfRequireSignIn())return;const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');});
+      document.getElementById('savePayBtn').addEventListener('click',()=>{if(!window.__pfRequireSignIn())return;const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');});
       document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
       document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';const whoSel=document.getElementById('groceryWho');whoSel.innerHTML='<option value="roommate">'+t('roommateTotalOption')+'</option><option value="me">'+t('mySharedGroceryOption')+'</option>'+pfGroceryPeopleData().people.map(function(p){return '<option value="person:'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' '+t('totalThisMonthSuffix')+'</option>';}).join('');document.getElementById('groceryModal').classList.add('open');});
-      document.getElementById('saveGroceryBtn').addEventListener('click',()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');});
+      document.getElementById('saveGroceryBtn').addEventListener('click',()=>{if(!window.__pfRequireSignIn())return;const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');});
       document.getElementById('addGroceryPersonBtn').addEventListener('click',()=>{document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.add('open');});
       document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');});
       document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
@@ -8905,7 +8926,7 @@ function pfTxCount(data){
 window.__pfSyncTest = {pfHashData, pfSnapshotPayload, pfPruneSnapshots, pfDecideReconcile, pfEstBytes, pfTxCount};
 
 let user=null, timer=null, authReady=false, pushing=false, pushAgain=false;
-let conflictPending=null, lastSnapshots=[], historyOpen=false;
+let lastSnapshots=[], historyOpen=false;
 const $id = id => document.getElementById(id);
 function status(t){ const el=$id('googleSyncStatus'); if(el) el.textContent=t; }
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
@@ -8993,10 +9014,6 @@ function syncedStatus(version){
 async function pushNow(opts){
   opts=opts||{};
   if (!user) return 'skipped';
-  if (conflictPending && !opts.resolving){
-    status('⚠️ Sync paused — conflict waiting below. Nothing was overwritten.');
-    return 'skipped';
-  }
   if (pushing){ pushAgain=true; return 'skipped'; }
   const local=collectData(), localHash=pfHashData(local);
   const base=baseFor(user.uid), queue=pendingSnapshots();
@@ -9008,9 +9025,8 @@ async function pushNow(opts){
       const snap=await tx.get(ref);
       const cloud=snap.exists()?snap.data():null;
       const cloudHash=cloud?(cloud.hash||pfHashData(cloud.data||{})):null;
-      if (cloud && cloudHash!==base.baseHash && cloudHash!==localHash && !opts.forceOverwrite){
-        return {action:'conflict', cloud:cloud};
-      }
+      // Simple rule: latest signed-in save wins. Previous cloud version is
+      // auto-saved to History below, so nothing is lost, no choice box. 
       if (cloud && cloudHash===localHash && !opts.force && queue.length===0 && cloud.version){
         return {action:'same', version:cloud.version, snapshots:cloud.snapshots||[]};
       }
@@ -9025,13 +9041,16 @@ async function pushNow(opts){
           snaps.push(makeSnapshot(cloud.data,'daily-auto',cloud.deviceLabel));
         }
       }
+      if (cloud && cloud.data && cloudHash!==base.baseHash && cloudHash!==localHash){
+        const cpHash=pfHashData(pfSnapshotPayload(cloud.data));
+        if (!snaps.some(x=>x.hash===cpHash)) snaps.push(makeSnapshot(cloud.data,'before-other-phone-update',cloud.deviceLabel));
+      }
       snaps=pfPruneSnapshots(snaps, local);
       const version=((cloud&&cloud.version)||0)+1;
       tx.set(ref,{data:local, updatedAt:Date.now(), version:version, hash:localHash,
         deviceId:deviceId, deviceLabel:deviceLabel, snapshots:snaps});
       return {action:'wrote', version:version, snapshots:snaps};
     });
-    if (result.action==='conflict'){ enterConflict(result.cloud); return 'conflict'; }
     clearPending(queue.map(s=>s.id));
     cacheSnapshots(result.snapshots||[]);
     setBase(user.uid, result.version, localHash);
@@ -9049,19 +9068,6 @@ async function pushNow(opts){
   }
 }
 
-function enterConflict(cloud){
-  conflictPending={cloud:cloud};
-  const local=collectData();
-  const box=$id('pfConflictBox'), txt=$id('pfConflictText');
-  if (txt) txt.textContent=
-    'Dui jaygay alada data ache — kichui overwrite hoy nai. '+
-    'Cloud: '+(cloud.deviceLabel||'other phone')+', '+fmtTime(cloud.updatedAt||Date.now())+
-    ', '+pfTxCount(cloud.data)+' entries. This phone: '+deviceLabel+', '+pfTxCount(local)+' entries. '+
-    'Jeta choose korben, onnota History-te save thakbe — pore restore kora jabe.';
-  if (box) box.style.display='';
-  status('⚠️ Sync conflict — choose below. Nothing was overwritten.');
-}
-function hideConflict(){ const b=$id('pfConflictBox'); if(b) b.style.display='none'; }
 
 async function reconcile(){
   if (!user) return;
@@ -9111,51 +9117,21 @@ async function reconcile(){
     return;
   }
   if (action==='push'){ await pushNow(); return; }
-  enterConflict(cloud); // conflict / conflict-first
+  // Both sides changed: latest signed-in save (this phone) wins silently;
+  // pushNow snapshots the cloud version into History first.
+  await pushNow({force:true}); return;
 }
 
-async function resolveUseCloud(){
-  if (!conflictPending||!user) return;
-  const cloud=conflictPending.cloud, local=collectData();
-  queueSnapshot(makeSnapshot(local,'conflict-this-phone'));
-  saveLocalBackup(local,'conflict-this-phone');
-  applyData(cloud.data||{});
-  setBase(user.uid, cloud.version||0, cloud.hash||pfHashData(cloud.data||{}));
-  conflictPending=null; hideConflict();
-  await pushNow({force:true, resolving:true});
-  reloadOnce('conflict-cloud-'+(cloud.version||cloud.updatedAt||''));
-}
-async function resolveUsePhone(){
-  if (!conflictPending||!user) return;
-  const cloud=conflictPending.cloud;
-  queueSnapshot(makeSnapshot(cloud.data||{},'conflict-other-phone',cloud.deviceLabel));
-  setBase(user.uid, cloud.version||0, cloud.hash||pfHashData(cloud.data||{}));
-  conflictPending=null; hideConflict();
-  await pushNow({force:true, resolving:true});
-}
 async function restoreSnapshot(snap, sourceLabel){
   if (!user){ alert('Age Google diye sign in korun, tarpor restore.'); return; }
   const when=fmtTime(snap.at), label=REASON_LABELS[snap.reason]||snap.reason;
   if (!confirm('Restore this version?\n'+when+' — '+label+' ('+sourceLabel+')\n'+
     pfTxCount(snap.data)+' entries.\n\nCurrent data will be saved in History first, so this can be undone.')) return;
-  // Refuse to restore over a cloud that moved since our last sync.
-  try {
-    const cs=await getDoc(doc(db,'users',user.uid));
-    if (cs.exists()){
-      const cloud=cs.data(), cloudHash=cloud.hash||pfHashData(cloud.data||{});
-      const base=baseFor(user.uid), localHash=pfHashData(collectData());
-      if (cloudHash!==base.baseHash && cloudHash!==localHash){
-        status('⚠️ Other phone has newer data — solve the conflict first, then restore.');
-        enterConflict(cloud); return;
-      }
-    }
-  } catch(e){ status('Restore check error: '+e.message); return; }
   const local=collectData();
   queueSnapshot(makeSnapshot(local,'before-restore'));
   saveLocalBackup(local,'before-restore');
   applyData(snap.data||{});
-  conflictPending=null; hideConflict();
-  const r=await pushNow({force:true, resolving:true});
+  const r=await pushNow({force:true});
   if (r==='wrote'||r==='same') reloadOnce('restore-'+Date.now());
 }
 function renderHistory(){
@@ -9197,12 +9173,10 @@ $id('googleSignOutBtn').addEventListener('click',async()=>{
     const m=loadMeta();
     m.signedOutHash=pfHashData(collectData()); m.signedOutUid=user.uid; saveMeta(m);
   }
+  lsSet('pf_auth_state','out');
   signOut(auth);
 });
-$id('pfSyncNowBtn').addEventListener('click',async()=>{
-  if (conflictPending){ hideConflict(); conflictPending=null; }
-  await reconcile();
-});
+$id('pfSyncNowBtn').addEventListener('click',async()=>{ await reconcile(); });
 $id('pfSnapshotBtn').addEventListener('click',async()=>{
   queueSnapshot(makeSnapshot(collectData(),'manual'));
   const r=await pushNow({force:true});
@@ -9220,26 +9194,21 @@ $id('pfHistoryBtn').addEventListener('click',async()=>{
     renderHistory();
   }
 });
-$id('pfUseCloudBtn').addEventListener('click',resolveUseCloud);
-$id('pfUsePhoneBtn').addEventListener('click',resolveUsePhone);
-$id('pfConflictLaterBtn').addEventListener('click',()=>{
-  hideConflict();
-  status('⚠️ Sync paused — conflict waiting. Tap Sync Now to choose. Nothing was overwritten.');
-});
 
 onAuthStateChanged(auth,async u=>{
   user=u; authReady=true;
+  lsSet('pf_auth_state', u?'in':'out');
   $id('googleSignInBtn').style.display=u?'none':'';
   $id('googleSignOutBtn').style.display=u?'':'none';
   const btns=$id('pfSyncBtns'); if(btns) btns.style.display=u?'':'none';
-  if (!u){ conflictPending=null; hideConflict(); status('Not signed in'); return; }
+  if (!u){ status('Not signed in — entries will NOT save. Age sign in korun.'); return; }
   await reconcile();
 });
 // Catch saves that do not call __pfSync (debt/grocery paths): push only if changed.
 setInterval(()=>{ if (user && document.visibilityState==='visible') pushNow(); },30000);
 // Notice other-phone writes while the app is open; never auto-reload mid-use.
 setInterval(async()=>{
-  if (!user || conflictPending || document.visibilityState!=='visible') return;
+  if (!user || document.visibilityState!=='visible') return;
   try {
     const s=await getDoc(doc(db,'users',user.uid));
     if (!s.exists()) return;
@@ -9248,7 +9217,7 @@ setInterval(async()=>{
     if (cloudHash!==base.baseHash && cloudHash!==localHash){
       if (localHash===base.baseHash){
         status('☁️ New data from '+(cloud.deviceLabel||'other phone')+' — tap Sync Now to load it.');
-      } else enterConflict(cloud);
+      } // local dirty: next signed-in save wins, cloud version goes to History
     }
   } catch(e){}
 },60000);
