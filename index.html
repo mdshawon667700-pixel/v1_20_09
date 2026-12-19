@@ -2512,6 +2512,8 @@
       -webkit-tap-highlight-color: transparent;
     }
     .undo-pill:active { transform: scale(.96); }
+    .bell-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:38px;padding:0;border:1px solid var(--border-color);border-radius:999px;background:var(--accent-dark);color:var(--accent-dark-text);font-size:17px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent;flex-shrink:0;}
+    .bell-btn:active{transform:scale(.94);}
 
     .toast.error {
       background: var(--danger);
@@ -2604,6 +2606,7 @@
         </div>
         <div class="header-actions">
           <button type="button" class="undo-pill" id="undoLastBtn" disabled title="Undo last entry" aria-label="Undo last entry">↩ Undo last entry</button>
+          <button type="button" class="bell-btn" id="addReminderBtn" title="Reminders" aria-label="Reminders">🔔</button>
           <button class="icon-btn" id="settingsBtn" style="display:none" title="Wallet Settings" aria-label="Wallet Settings">⚙️</button>
         </div>
       </header>
@@ -2618,7 +2621,6 @@
         <div class="monthly-summary" id="monthlySummary"></div>
         <div class="home-budget-alert" id="homeBudgetAlert" role="alert"></div>
         <div class="home-reminders" id="homeReminders" role="alert"></div>
-        <button type="button" class="pill-btn" id="addReminderBtn" style="width:100%;margin-top:14px;margin-bottom:14px;" data-i18n="remindersBtn">🔔 Reminders</button>
         <div id="reminderModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="reminderModal">✕</button>
           <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="remindersHeading">🔔 Reminders</b>
           <label data-i18n="reminderLabel">Reminder</label><input id="reminderTitle" placeholder="e.g. Rent, DPS, Debt payment" data-i18n-placeholder="reminderPlaceholder">
@@ -3307,7 +3309,7 @@
               <div id="pfDocAmountEurWrap" style="display:none;"><label class="form-label" id="pfDocAmountEurLabel">Amount €</label><input type="number" step="any" class="form-input" id="pfDocAmountEur" placeholder="0.00" /></div>
             </div>
             <div id="pfDocAmountBdtWrap" style="display:none;">
-              <label class="form-label">Amount ৳ BDT received</label>
+              <label class="form-label" id="pfDocAmountBdtLabel">Amount ৳ BDT received</label>
               <input type="number" step="any" class="form-input" id="pfDocAmountBdt" placeholder="0" />
             </div>
             <div id="pfDocAmountNote" style="font-size:12px;opacity:.7;margin:6px 0;">Ei type-e amount nai — shudhu file + date save hobe.</div>
@@ -3328,7 +3330,8 @@
             <label class="form-label">Amount mode</label>
             <select class="form-select" id="pfDocNewTypeMode">
               <option value="none">No amount — shudhu file + date</option>
-              <option value="eur">€ amount</option>
+              <option value="eur">€ only — shudhu euro</option>
+              <option value="bdt">৳ only — shudhu taka</option>
               <option value="eur_bdt">€ sent + ৳ received</option>
             </select>
             <button type="button" class="pill-btn pill-add" id="pfDocCreateTypeBtn" style="width:100%;margin-top:14px;">Create Type</button>
@@ -9102,7 +9105,8 @@
         const d=docs().find(x=>x.type===type&&x.amountMode); return d?d.amountMode:'none';
       }
       function hasAmount(type,rec){ return typeMode(type,rec)!=='none'; }
-      function hasBdt(type,rec){ return typeMode(type,rec)==='eur_bdt'; }
+      function hasEur(type,rec){ const m=typeMode(type,rec); return m==='eur'||m==='eur_bdt'; }
+      function hasBdt(type,rec){ const m=typeMode(type,rec); return m==='bdt'||m==='eur_bdt'; }
       function allTypeNames(){
         const names=TYPES.slice();
         liveCustomTypes().forEach(t=>{ if(!names.includes(t.name)) names.push(t.name); });
@@ -9114,7 +9118,7 @@
         const up=$('pfDocType'); if(up){ const cur=up.value; up.innerHTML=names.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+(n==='Personal'?' / Byaktigoto':'')+'</option>').join(''); up.value=names.includes(cur)?cur:names[0]; }
         const ft=$('pfDocFilterType'); if(ft){ const cur=ft.value||'all'; ft.innerHTML='<option value="all">All types</option>'+names.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join(''); ft.value=(cur==='all'||names.includes(cur))?cur:'all'; }
       }
-      function modeLabel(m){ return m==='eur'?'€ amount':m==='eur_bdt'?'€ sent + ৳ received':'No amount'; }
+      function modeLabel(m){ return m==='eur'?'€ only':m==='bdt'?'৳ only':m==='eur_bdt'?'€ sent + ৳ received':'No amount'; }
       function renderCustomTypeList(){
         const el=$('pfDocCustomTypeList'); if(!el) return;
         const list=liveCustomTypes();
@@ -9136,7 +9140,7 @@
         const mode=modeEl?modeEl.value:'none';
         if(!name){ showToast('Type name din',true); return null; }
         if(allTypeNames().some(n=>n.toLowerCase()===name.toLowerCase())){ showToast('Ei type age thekei ache: '+name,true); return null; }
-        const rec={id:'dtype'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,mode:['none','eur','eur_bdt'].includes(mode)?mode:'none',createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
+        const rec={id:'dtype'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,mode:['none','eur','bdt','eur_bdt'].includes(mode)?mode:'none',createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
         const d=customTypes(); d.push(rec); saveCustomTypes(d);
         populateTypeSelects(); renderCustomTypeList();
         const up=$('pfDocType'); if(up) up.value=name;
@@ -9159,6 +9163,7 @@
       function typeTotalLine(name,info){
         if(!info||info.mode==='none') return escapeHtml(name)+': <b>'+(info?info.count:0)+' ta file</b>';
         if(info.mode==='eur_bdt') return escapeHtml(name)+': <b>'+info.count+' ta • Sent €'+info.eur.toFixed(2)+'</b> • Received: <b>৳'+info.bdt.toLocaleString()+'</b>';
+        if(info.mode==='bdt') return escapeHtml(name)+': <b>'+info.count+' ta • ৳'+info.bdt.toLocaleString()+'</b>';
         return escapeHtml(name)+': <b>'+info.count+' ta • €'+info.eur.toFixed(2)+'</b>';
       }
       function totalsHtml(t,ft,period){
@@ -9174,15 +9179,16 @@
       }
       function updateAmountFields(){
         const typeEl=$('pfDocType'); if(!typeEl) return;
-        const type=typeEl.value, amt=hasAmount(type);
+        const type=typeEl.value, amt=hasAmount(type), eur=hasEur(type);
         const eurWrap=$('pfDocAmountEurWrap'), bdtWrap=$('pfDocAmountBdtWrap'),
           note=$('pfDocAmountNote'), grid=$('pfDocDateAmountGrid'), lbl=$('pfDocAmountEurLabel');
-        if(eurWrap) eurWrap.style.display=amt?'':'none';
+        if(eurWrap) eurWrap.style.display=eur?'':'none';
         if(bdtWrap) bdtWrap.style.display=hasBdt(type)?'':'none';
         if(note) note.style.display=amt?'none':'';
-        if(grid) grid.style.gridTemplateColumns=amt?'':'1fr';
+        if(grid) grid.style.gridTemplateColumns=eur?'':'1fr';
         if(lbl) lbl.textContent=type==='Busta Paga'?'Amount € (busta paga)':hasBdt(type)?'Amount € sent':type==='CUD'?'Amount € (CUD yearly)':'Amount € ('+type+')';
-        if(!amt && $('pfDocAmountEur')) $('pfDocAmountEur').value='';
+        if(!eur && $('pfDocAmountEur')) $('pfDocAmountEur').value='';
+        const blbl=$('pfDocAmountBdtLabel'); if(blbl) blbl.textContent=typeMode(type)==='bdt'?'Amount ৳ ('+type+')':'Amount ৳ BDT received';
         if(!hasBdt(type) && $('pfDocAmountBdt')) $('pfDocAmountBdt').value='';
       }
       function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; }
@@ -9259,7 +9265,7 @@
         const req=uploadRequest({name:fileName,parents:[folderId]},file);
         const r=await driveFetch(req.url,req.opts); const j=await r.json();
         const rec={id:'doc'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:type,date:dateStr,
-          name:fileName,amountMode:typeMode(type),amountEur:hasAmount(type)?(Number(amountEur)||0):0,amountBdt:hasBdt(type)?(Number(amountBdt)||0):0,
+          name:fileName,amountMode:typeMode(type),amountEur:hasEur(type)?(Number(amountEur)||0):0,amountBdt:hasBdt(type)?(Number(amountBdt)||0):0,
           driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,groupId:groupId||null,
           createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
         const d=docs(); d.unshift(rec); saveDocs(d); render(); return rec;
@@ -9305,7 +9311,7 @@
         rows.forEach(rec=>{
           const div=document.createElement('div');
           div.style.cssText='padding:10px;border:1px solid var(--border-color);border-radius:12px;';
-          const amt=hasAmount(rec.type,rec)?((rec.amountEur?' • €'+Number(rec.amountEur).toFixed(2):'')+((hasBdt(rec.type,rec)&&rec.amountBdt)?' • ৳'+Number(rec.amountBdt).toLocaleString():'')):'';
+          const amt=hasAmount(rec.type,rec)?(((hasEur(rec.type,rec)&&rec.amountEur)?' • €'+Number(rec.amountEur).toFixed(2):'')+((hasBdt(rec.type,rec)&&rec.amountBdt)?' • ৳'+Number(rec.amountBdt).toLocaleString():'')):'';
           div.innerHTML='<b style="font-size:13px;">'+escapeHtml(rec.name)+'</b><div style="font-size:12px;opacity:.75;margin:3px 0 8px;">'+escapeHtml(rec.type)+' • '+escapeHtml(rec.date||'')+amt+'</div>';
           const mk=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent=label; b.style.marginRight='6px'; b.onclick=async()=>{ if(!needDrive())return; try{ await fn(); }catch(e){ showToast(e.message,true); } }; div.appendChild(b); };
           mk('👁️ View',()=>viewDoc(rec)); mk('⬇️ Download',()=>downloadDoc(rec)); mk('🗑️ Delete',()=>deleteDoc(rec));
@@ -9314,7 +9320,7 @@
         refreshBtns();
       }
       window.__pfDocRender=render;
-      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,hasBdt,typeMode,customTypes,liveCustomTypes,allTypeNames,createCustomType,updateAmountFields,uploadRequest,TYPES,AMOUNT_TYPES};
+      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,hasEur,hasBdt,typeMode,customTypes,liveCustomTypes,allTypeNames,createCustomType,updateAmountFields,uploadRequest,TYPES,AMOUNT_TYPES};
       window.__pfDriveUploadReceipt=async(txId,dataUrl)=>{
         if(!connected()) return; // local fallback already saved
         try{
