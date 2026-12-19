@@ -6113,7 +6113,7 @@
       } else if (panelId === 'analyticsTab') {
         initAndRenderAnalytics();
       } else if (panelId === 'documentsTab') {
-        try { if(window.__pfAuthEmail&&window.__pfDriveSilent) window.__pfDriveSilent(window.__pfAuthEmail); window.__pfDocRender && window.__pfDocRender(); } catch(e){}
+        try { if(window.__pfAuthEmail&&window.__pfDriveSilent) window.__pfDriveSilent(window.__pfAuthEmail,{gesture:true}); window.__pfDocRender && window.__pfDocRender(); } catch(e){}
       }
     }
 
@@ -9119,7 +9119,7 @@
       const SCOPE='https://www.googleapis.com/auth/drive.file';
       const TYPES=['Contract','Busta Paga','Remittance','CUD','Receipts','Personal'];
       let token=null, tokenExp=0, tokenClient=null, folderCache={}, chosenFiles=[], uploading=false, tokenWaiters=[];
-      let silentPending=false, silentAttempts=0, requestMode=null, silentEmail=null, silentTimer=null;
+      let silentPending=false, silentAttempts=0, requestMode=null, silentEmail=null, silentTimer=null, gestureArmed=false, lastDriveError='';
       const $=id=>document.getElementById(id);
       function docs(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_documents_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
       function saveDocs(d){ try{ localStorage.setItem('pocketflow_documents_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
@@ -9222,7 +9222,7 @@
         const blbl=$('pfDocAmountBdtLabel'); if(blbl) blbl.textContent=typeMode(type)==='bdt'?'Amount ৳ ('+type+')':'Amount ৳ BDT received';
         if(!hasBdt(type) && $('pfDocAmountBdt')) $('pfDocAmountBdt').value='';
       }
-      function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; const box=$('pfDriveBox'); if(box) box.style.display=(connected()||silentPending)?'none':''; }
+      function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; const box=$('pfDriveBox'); if(box) box.style.display=(connected()||silentPending||gestureArmed)?'none':''; }
       function connected(){ return !!token && Date.now()<tokenExp-30000; }
       function cacheToken(email){ try{ localStorage.setItem('pf_drive_token_v1',JSON.stringify({t:token,exp:tokenExp,email:email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email')||null})); }catch(e){} }
       function clearCachedToken(){ try{ localStorage.removeItem('pf_drive_token_v1'); }catch(e){} }
@@ -9236,11 +9236,11 @@
       }
       function refreshUploadBtn(){
         const up=$('pfDocUploadBtn'), box=$('pfDocChosenFiles'); if(!up) return;
-        const ready=chosenFiles.length>0 && connected() && !uploading;
+        const ready=chosenFiles.length>0 && !uploading;
         up.disabled=!ready; up.style.opacity=ready?'1':'.45';
         up.textContent=uploading?'⏳ Uploading…':'📤 Upload to Drive'+(chosenFiles.length?' ('+chosenFiles.length+')':'');
         if(box) box.innerHTML=chosenFiles.length
-          ? '📎 <b>'+chosenFiles.length+' file chosen:</b> '+chosenFiles.map(f=>escapeHtml(f.name)).join(', ')+(connected()?'':'<br>⚠️ Upload-er age Drive connect korun.')
+          ? '📎 <b>'+chosenFiles.length+' file chosen:</b> '+chosenFiles.map(f=>escapeHtml(f.name)).join(', ')+(connected()?'':'<br>Upload chap dile Drive auto-connect hoye upload hobe.')
           : 'No file chosen yet. Age file choose korun, tarpor Upload chap din.';
       }
       function refreshBtns(){
@@ -9250,41 +9250,66 @@
         c.textContent = connected() ? '✅ Drive Connected — Reconnect'
           : signedIn ? '🔄 Reconnect Drive (same Gmail)' : 'Connect Google Drive';
         if(d) d.style.display = (token && !signedIn) ? '' : 'none';
-        const box=$('pfDriveBox'); if(box) box.style.display=(connected()||silentPending)?'none':'';
+        const box=$('pfDriveBox'); if(box) box.style.display=(connected()||silentPending||gestureArmed)?'none':'';
         if(signedIn && connected()) status('✅ Drive connected (same Gmail: '+escapeHtml(window.__pfAuthEmail)+') — sign out korlei disconnect hobe.');
         refreshUploadBtn();
       }
-      window.__pfDriveSetToken=(tok,email)=>{ if(!tok) return; token=tok; tokenExp=Date.now()+55*60*1000; silentPending=false; silentAttempts=0;
+      window.__pfDriveSetToken=(tok,email)=>{ if(!tok) return; token=tok; tokenExp=Date.now()+55*60*1000; silentPending=false; silentAttempts=0; gestureArmed=false; try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){}
         if(email) try{localStorage.setItem('pf_drive_email',email);}catch(e){}
         cacheToken(email);
         status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render(); };
       window.__pfDriveClear=(revoke)=>{ try{ if(revoke&&token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){}
         token=null; tokenExp=0; folderCache={}; try{localStorage.removeItem('pf_drive_email');}catch(e){}
-        silentPending=false; clearCachedToken(); status('Drive disconnected. Sign in korlei abar auto-connect hobe.'); refreshBtns(); };
+        silentPending=false; gestureArmed=false; clearCachedToken(); try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){} status('Drive disconnected. Sign in korlei abar auto-connect hobe.'); refreshBtns(); };
+      /* Auth still restoring (first callback null): keep cached token+email, only drop memory token. Explicit sign-out uses __pfDriveClear. */
+      window.__pfDriveSuspend=()=>{ token=null; tokenExp=0; silentPending=false; if(silentTimer)clearTimeout(silentTimer); refreshBtns(); };
       window.__pfDriveConnected=()=>connected();
+      function gestureFailLatch(){ try{localStorage.setItem('pf_drive_gesture_fail_at',String(Date.now()));}catch(e){} }
+      function gestureLatched(){ try{ return Date.now()-Number(localStorage.getItem('pf_drive_gesture_fail_at')||0)<10*60*1000; }catch(e){ return false; } }
       function silentFail(){
         if(requestMode!=='silent') return;
-        if(silentAttempts<2){
-          silentTimer=setTimeout(()=>{ if(!connected()&&silentPending) requestToken('silent',silentEmail); },2500);
-          return;
-        }
+        /* GIS token flow is always a popup: gestureless prompt:'' retry is
+           popup-blocked on iOS standalone. Arm a gesture request instead:
+           next Documents-open tap / Documents tap / Upload tap connects. */
         silentPending=false; silentAttempts=0; requestMode=null;
+        gestureArmed=!!window.__pfAuthEmail && !gestureLatched();
         tokenWaiters.splice(0).forEach(w=>w(false));
-        status(window.__pfAuthEmail?'⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din, account choose korte hobe na.':'❌ Drive connect hoy nai. Abar Connect chap din.');
+        status(gestureArmed?'🔄 Drive auto-connect hobe — Documents khullei connect hobe.':'⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din, account choose korte hobe na.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':''));
+        refreshBtns();
+      }
+      function gestureFail(){
+        silentPending=false; silentAttempts=0; requestMode=null; gestureArmed=false; gestureFailLatch();
+        tokenWaiters.splice(0).forEach(w=>w(false));
+        status('⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din, account choose korte hobe na.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':''));
         refreshBtns();
       }
       function requestToken(mode,email){
         if(!ensureClient()) return false;
         requestMode=mode;
         const em=email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email')||undefined;
+        if(em) silentEmail=em;
         try{
-          if(mode==='silent'){ silentAttempts++; tokenClient.requestAccessToken({prompt:silentAttempts===1?'none':'',login_hint:em}); }
+          if(mode==='silent'){ silentAttempts++; tokenClient.requestAccessToken({prompt:'none',login_hint:em}); }
           else tokenClient.requestAccessToken(em?{prompt:'',login_hint:em}:{prompt:'select_account'});
           return true;
-        }catch(e){ if(mode==='silent') silentFail(); return false; }
+        }catch(e){ lastDriveError=(e&&e.message)||'request_failed'; if(mode==='silent') silentFail(); else if(mode==='gesture') gestureFail(); return false; }
       }
-      window.__pfDriveSilent=(email)=>{
-        if(connected()||restoreCachedToken(email)){ silentPending=false; refreshBtns(); return; }
+      /* Must be called synchronously inside a tap handler: iOS only allows
+         the GIS popup from a user gesture. prompt:'' + login_hint = same
+         Gmail, no chooser, popup closes itself if consent already granted. */
+      window.__pfDriveGesture=(email)=>{
+        if(connected()||restoreCachedToken(email)){ silentPending=false; gestureArmed=false; refreshBtns(); return true; }
+        if(!window.__pfAuthEmail) return false;
+        if(gestureLatched()){ gestureArmed=false; refreshBtns(); return false; }
+        if(silentTimer) clearTimeout(silentTimer);
+        silentPending=false; silentAttempts=0; gestureArmed=true;
+        status('🔄 Drive auto-connect hocche…');
+        if(!ensureClient()){ /* GIS not loaded yet: stay armed, next tap retries */ refreshBtns(); return false; }
+        return requestToken('gesture',email||window.__pfAuthEmail);
+      };
+      window.__pfDriveSilent=(email,opts)=>{
+        if(opts&&opts.gesture){ window.__pfDriveGesture(email); return; }
+        if(connected()||restoreCachedToken(email)){ silentPending=false; gestureArmed=false; refreshBtns(); return; }
         if(silentPending) return;
         silentPending=true; silentAttempts=0; silentEmail=email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
         status('🔄 Drive auto-connect hocche…'); refreshBtns();
@@ -9293,7 +9318,7 @@
           if(!silentPending) return;
           if(ensureClient()){ requestToken('silent',silentEmail); }
           else if(waited<12000){ waited+=400; silentTimer=setTimeout(attempt,400); }
-          else { silentAttempts=2; requestMode='silent'; silentFail(); } };
+          else { requestMode='silent'; lastDriveError='gis_load_timeout'; silentFail(); } };
         attempt();
       };
       function ensureClient(){
@@ -9301,20 +9326,27 @@
         if(!(window.google&&google.accounts&&google.accounts.oauth2)) return false;
         tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,prompt:'',login_hint:window.__pfAuthEmail||localStorage.getItem('pf_drive_email')||undefined,
           callback:(resp)=>{
-            if(resp&&resp.access_token){ token=resp.access_token; tokenExp=Date.now()+((Number(resp.expires_in)||3600)*1000);
-              silentPending=false; silentAttempts=0; requestMode=null; cacheToken(silentEmail);
+            if(resp&&resp.access_token&&(!resp.scope||resp.scope.indexOf('drive.file')>=0)){ token=resp.access_token; tokenExp=Date.now()+((Number(resp.expires_in)||3600)*1000);
+              silentPending=false; silentAttempts=0; requestMode=null; gestureArmed=false; lastDriveError='';
+              try{localStorage.removeItem('pf_drive_gesture_fail_at'); if(silentEmail)localStorage.setItem('pf_drive_email',silentEmail);}catch(e){}
+              cacheToken(silentEmail);
               status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render();
               tokenWaiters.splice(0).forEach(w=>w(true));
               if(window.__pfDrivePending) { const f=window.__pfDrivePending; window.__pfDrivePending=null; f(); }
-            } else if(requestMode==='silent'){ silentFail(); }
-            else { tokenWaiters.splice(0).forEach(w=>w(false));
-              status(window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect hoy nai. Abar Connect chap din.'); refreshBtns(); }
+            } else { lastDriveError=(resp&&(resp.error||'scope_not_granted'))||'no_token';
+              if(requestMode==='silent') silentFail();
+              else if(requestMode==='gesture') gestureFail();
+              else { tokenWaiters.splice(0).forEach(w=>w(false));
+                status((window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect hoy nai. Abar Connect chap din.')+' ('+escapeHtml(lastDriveError)+')'); refreshBtns(); } }
           },
-          error_callback:()=>{ if(requestMode==='silent'){ silentFail(); return; } tokenWaiters.splice(0).forEach(w=>w(false)); status(window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect cancel / error. Internet check kore abar try korun.'); refreshBtns(); }});
+          error_callback:(err)=>{ lastDriveError=(err&&err.type)||'popup_error';
+            if(requestMode==='silent'){ silentFail(); return; }
+            if(requestMode==='gesture'){ gestureFail(); return; }
+            tokenWaiters.splice(0).forEach(w=>w(false)); status((window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect cancel / error. Internet check kore abar try korun.')+' ('+escapeHtml(lastDriveError)+')'); refreshBtns(); }});
         return true;
       }
       function connect(silent){
-        silentPending=false; if(silentTimer) clearTimeout(silentTimer);
+        silentPending=false; gestureArmed=false; try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){} if(silentTimer) clearTimeout(silentTimer);
         if(restoreCachedToken()){ refreshBtns(); render(); return; }
         if(!ensureClient()){ status('❌ Drive load hocche — 2 second pore abar Reconnect chap din.'); showToast('Drive load hocche, ektu pore abar chap din',true); return; }
         const email=window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
@@ -9393,10 +9425,18 @@
         const d=docs().map(x=>x.id===rec.id?Object.assign({},x,{deleted:true,updatedAt:Date.now()}):x);
         saveDocs(d); render(); showToast('🗑️ Document deleted (Drive trash)');
       }
-      function needDrive(){
+      function needDrive(pendingFn){
         if(connected()||restoreCachedToken()){ refreshBtns(); return true; }
-        if(window.__pfAuthEmail && window.__pfDriveSilent) window.__pfDriveSilent(window.__pfAuthEmail);
-        status('🔄 Drive auto-connect hocche — ektu pore abar try korun.');
+        if(window.__pfAuthEmail){
+          if(pendingFn) window.__pfDrivePending=pendingFn;
+          /* Called from tap handlers (Upload/View/Download/Delete): use the
+             gesture now, then run the queued action when token arrives. */
+          if(window.__pfDriveGesture(window.__pfAuthEmail)){ status('🔄 Drive auto-connect hocche — hoye gelei kajta hobe.'); }
+          else if(!gestureLatched()) status('🔄 Drive auto-connect hocche — ektu pore abar try korun.');
+          else status('⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':''));
+          refreshBtns(); return false;
+        }
+        status('Drive connect korun — same Gmail diye sign in korlei auto-connect hobe.');
         showToast('Drive connect korun',true); return false;
       }
       function render(){
@@ -9419,7 +9459,7 @@
           div.style.cssText='padding:10px;border:1px solid var(--border-color);border-radius:12px;';
           const amt=hasAmount(rec.type,rec)?(((hasEur(rec.type,rec)&&rec.amountEur)?' • €'+Number(rec.amountEur).toFixed(2):'')+((hasBdt(rec.type,rec)&&rec.amountBdt)?' • ৳'+Number(rec.amountBdt).toLocaleString():'')):'';
           div.innerHTML='<b style="font-size:13px;">'+escapeHtml(rec.name)+'</b><div style="font-size:12px;opacity:.75;margin:3px 0 8px;">'+escapeHtml(rec.type)+' • '+escapeHtml(rec.date||'')+amt+'</div>';
-          const mk=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent=label; b.style.marginRight='6px'; b.onclick=async()=>{ if(!needDrive())return; try{ await fn(); }catch(e){ showToast(e.message,true); } }; div.appendChild(b); };
+          const mk=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent=label; b.style.marginRight='6px'; b.onclick=async()=>{ const run=async()=>{ try{ await fn(); }catch(e){ showToast(e.message,true); } }; if(!needDrive(run))return; run(); }; div.appendChild(b); };
           mk('👁️ View',()=>viewDoc(rec)); mk('⬇️ Download',()=>downloadDoc(rec)); mk('🗑️ Delete',()=>deleteDoc(rec));
           listEl.appendChild(div);
         });
@@ -9450,7 +9490,7 @@
           chosenFiles=files; refreshUploadBtn();
           showToast('📎 '+files.length+' file chosen — ekhon Upload chap din');
         };
-        if(up) up.onclick=()=>window.__pfGateEntry(async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive()){ refreshUploadBtn(); return; }
+        const doUpload=()=>window.__pfGateEntry(async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive(doUpload)){ refreshUploadBtn(); return; }
           const files=chosenFiles.slice();
           const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
           const baseName=$('pfDocName').value.trim();
@@ -9471,6 +9511,7 @@
           if(ok) showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':''));
           if(errs.length) showToast('Upload hoy nai, file selected ache — abar try korun: '+errs.join('; '),true);
         });
+        if(up) up.onclick=doUpload;
         refreshUploadBtn();
         ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const typeEl=$('pfDocType'); if(typeEl){ typeEl.onchange=updateAmountFields; typeEl.oninput=updateAmountFields; }
@@ -9479,6 +9520,14 @@
         const mc=$('pfDocTypeModalClose'); if(mc&&modal) mc.onclick=()=>modal.classList.remove('open');
         if(modal) modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('open'); };
         const ct=$('pfDocCreateTypeBtn'); if(ct) ct.onclick=()=>window.__pfGateEntry(createCustomType);
+        const docTab=$('documentsTab');
+        if(docTab&&!docTab.__pfGestureBound){ docTab.__pfGestureBound=true;
+          docTab.addEventListener('click',e=>{
+            if(connected()||!window.__pfAuthEmail||gestureLatched()) return;
+            const t=e.target;
+            if(t.closest('button,input,select,textarea,a,label')) return;
+            window.__pfDriveGesture(window.__pfAuthEmail);
+          }); }
         restoreCachedToken();
         populateTypeSelects(); renderCustomTypeList();
         updateAmountFields();
@@ -9855,7 +9904,7 @@ $id('googleSignOutBtn').addEventListener('click',async()=>{
     const m=loadMeta();
     m.signedOutHash=pfHashData(collectData()); m.signedOutUid=user.uid; saveMeta(m);
   }
-  lsSet('pf_auth_state','out');
+  lsSet('pf_auth_state','out'); window.__pfExplicitSignOut=true;
   window.__pfAuthLive={resolved:true,signedIn:false}; window.__pfAuthEmail=null;
   try{ if(window.__pfDriveClear) window.__pfDriveClear(true); }catch(e){}
   signOut(auth);
@@ -9879,17 +9928,29 @@ $id('pfHistoryBtn').addEventListener('click',async()=>{
   }
 });
 
+let pfHadUser=false, pfAuthFirst=true;
 onAuthStateChanged(auth,async u=>{
+  const wasFirst=pfAuthFirst; pfAuthFirst=false;
+  if(u) pfHadUser=true;
   user=u; authReady=true;
   window.__pfAuthLive={resolved:true,signedIn:!!u}; window.__pfAuthEmail=u?u.email:null;
   if (!u && window.__pfSavedWhileResolving) lsSet('pf_phone_only_dirty','1');
   window.__pfSavedWhileResolving=false;
-  lsSet('pf_auth_state', u?'in':'out');
+  if(u||!wasFirst||lsGet('pf_auth_state')!=='in') lsSet('pf_auth_state', u?'in':'out');
   $id('googleSignInBtn').style.display=u?'none':'';
   $id('googleSignOutBtn').style.display=u?'':'none';
   const btns=$id('pfSyncBtns'); if(btns) btns.style.display=u?'':'none';
-  if (!u){ try{ if(window.__pfDriveClear) window.__pfDriveClear(false); }catch(e){}
+  if (!u){
+    /* First callback can be null while Firebase restores the session on
+       iOS standalone: do NOT wipe the cached Drive token/email then, or
+       every reopen loses auto-connect. Only explicit sign-out (or a user
+       who was signed in this session) clears Drive. */
+    try{
+      if(window.__pfExplicitSignOut||pfHadUser){ if(window.__pfDriveClear) window.__pfDriveClear(false); }
+      else if(window.__pfDriveSuspend) window.__pfDriveSuspend();
+    }catch(e){}
     status('Not signed in — app asks before saving on this phone only. Sign in to sync to Google.'); return; }
+  window.__pfExplicitSignOut=false;
   try{ lsSet('pf_drive_email',u.email);
     if(window.__pfDriveSilent) setTimeout(()=>window.__pfDriveSilent(u.email),300);
   }catch(e){}
