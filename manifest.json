@@ -1,0 +1,15 @@
+{
+  "name": "PocketFlow",
+  "short_name": "PocketFlow",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#14171f",
+  "theme_color": "#14171f",
+  "icons": [
+    {
+      "src": "IMG_2058.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

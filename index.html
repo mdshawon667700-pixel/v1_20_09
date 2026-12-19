@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="IMG_2058.jpeg?v=1" />
   <link rel="icon" type="image/jpeg" sizes="32x32" href="IMG_2058.jpeg?v=1" />
   <link rel="icon" type="image/jpeg" sizes="192x192" href="IMG_2058.jpeg?v=1" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -4896,7 +4897,7 @@
       return JSON.stringify({ cards: state.cards, transactions: state.transactions, goals: state.goals || [] });
     }
     function pfUndoFingerprint() {
-      return state.transactions.map(tx => tx.id).join('|') + '#' +
+      return state.transactions.map(tx => tx.id+':'+tx.amount+':'+(tx.note||'')+':'+(tx.categoryId||'')).join('|') + '#' +
         state.cards.map(c => c.id + ':' + Number(c.balance)).join('|');
     }
     function pfUndoCommit(snapshot, label) {
@@ -5924,10 +5925,16 @@
 
     function handlePinComplete() {
       if (pinFlowMode === 'unlock') {
+        const lockUntil = Number(localStorage.getItem('pf_pin_lock_until')||0);
+        if (Date.now() < lockUntil) { flashPinError('Onekbar bhul PIN — 1 minute pore try korun'); pinBuffer=''; updatePinDotsVisual(true); return; }
         if (verifySecret(pinBuffer, state.pinHash)) {
+          localStorage.removeItem('pf_pin_fails'); localStorage.removeItem('pf_pin_lock_until');
           triggerHaptic();
           hidePinOverlay();
         } else {
+          const fails = Number(localStorage.getItem('pf_pin_fails')||0)+1;
+          localStorage.setItem('pf_pin_fails', String(fails));
+          if (fails>=5) { localStorage.setItem('pf_pin_lock_until', String(Date.now()+60000)); localStorage.setItem('pf_pin_fails','0'); }
           flashPinError(t('pinWrong'));
         }
       } else if (pinFlowMode === 'goal_unlock') {
@@ -6858,7 +6865,7 @@
         return;
       }
 
-      const cntEl=document.getElementById('homeSearchCount'); if(cntEl) cntEl.textContent = (q||homeCategoryFilter!=='all'||homeMonthFilter) ? filteredTxs.length+' '+t('foundSuffix') : '';
+      const cntEl=document.getElementById('homeSearchCount'); if(cntEl) cntEl.textContent = (q||homeCategoryFilter!=='all'||homeMonthFilter) ? filteredTxs.length+' '+t('foundSuffix')+(filteredTxs.length>80?' (first 80 shown)':'') : '';
       filteredTxs.slice(0, 80).forEach((tx, index) => {
         const card = state.cards.find(c => c.id === tx.cardId) || activeCard;
         const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry', icon: tx.icon || '💳' };
@@ -6894,7 +6901,7 @@
           <div class="tx-left">
             <div class="tx-avatar">${escapeHtml(cat.icon)}</div>
             <div class="tx-meta">
-              <div class="tx-cat">${escapeHtml(cat.name)}${tx.note ? ` · <span style="font-weight:500;color:var(--text-secondary)">${tx.note}</span>` : ''}</div>
+              <div class="tx-cat">${escapeHtml(cat.name)}${tx.note ? ` · <span style="font-weight:500;color:var(--text-secondary)">${escapeHtml(tx.note)}</span>` : ''}</div>
               <div class="tx-sub">${escapeHtml(card.name)} • ${dateStr}</div>
             </div>
           </div>
@@ -7172,6 +7179,7 @@
           : [{type:'add',cat:'salary',note:'Daily incentive'}];
       const already = items.some(it => state.transactions.some(tx => tx.note === it.note && getLocalYearMonthDay(new Date(tx.date)) === today));
       if (already && !confirm('Already added today. Add again?')) return;
+      if (kind!=='incentive' && Number(card.balance)<3 && !confirm('Balance €3-er kom, negative hobe. Tao add korben?')) return;
       const undoSnap = pfUndoCapture();
       items.forEach(it => {
         const catObj = state.categories.find(c => c.id === it.cat) || {id:it.cat,name:it.cat,icon:it.type==='add'?'💰':'☕'};
@@ -7218,7 +7226,7 @@
       const card = state.cards[activeCardIndex] || state.cards[0];
       if (!card) return;
       const val = prompt('Bank service charge amount ('+card.currency+'):');
-      const amount = parseFloat(val);
+      const amount = parseFloat(String(val||'').replace(',','.'));
       if (isNaN(amount) || amount <= 0) return;
       const catObj = state.categories.find(c=>c.id==='bills') || {id:'bills',name:'Bills',icon:'⚡'};
       const undoSnap = pfUndoCapture();
@@ -7559,7 +7567,7 @@
           <div class="tx-left">
             <div class="tx-avatar" style="width:36px;height:36px;font-size:17px;">${escapeHtml(cat.icon)}</div>
             <div class="tx-meta">
-              <div class="tx-cat" style="font-size:13px;">${escapeHtml(cat.name)}${tx.note ? ` · ${tx.note}` : ''}</div>
+              <div class="tx-cat" style="font-size:13px;">${escapeHtml(cat.name)}${tx.note ? ` · ${escapeHtml(tx.note)}` : ''}</div>
               <div class="tx-sub">${dateStr}</div>
             </div>
           </div>
@@ -7602,13 +7610,13 @@
       });
       return {income,expense,net:income-expense,byCat};
     }
-    function pfCsvEscape(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+    function pfCsvEscape(v){let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
     function pfBuildCsv(txs,cards,categories){
-      const rows=[['Date','Type','Category','Note','Card','To Card','Amount','Currency']];
+      const rows=[['Date','Type','Category','Note','Card','To Card','Amount','Currency','Converted Amount','Converted Currency','Fee','Rate']];
       (txs||[]).forEach(tx=>{
         const card=(cards||[]).find(c=>c.id===tx.cardId); const to=(cards||[]).find(c=>c.id===tx.toCardId);
         const cat=(categories||[]).find(c=>c.id===tx.categoryId);
-        rows.push([getLocalYearMonthDay(new Date(tx.date)),tx.type,(cat&&cat.name)||tx.categoryName||'',tx.note||'',card?card.name:'',to?to.name:'',Number(tx.totalDeducted ?? tx.amount)||0,tx.currency||(card&&card.currency)||'']);
+        rows.push([getLocalYearMonthDay(new Date(tx.date)),tx.type,(cat&&cat.name)||tx.categoryName||'',tx.note||'',card?card.name:'',to?to.name:'',Number(tx.totalDeducted ?? tx.amount)||0,tx.currency||(card&&card.currency)||'',tx.type==='transfer'?(Number(tx.convertedAmount)||0):'',tx.type==='transfer'&&to?to.currency:'',Number(tx.transferFee)||0,Number(tx.exchangeRate)||1]);
       });
       return '\ufeff'+rows.map(r=>r.map(pfCsvEscape).join(',')).join('\r\n');
     }
@@ -7790,11 +7798,15 @@
           const v = Number(tx.amount) || 0;
           totalExpense += v;
           amtText = `-${formatReportAmount(v, card.currency)}`;
+        } else if (tx.type === 'transfer' && tx.toCardId === card.id && tx.cardId !== card.id) {
+          const v = Number(tx.convertedAmount) || 0;
+          totalAdded += v;
+          amtText = `+${formatReportAmount(v, card.currency)}`;
         } else {
           const v = Number(tx.totalDeducted ?? tx.amount) || 0;
           totalExpense += v;
           const toCard = state.cards.find(c => c.id === tx.toCardId);
-          amtText = `${formatReportAmount(v, card.currency)} -> ${toCard ? formatReportAmount(tx.convertedAmount, toCard.currency) : 'Card'}`;
+          amtText = `-${formatReportAmount(v, card.currency)} -> ${toCard ? formatReportAmount(tx.convertedAmount, toCard.currency) : 'Card'}`;
         }
 
         return `
@@ -7802,7 +7814,7 @@
             <td>${escapeHtml(dateStr)}</td>
             <td>${escapeHtml(cat.name)}</td>
             <td>${escapeHtml(tx.note || '—')}</td>
-            <td style="text-align:right;font-weight:800;color:${tx.type==='add'?'#059669':'#dc2626'};">${escapeHtml(amtText)}</td>
+            <td style="text-align:right;font-weight:800;color:${(tx.type==='add'||(tx.type==='transfer'&&tx.toCardId===card.id&&tx.cardId!==card.id))?'#059669':'#dc2626'};">${escapeHtml(amtText)}</td>
           </tr>
         `;
       }).join('');
@@ -7967,7 +7979,7 @@
 
           <h2>Income / Expense / Net (All Time, by Currency)</h2>
           <table><thead><tr><th>Currency</th><th>Income</th><th>Expense</th><th style="text-align:right;">Net</th></tr></thead><tbody>
-          ${Object.keys(totalsByCurrency).map(curr=>{let inc=0,exp=0;state.transactions.forEach(tx=>{const sc=state.cards.find(c=>c.id===tx.cardId);const tc=tx.currency||(sc&&sc.currency);if(tx.type==='add'&&tc===curr)inc+=Number(tx.amount)||0;if((tx.type==='expense'||tx.type==='transfer')&&tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;});const net=inc-exp;return `<tr><td><strong>${escapeHtml(curr)}</strong></td><td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(inc,curr))}</td><td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(exp,curr))}</td><td style="text-align:right;font-weight:800;color:${net>=0?'#059669':'#dc2626'};">${net>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(net),curr))}</td></tr>`;}).join('')}
+          ${Object.keys(totalsByCurrency).map(curr=>{let inc=0,exp=0;state.transactions.forEach(tx=>{const sc=state.cards.find(c=>c.id===tx.cardId);const tc=tx.currency||(sc&&sc.currency);if(tx.type==='add'&&tc===curr)inc+=Number(tx.amount)||0;if(tx.type==='expense'&&tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;if(tx.type==='transfer'){if(tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;const dc=state.cards.find(c=>c.id===tx.toCardId);if(dc&&dc.currency===curr)inc+=Number(tx.convertedAmount)||0;}});const net=inc-exp;return `<tr><td><strong>${escapeHtml(curr)}</strong></td><td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(inc,curr))}</td><td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(exp,curr))}</td><td style="text-align:right;font-weight:800;color:${net>=0?'#059669':'#dc2626'};">${net>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(net),curr))}</td></tr>`;}).join('')}
           </tbody></table>
           <h2>Cards Overview</h2>
           <table>
@@ -8190,7 +8202,7 @@
         });
         const limit=Number(b.limit)||0; const pct=limit?Math.round(spent/limit*100):0;
         const cat=(categories||[]).find(c=>c.id===b.categoryId);
-        return {categoryId:b.categoryId,currency:b.currency,limit,spent,pct,level:pct>=100?'over':(pct>=80?'warn':'ok'),label:cat?cat.name:(b.categoryId||'Category')};
+        return {categoryId:b.categoryId,currency:b.currency,limit,spent,pct,level:(limit&&spent>=limit)?'over':(limit&&spent>=limit*0.8?'warn':'ok'),label:cat?cat.name:(b.categoryId||'Category')};
       }).filter(a=>a.level!=='ok').sort((a,b)=>b.pct-a.pct);
     }
     function renderHomeBudgetAlert() {
@@ -8200,7 +8212,7 @@
       if(!alerts.length){el.className='home-budget-alert';el.innerHTML='';return;}
       const worst=alerts[0];
       el.className='home-budget-alert visible '+(worst.level==='over'?'over':'warn');
-      el.innerHTML=alerts.slice(0,3).map(a=>`<div>${a.level==='over'?'🚨':'⚠️'} ${escapeHtml(a.label)} ${t('budgetWord').toLowerCase()} ${a.pct}% — ${escapeHtml(formatMoney(a.spent,a.currency,true))} / ${escapeHtml(formatMoney(a.limit,a.currency,true))}${a.level==='over'?' ('+t('overByWord')+' '+escapeHtml(formatMoney(a.spent-a.limit,a.currency,true))+')':''}</div>`).join('');
+      el.innerHTML=alerts.slice(0,3).map(a=>`<div>${a.level==='over'?'🚨':'⚠️'} ${escapeHtml(a.label)} ${t('budgetWord').toLowerCase()} ${a.pct}% — ${escapeHtml(formatMoney(a.spent,a.currency))} / ${escapeHtml(formatMoney(a.limit,a.currency))}${a.level==='over'?' ('+t('overByWord')+' '+escapeHtml(formatMoney(a.spent-a.limit,a.currency))+')':''}</div>`).join('');
     }
     function renderMonthlySummary() {
       const el = document.getElementById('monthlySummary');
@@ -8220,9 +8232,9 @@
         const {inc,exp}=sums[cur]||{inc:0,exp:0};
         const net=inc-exp;
         const pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;
-        return `<div class="ms-row"><span>${cur} ${t('incomeWord')}</span><span style="color:var(--emerald)">+${formatMoney(inc,cur,true)}</span></div>
-        <div class="ms-row"><span>${cur} ${t('expenseWord')}</span><span style="color:var(--danger)">−${formatMoney(exp,cur,true)}</span></div>
-        <div class="ms-row"><span>${cur} ${t('netWord')}</span><span>${formatMoney(net,cur,true)}</span></div>
+        return `<div class="ms-row"><span>${cur} ${t('incomeWord')}</span><span style="color:var(--emerald)">+${formatMoney(inc,cur)}</span></div>
+        <div class="ms-row"><span>${cur} ${t('expenseWord')}</span><span style="color:var(--danger)">−${formatMoney(exp,cur)}</span></div>
+        <div class="ms-row"><span>${cur} ${t('netWord')}</span><span>${formatMoney(net,cur)}</span></div>
         <div class="ms-bar"><div class="ms-bar-fill" style="width:${pct}%"></div></div>`;
       }).join('');
     }
@@ -8317,9 +8329,9 @@
       if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>'+t('noActiveDebt')+'</p>';}
       const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>'+t('nothingCleared')+'</p>';}
       const now=new Date(); const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-      const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&String(t.date).startsWith(ym)).reduce((a,t)=>a+Number(t.amount||0),0);
+      const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&(t.currency||'EUR')==='EUR'&&getLocalYearMonth(new Date(t.date))===ym).reduce((a,t)=>a+Number(t.amount||0),0);
       const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
-      const mineManual=g.filter(x=>x.who==='me'&&String(x.date||'').startsWith(ym)).reduce((a,x)=>a+x.amount,0);
+      const mineManual=g.filter(x=>x.who==='me'&&getLocalYearMonth(new Date(x.date))===ym).reduce((a,x)=>a+Number(x.amount||0),0);
       const mine=mineTx+mineManual;
       const room=Number(localStorage.getItem('pocketflow_roommate_total_'+ym)||0);
       const diff=(mine-room)/2;
@@ -8352,7 +8364,7 @@
     }
     window.deleteDebt=function(i){window.__pfGateEntry(()=>deleteDebtInner(i));};window.deleteDebtInner=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
-    function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
+    function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join('');}
 
     function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
@@ -8433,8 +8445,13 @@
         checkUpdateBtnEl.textContent = t('checkUpdateLoading');
         // Cache-busting fresh load of this same page. Only the path is kept
         // (no old query/hash), and localStorage/data is never touched.
+        if (!navigator.onLine) { checkUpdateBtnEl.disabled=false; checkUpdateBtnEl.textContent=t('checkUpdateBtn');
+          showToast('Internet nai — update check hobe na, app ekhanei thaklo', true); return; }
         const freshUrl = window.location.pathname + '?v=' + Date.now();
-        try { await fetch(freshUrl, { cache: 'no-store', credentials: 'same-origin' }); } catch (e) {}
+        try { const r = await fetch(freshUrl, { cache: 'no-store', credentials: 'same-origin' });
+          if (!r.ok) throw new Error('http '+r.status);
+        } catch (e) { checkUpdateBtnEl.disabled=false; checkUpdateBtnEl.textContent=t('checkUpdateBtn');
+          showToast('Update check hoy nai — internet check kore abar try korun', true); return; }
         window.location.replace(freshUrl);
       });
 
@@ -8807,8 +8824,8 @@
       document.getElementById('saveRecoveryKeyBtn').addEventListener('click', () => {
         const keyInput = document.getElementById('recoveryKeyInput');
         const val = keyInput.value.trim();
-        if (!val || val.length < 4) {
-          showToast('Enter at least 4 characters for recovery code', true);
+        if (!val || val.length < 4 || val === '0000') {
+          showToast('Recovery code 0000 hobe na, 4+ character-er onno code din', true);
           return;
         }
         state.recoveryHash = hashSecret(val);
@@ -8818,6 +8835,9 @@
       });
 
       document.getElementById('changePinBtn').addEventListener('click', () => {
+        if (state.pinHash) { const cur = prompt('Current PIN din:');
+          if (cur===null) return;
+          if (!verifySecret(cur.trim(), state.pinHash)) { showToast(t('pinWrong'), true); return; } }
         showPinOverlay('setup_new');
       });
 
