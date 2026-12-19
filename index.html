@@ -1151,6 +1151,7 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .stmt-quick-btn.active { outline:2px solid var(--emerald); outline-offset:-2px; font-weight:800; }
     .stmt-cat-strip {
       display: flex;
       gap: 7px;
@@ -1508,6 +1509,8 @@
     .modal-backdrop.elevated {
       z-index: 180;
     }
+    /* Card statement can open from Cards tab inside Settings sheet: keep it on top */
+    #statementBackdrop { z-index: 700; }
 
     .bottom-sheet {
       width: 100%;
@@ -2863,9 +2866,14 @@
         </div>
       </div>
 
+      <div style="display:flex;gap:8px;margin-bottom:10px;" id="stmtQuickRow">
+        <button type="button" class="pill-btn stmt-quick-btn active" data-stmt-quick="all" style="flex:1;padding:9px 4px;font-size:12.5px;" data-i18n="stmtAllTime">All Time</button>
+        <button type="button" class="pill-btn stmt-quick-btn" data-stmt-quick="month" style="flex:1;padding:9px 4px;font-size:12.5px;" data-i18n="stmtThisMonth">This Month</button>
+        <button type="button" class="pill-btn stmt-quick-btn" data-stmt-quick="lastmonth" style="flex:1;padding:9px 4px;font-size:12.5px;" data-i18n="stmtLastMonth">Last Month</button>
+      </div>
       <div class="stmt-flow-grid" id="stmtFlowGrid">
         <div class="stmt-flow-card">
-          <div class="stmt-flow-lbl" data-i18n="filterAdded">Added</div>
+          <div class="stmt-flow-lbl" data-i18n="stmtIncome">Income</div>
           <div class="stmt-flow-val" id="stmtAddedVal" style="color:var(--emerald);">+€0.00</div>
         </div>
         <div class="stmt-flow-card">
@@ -2873,16 +2881,28 @@
           <div class="stmt-flow-val" id="stmtExpenseVal" style="color:var(--danger);">−€0.00</div>
         </div>
         <div class="stmt-flow-card">
+          <div class="stmt-flow-lbl" data-i18n="stmtTransferIn">Transfer In</div>
+          <div class="stmt-flow-val" id="stmtTransferInVal" style="color:var(--emerald);">+€0.00</div>
+        </div>
+        <div class="stmt-flow-card">
+          <div class="stmt-flow-lbl" data-i18n="stmtTransferOut">Transfer Out</div>
+          <div class="stmt-flow-val" id="stmtTransferOutVal" style="color:var(--danger);">−€0.00</div>
+        </div>
+        <div class="stmt-flow-card">
           <div class="stmt-flow-lbl" data-i18n="netFlow">Net Flow</div>
           <div class="stmt-flow-val" id="stmtNetVal">€0.00</div>
+        </div>
+        <div class="stmt-flow-card">
+          <div class="stmt-flow-lbl" data-i18n="stmtEntries">Entries</div>
+          <div class="stmt-flow-val" id="stmtCountVal">0</div>
         </div>
       </div>
 
       <div class="stmt-cat-strip" id="stmtCatStrip"></div>
 
       <div class="form-row" style="display:flex;gap:10px;margin-bottom:10px;">
-        <input type="date" class="form-input" id="stmtFromDate" />
-        <input type="date" class="form-input" id="stmtToDate" />
+        <div style="flex:1;min-width:0;"><label class="form-label" data-i18n="stmtFrom">From (tarikh theke)</label><input type="date" class="form-input" id="stmtFromDate" /></div>
+        <div style="flex:1;min-width:0;"><label class="form-label" data-i18n="stmtTo">To (tarikh porjonto)</label><input type="date" class="form-input" id="stmtToDate" /></div>
       </div>
       <div class="form-row" style="display:flex;gap:10px;margin-bottom:14px;">
         <input type="text" class="form-input" id="stmtSearchInput" placeholder="Search note or category..." />
@@ -3062,7 +3082,7 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardSummaryBtn" data-i18n="cardSummaryBtn">📄 Card Summary</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
@@ -3601,6 +3621,16 @@
         rateLabel: "Rate",
         exchangeRateLabel: "Exchange Rate (1 EUR = ?)",
         netFlow: "Net Flow",
+        cardSummaryBtn: "📄 Card Summary",
+        stmtAllTime: "All Time",
+        stmtThisMonth: "This Month",
+        stmtLastMonth: "Last Month",
+        stmtIncome: "Income",
+        stmtTransferIn: "Transfer In",
+        stmtTransferOut: "Transfer Out",
+        stmtEntries: "Entries",
+        stmtFrom: "From",
+        stmtTo: "To",
         googleSyncTitle: "☁️ Google Sync",
         googleSignIn: "Sign in with Google",
         googleSignOut: "Sign out",
@@ -4237,6 +4267,16 @@
         rateLabel: "Rate",
         exchangeRateLabel: "Exchange Rate (1 EUR = ?)",
         netFlow: "Net Hisab",
+        cardSummaryBtn: "📄 Card Summary",
+        stmtAllTime: "Shob Somoy",
+        stmtThisMonth: "Ei Mas",
+        stmtLastMonth: "Goto Mas",
+        stmtIncome: "Income (Jog)",
+        stmtTransferIn: "Transfer In",
+        stmtTransferOut: "Transfer Out",
+        stmtEntries: "Entry",
+        stmtFrom: "From (tarikh theke)",
+        stmtTo: "To (tarikh porjonto)",
         googleSyncTitle: "☁️ Google Sync",
         googleSignIn: "Google diye Sign in",
         googleSignOut: "Sign out",
@@ -7477,6 +7517,38 @@
       }
     }
 
+    function pfStmtSetQuickActive(mode) {
+      document.querySelectorAll('[data-stmt-quick]').forEach(b => b.classList.toggle('active', b.dataset.stmtQuick === mode));
+    }
+    function pfStmtQuickRange(mode) {
+      const now = new Date();
+      const fromEl = document.getElementById('stmtFromDate');
+      const toEl = document.getElementById('stmtToDate');
+      if (mode === 'month') {
+        fromEl.value = getLocalYearMonthDay(new Date(now.getFullYear(), now.getMonth(), 1));
+        toEl.value = getLocalYearMonthDay(now);
+      } else if (mode === 'lastmonth') {
+        fromEl.value = getLocalYearMonthDay(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        toEl.value = getLocalYearMonthDay(new Date(now.getFullYear(), now.getMonth(), 0));
+      } else {
+        fromEl.value = '';
+        toEl.value = '';
+      }
+      pfStmtSetQuickActive(mode);
+      renderStatementTransactions();
+    }
+    function pfStmtTotals(txs, card) {
+      let income = 0, expense = 0, transferIn = 0, transferOut = 0;
+      (txs || []).forEach(tx => {
+        if (tx.type === 'add') income += Number(tx.amount) || 0;
+        else if (tx.type === 'expense') expense += Number(tx.amount) || 0;
+        else if (tx.type === 'transfer') {
+          if (card && tx.toCardId === card.id) transferIn += Number(tx.convertedAmount) || 0;
+          if (card && tx.cardId === card.id) transferOut += Number(tx.totalDeducted ?? tx.amount) || 0;
+        }
+      });
+      return { income, expense, transferIn, transferOut, net: income + transferIn - expense - transferOut, count: (txs || []).length };
+    }
     function openStatementModal(cardId) {
       const card = state.cards.find(c => c.id === cardId);
       if (!card) return;
@@ -7489,6 +7561,7 @@
       document.getElementById('stmtToDate').value = '';
       document.getElementById('stmtSearchInput').value = '';
       document.getElementById('stmtTypeFilter').value = 'all';
+      pfStmtSetQuickActive('all');
 
       renderStatementTransactions();
       document.getElementById('statementBackdrop').classList.add('open');
@@ -7527,33 +7600,28 @@
 
       const filtered = getFilteredStatementTransactions(card);
 
-      let addedSum = 0;
-      let expenseSum = 0;
       const catBreakdown = {};
-
       filtered.forEach(tx => {
-        const isIncomingTransfer = tx.type === 'transfer' && tx.toCardId === card.id && tx.cardId !== card.id;
-        if (tx.type === 'add') {
-          addedSum += Number(tx.amount) || 0;
-        } else if (isIncomingTransfer) {
-          addedSum += Number(tx.convertedAmount) || 0;
-        } else if (tx.type === 'expense') {
+        if (tx.type === 'expense') {
           const expAmt = Number(tx.amount) || 0;
-          expenseSum += expAmt;
           const cat = state.categories.find(c => c.id === tx.categoryId);
           const label = `${(cat && cat.icon) || tx.icon || '💳'} ${(cat && cat.name) || tx.categoryName || 'Expense'}`;
           catBreakdown[label] = (catBreakdown[label] || 0) + expAmt;
-        } else if (tx.type === 'transfer') {
-          expenseSum += Number(tx.totalDeducted ?? tx.amount) || 0;
         }
       });
-
-      const netFlow = addedSum - expenseSum;
+      const pfT = pfStmtTotals(filtered, card);
+      const netFlow = pfT.net;
       const addedEl = document.getElementById('stmtAddedVal');
       const expEl = document.getElementById('stmtExpenseVal');
       const netEl = document.getElementById('stmtNetVal');
-      if (addedEl) addedEl.textContent = `+${formatMoney(addedSum, card.currency, true)}`;
-      if (expEl) expEl.textContent = `−${formatMoney(expenseSum, card.currency, true)}`;
+      if (addedEl) addedEl.textContent = `+${formatMoney(pfT.income, card.currency, true)}`;
+      if (expEl) expEl.textContent = `−${formatMoney(pfT.expense, card.currency, true)}`;
+      const tinEl = document.getElementById('stmtTransferInVal');
+      const toutEl = document.getElementById('stmtTransferOutVal');
+      const cntEl = document.getElementById('stmtCountVal');
+      if (tinEl) tinEl.textContent = `+${formatMoney(pfT.transferIn, card.currency, true)}`;
+      if (toutEl) toutEl.textContent = `−${formatMoney(pfT.transferOut, card.currency, true)}`;
+      if (cntEl) cntEl.textContent = String(pfT.count);
       if (netEl) {
         netEl.textContent = `${netFlow >= 0 ? '+' : '−'}${formatMoney(Math.abs(netFlow), card.currency, true)}`;
         netEl.style.color = netFlow >= 0 ? 'var(--emerald)' : 'var(--danger)';
@@ -7588,9 +7656,12 @@
         let amtLabel = '';
         if (tx.type === 'add') amtLabel = `+${formatMoney(tx.amount, card.currency, true)}`;
         else if (tx.type === 'expense') amtLabel = `−${formatMoney(tx.amount, card.currency, true)}`;
-        else {
+        else if (tx.toCardId === card.id && tx.cardId !== card.id) {
+          const fromCard = state.cards.find(c => c.id === tx.cardId);
+          amtLabel = `⇄ +${formatMoney(tx.convertedAmount, card.currency, true)}${fromCard ? ` ← ${escapeHtml(fromCard.name)}` : ''}`;
+        } else {
           const toCard = state.cards.find(c => c.id === tx.toCardId);
-          amtLabel = `⇄ ${formatMoney(tx.totalDeducted ?? tx.amount, card.currency, true)}${toCard ? ` ➔ ${formatMoney(tx.convertedAmount, toCard.currency, true)}` : ''}`;
+          amtLabel = `⇄ −${formatMoney(tx.totalDeducted ?? tx.amount, card.currency, true)}${toCard ? ` ➔ ${formatMoney(tx.convertedAmount, toCard.currency, true)}` : ''}`;
         }
 
         row.innerHTML = `
@@ -7813,8 +7884,9 @@
       const fromVal = document.getElementById('stmtFromDate').value || 'Beginning';
       const toVal = document.getElementById('stmtToDate').value || 'Today';
 
-      let totalAdded = 0;
-      let totalExpense = 0;
+      const pfPdfT = pfStmtTotals(filtered, card);
+      const totalAdded = pfPdfT.income + pfPdfT.transferIn;
+      const totalExpense = pfPdfT.expense + pfPdfT.transferOut;
 
       const rowsHtml = filtered.map(tx => {
         const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry' };
@@ -7822,19 +7894,15 @@
         let amtText = '';
         if (tx.type === 'add') {
           const v = Number(tx.amount) || 0;
-          totalAdded += v;
           amtText = `+${formatReportAmount(v, card.currency)}`;
         } else if (tx.type === 'expense') {
           const v = Number(tx.amount) || 0;
-          totalExpense += v;
           amtText = `-${formatReportAmount(v, card.currency)}`;
         } else if (tx.type === 'transfer' && tx.toCardId === card.id && tx.cardId !== card.id) {
           const v = Number(tx.convertedAmount) || 0;
-          totalAdded += v;
           amtText = `+${formatReportAmount(v, card.currency)}`;
         } else {
           const v = Number(tx.totalDeducted ?? tx.amount) || 0;
-          totalExpense += v;
           const toCard = state.cards.find(c => c.id === tx.toCardId);
           amtText = `-${formatReportAmount(v, card.currency)} -> ${toCard ? formatReportAmount(tx.convertedAmount, toCard.currency) : 'Card'}`;
         }
@@ -7878,15 +7946,16 @@
               <div class="summary-val">${escapeHtml(formatReportAmount(card.balance, card.currency))}</div>
             </div>
             <div class="summary-box">
-              <div class="summary-lbl">Total Added</div>
-              <div class="summary-val" style="color:#059669;">+${escapeHtml(formatReportAmount(totalAdded, card.currency))}</div>
+              <div class="summary-lbl">Income</div>
+              <div class="summary-val" style="color:#059669;">+${escapeHtml(formatReportAmount(pfPdfT.income, card.currency))}</div>
             </div>
             <div class="summary-box">
-              <div class="summary-lbl">Total Outflow</div>
-              <div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(totalExpense, card.currency))}</div>
+              <div class="summary-lbl">Expense</div>
+              <div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(pfPdfT.expense, card.currency))}</div>
             </div>
           </div>
-          <div class="summary-grid"><div class="summary-box"><div class="summary-lbl">Net (Income - Expense)</div><div class="summary-val" style="color:${(totalAdded-totalExpense)>=0?'#059669':'#dc2626'};">${(totalAdded-totalExpense)>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(totalAdded-totalExpense), card.currency))}</div></div><div class="summary-box"><div class="summary-lbl">Entries</div><div class="summary-val">${filtered.length}</div></div></div>
+          <div class="summary-grid"><div class="summary-box"><div class="summary-lbl">Transfer In</div><div class="summary-val" style="color:#059669;">+${escapeHtml(formatReportAmount(pfPdfT.transferIn, card.currency))}</div></div><div class="summary-box"><div class="summary-lbl">Transfer Out</div><div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(pfPdfT.transferOut, card.currency))}</div></div></div>
+          <div class="summary-grid"><div class="summary-box"><div class="summary-lbl">Net (Income + Transfer In - Expense - Transfer Out)</div><div class="summary-val" style="color:${(totalAdded-totalExpense)>=0?'#059669':'#dc2626'};">${(totalAdded-totalExpense)>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(totalAdded-totalExpense), card.currency))}</div></div><div class="summary-box"><div class="summary-lbl">Entries</div><div class="summary-val">${filtered.length}</div></div></div>
           <table>
             <thead>
               <tr>
@@ -8515,6 +8584,7 @@
       if(homeMonthEl) homeMonthEl.addEventListener('change',()=>{homeMonthFilter=homeMonthEl.value||'';renderTransactions(false);});
       const homeResetEl=document.getElementById('homeSearchResetBtn');
       if(homeResetEl) homeResetEl.addEventListener('click',()=>{homeSearchQuery='';homeCategoryFilter='all';homeMonthFilter='';const si=document.getElementById('homeSearchInput');if(si)si.value='';const cf=document.getElementById('homeCatFilter');if(cf)cf.value='all';if(homeMonthEl)homeMonthEl.value='';renderTransactions(false);});
+      document.getElementById('cardSummaryBtn').addEventListener('click',()=>{const c=state.cards[activeCardIndex];document.getElementById('cardActionModal').classList.remove('open');if(c)openStatementModal(c.id);});
       document.getElementById('cardDefaultBtn').addEventListener('click',()=>{localStorage.setItem('pocketflow_default_card',state.cards[activeCardIndex].id);document.getElementById('cardActionModal').classList.remove('open');refreshAll(false);showToast('⭐ Default: '+state.cards[activeCardIndex].name);});
       document.getElementById('cardAddBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('add');});
       document.getElementById('cardExpenseBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('expense');});
@@ -8637,6 +8707,8 @@
         document.getElementById(id).addEventListener('change', renderStatementTransactions);
       });
       document.getElementById('downloadPdfBtn').addEventListener('click', generateStatementPdf);
+      document.querySelectorAll('[data-stmt-quick]').forEach(b => b.addEventListener('click', () => pfStmtQuickRange(b.dataset.stmtQuick)));
+      ['stmtFromDate','stmtToDate'].forEach(id => document.getElementById(id).addEventListener('change', () => pfStmtSetQuickActive('')));
 
       document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
       const setNavActive = (id) => document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active', b.id===id));
