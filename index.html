@@ -2786,7 +2786,7 @@
         <button class="action-sheet-btn" id="txReceiptAttachBtn" type="button">📷 Attach receipt photo</button>
         <button class="action-sheet-btn" id="txReceiptViewBtn" type="button" style="display:none;">🔍 View receipt full size</button>
         <button class="action-sheet-btn delete-btn" id="txReceiptRemoveBtn" type="button" style="display:none;">🗑️ Remove receipt photo</button>
-        <div class="receipt-local-note">📱 Receipt photo stays only on this phone.<br>It is NOT synced to Google and NOT inside backup — new phone / app data cleared = photo gone. Keep important receipts also in Photos/Drive.</div>
+        <div class="receipt-local-note">🧾 Receipt photo saves on this phone. If Google Drive is connected (Settings → Documents), it also uploads to Drive Receipts folder.<br>Drive connect na thakle shudhu phone-e thakbe.</div>
         <input type="file" id="txReceiptFileInput" accept="image/*" style="display:none;" />
       </div>
       <button class="action-sheet-btn edit-btn" id="txActionEditBtn" data-i18n="editTxBtn">✏️ Edit Transaction</button>
@@ -2951,6 +2951,17 @@
             <div>
               <div class="settings-menu-title" data-i18n="tabSecurity">PIN Lock</div>
               <div class="settings-menu-meta" id="menuSecurityMeta">4-digit passcode & recovery</div>
+            </div>
+          </div>
+          <span class="settings-menu-chevron">›</span>
+        </button>
+
+        <button type="button" class="settings-menu-card" data-open-panel="documentsTab">
+          <div class="settings-menu-left">
+            <div class="settings-menu-badge">📁</div>
+            <div>
+              <div class="settings-menu-title">Documents / Drive</div>
+              <div class="settings-menu-meta">Contract, busta paga, remittance, personal files</div>
             </div>
           </div>
           <span class="settings-menu-chevron">›</span>
@@ -3266,6 +3277,48 @@
           </div>
         </div>
 
+
+        <div id="documentsTab" class="settings-tab-panel" style="display:none;">
+          <div style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);">
+            <b>📁 Google Drive Documents</b>
+            <div id="pfDriveStatus" style="font-size:13px;opacity:.8;margin:6px 0 10px;">Drive not connected. Connect with the SAME Gmail you sign in with.<br>Ek-i Gmail diye connect korun, tahole data + documents ekshathe fire ashbe.</div>
+            <button type="button" class="pill-btn pill-add" id="pfDriveConnectBtn" style="width:100%;">Connect Google Drive</button>
+            <button type="button" class="pill-btn" id="pfDriveDisconnectBtn" style="width:100%;margin-top:8px;display:none;">Disconnect Drive</button>
+            <div style="font-size:12px;opacity:.7;margin-top:8px;">App only sees files it creates in PocketFlow Documents folder. Files are private — never shared with a link.</div>
+          </div>
+          <div class="settings-builder-card">
+            <div class="settings-builder-title">+ Upload Document / File</div>
+            <label class="form-label">Type</label>
+            <select class="form-select" id="pfDocType">
+              <option value="Contract">Contract</option>
+              <option value="Busta Paga">Busta Paga</option>
+              <option value="Remittance">Remittance</option>
+              <option value="CUD">CUD</option>
+              <option value="Receipts">Receipts</option>
+              <option value="Personal">Personal / Byaktigoto</option>
+            </select>
+            <label class="form-label">Name (Personal file-er naam ekhane din)</label>
+            <input type="text" class="form-input" id="pfDocName" placeholder="File name" />
+            <div class="aligned-grid-2">
+              <div><label class="form-label">Date</label><input type="date" class="form-input" id="pfDocDate" /></div>
+              <div><label class="form-label">Amount € (busta / remittance / CUD)</label><input type="number" step="any" class="form-input" id="pfDocAmountEur" placeholder="0.00" /></div>
+            </div>
+            <label class="form-label">Amount ৳ BDT received (remittance only)</label>
+            <input type="number" step="any" class="form-input" id="pfDocAmountBdt" placeholder="0" />
+            <input type="file" id="pfDocFileInput" accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" style="display:none;" />
+            <button type="button" class="pill-btn pill-add settings-submit-btn" id="pfDocUploadBtn">📤 Choose File &amp; Upload to Drive</button>
+          </div>
+          <div id="pfDocTotals" style="padding:12px;border:1px solid var(--border-color);border-radius:14px;margin-bottom:12px;font-size:13px;line-height:1.6;"></div>
+          <div class="aligned-grid-2" style="margin-bottom:10px;">
+            <select class="form-select" id="pfDocFilterType">
+              <option value="all">All types</option><option>Contract</option><option>Busta Paga</option><option>Remittance</option><option>CUD</option><option>Receipts</option><option>Personal</option>
+            </select>
+            <input type="month" class="form-input" id="pfDocFilterMonth" />
+          </div>
+          <input type="text" class="form-input" id="pfDocSearch" placeholder="Search name..." style="margin-bottom:10px;" />
+          <div id="pfDocList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
           <h4 style="font-weight:800;margin-bottom:10px;" data-i18n="debtTrackerTitle">📒 Debt Tracker</h4>
           <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;" data-i18n="addDebtBtn">+ Add Debt</button>
@@ -3336,6 +3389,7 @@
     <button id="navSettingsBtn"><span>⚙️</span><span class="pf-nav-label" data-i18n="navSettings">Settings</span></button>
   </nav>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     const APP_THEMES = [
       { id: 'light', name: 'Light Minimal', bg: '#f5f6f8', accent: '#14171f', meta: '#f5f6f8' },
@@ -5027,7 +5081,8 @@
       pfReceiptCache.set(txId, dataUrl);
       pfReceiptRefreshSheet();
       try { renderTransactions(false); } catch (e) {}
-      showToast('🧾 Receipt saved on this phone only (not synced)');
+      showToast('🧾 Receipt saved on this phone');
+      try { if (window.__pfDriveUploadReceipt) window.__pfDriveUploadReceipt(txId, dataUrl); } catch(e){}
     }
     pfReceiptLoadAll();
 
@@ -5958,7 +6013,7 @@
         menuGrid.classList.add('settings-menu-grid');
       }
       if (panelWrapper) panelWrapper.style.display = 'none';
-      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab'].forEach(id => {
+      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab', 'documentsTab'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
@@ -5978,7 +6033,8 @@
         appearanceTab: t('tabAppearance'),
         securityTab: t('tabSecurity'),
         backupTab: t('tabBackup'),
-        debtTab: t('tabDebtGrocery')
+        debtTab: t('tabDebtGrocery'),
+        documentsTab: '📁 Documents / Drive'
       };
 
       if (menuGrid) menuGrid.style.display = 'none';
@@ -5989,7 +6045,7 @@
       if (panelWrapper) panelWrapper.style.display = 'block';
       if (titleEl) titleEl.textContent = labelMap[panelId] || t('settingsTitle');
 
-      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab'].forEach(id => {
+      ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab', 'documentsTab'].forEach(id => {
         const panelEl = document.getElementById(id);
         if (!panelEl) return;
         const isMatch = id === panelId;
@@ -6005,6 +6061,8 @@
         initAndRenderBudgetAndGoals();
       } else if (panelId === 'analyticsTab') {
         initAndRenderAnalytics();
+      } else if (panelId === 'documentsTab') {
+        try { window.__pfDocRender && window.__pfDocRender(); } catch(e){}
       }
     }
 
@@ -8966,6 +9024,171 @@
     if (state.pinEnabled && state.pinHash) {
       showPinOverlay('unlock');
     }
+  
+    /* ===== Google Drive Documents (drive.file only) =====
+       Metadata key pocketflow_documents_v1 rides inside existing sync doc.
+       Sync module unions metadata by id (tombstones kept) on push/pull, so a
+       sync overwrite cannot silently drop document records. Files live only
+       in the signed-in user's Drive, private, never link-shared. Token is
+       memory-only, requested only from Shawon's tap. */
+    (function(){
+      const CLIENT_ID='585916503109-bmhei99ekpk1fsjqvkm2ei5avp8v8ub1.apps.googleusercontent.com';
+      const SCOPE='https://www.googleapis.com/auth/drive.file';
+      const TYPES=['Contract','Busta Paga','Remittance','CUD','Receipts','Personal'];
+      let token=null, tokenExp=0, tokenClient=null, folderCache={};
+      const $=id=>document.getElementById(id);
+      function docs(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_documents_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
+      function saveDocs(d){ try{ localStorage.setItem('pocketflow_documents_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
+      function folderPath(type,dateStr){ const y=(dateStr||'').slice(0,4)||String(new Date().getFullYear()); const m=(dateStr||'').slice(0,7)||y; return ['PocketFlow Documents',type,y,m]; }
+      function totals(list){
+        const live=list.filter(d=>!d.deleted);
+        const sum=(t,k)=>live.filter(d=>d.type===t).reduce((a,d)=>a+(Number(d[k])||0),0);
+        return {busta:sum('Busta Paga','amountEur'), cud:sum('CUD','amountEur'),
+          remitEur:sum('Remittance','amountEur'), remitBdt:sum('Remittance','amountBdt'), count:live.length};
+      }
+      function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; }
+      function connected(){ return !!token && Date.now()<tokenExp-30000; }
+      function refreshBtns(){
+        const c=$('pfDriveConnectBtn'), d=$('pfDriveDisconnectBtn'); if(!c) return;
+        c.textContent = connected() ? '✅ Drive Connected — Reconnect' : (token ? '🔄 Reconnect Google Drive' : 'Connect Google Drive');
+        if(d) d.style.display = token ? '' : 'none';
+      }
+      function ensureClient(){
+        if(tokenClient) return true;
+        if(!(window.google&&google.accounts&&google.accounts.oauth2)) return false;
+        tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+          callback:(resp)=>{
+            if(resp&&resp.access_token){ token=resp.access_token; tokenExp=Date.now()+((Number(resp.expires_in)||3600)*1000);
+              status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render();
+              if(window.__pfDrivePending) { const f=window.__pfDrivePending; window.__pfDrivePending=null; f(); }
+            } else { status('❌ Drive connect hoy nai. Abar Connect chap din.'); }
+          },
+          error_callback:()=>{ status('❌ Drive connect cancel / error. Internet check kore abar try korun.'); }});
+        return true;
+      }
+      function connect(silent){
+        if(!ensureClient()){ status('❌ Drive load hoy nai — internet check kore app refresh korun.'); showToast('Drive unavailable — check internet',true); return; }
+        try{ tokenClient.requestAccessToken({prompt: silent?'':'select_account'}); }
+        catch(e){ status('❌ Drive connect error: '+escapeHtml(e.message||e)); }
+      }
+      async function driveFetch(url,opts,retry){
+        opts=opts||{}; opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token});
+        const r=await fetch(url,opts);
+        if(r.status===401 && !retry){ token=null; refreshBtns(); status('🔄 Drive session shesh — Reconnect chap din.'); throw new Error('Drive session expired — tap Reconnect'); }
+        if(!r.ok){ let msg=''; try{ const j=await r.json(); msg=(j.error&&j.error.message)||''; }catch(e){} throw new Error('Drive error '+r.status+(msg?': '+msg:'')); }
+        return r;
+      }
+      async function findFolder(name,parent){
+        const q="name='"+name.replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"+(parent?" and '"+parent+"' in parents":"");
+        const r=await driveFetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(id,name)&pageSize=5');
+        const j=await r.json(); return (j.files&&j.files[0])?j.files[0].id:null;
+      }
+      async function ensurePath(parts){
+        let parent=null, key='';
+        for(const part of parts){ key+='/'+part;
+          if(folderCache[key]){ parent=folderCache[key]; continue; }
+          let id=await findFolder(part,parent);
+          if(!id){ const r=await driveFetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:part,mimeType:'application/vnd.google-apps.folder',parents:parent?[parent]:undefined})});
+            id=(await r.json()).id; }
+          folderCache[key]=id; parent=id;
+        }
+        return parent;
+      }
+      function uploadRequest(meta,blob){
+        const boundary='pf'+Date.now().toString(36);
+        const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
+          '\r\n--'+boundary+'\r\nContent-Type: '+(blob.type||'application/octet-stream')+'\r\n\r\n',blob,'\r\n--'+boundary+'--']);
+        return {url:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size',
+          opts:{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body}};
+      }
+      async function uploadFile(file,type,dateStr,name,amountEur,amountBdt,txId){
+        const folderId=await ensurePath(folderPath(type,dateStr));
+        const ext=(file.name&&file.name.includes('.'))?file.name.slice(file.name.lastIndexOf('.')):(file.type==='application/pdf'?'.pdf':'.jpg');
+        const base=(name||file.name||type).replace(/[\\/:*?"<>|]/g,' ').trim()||type;
+        const fileName=base.toLowerCase().endsWith(ext.toLowerCase())?base:base+ext;
+        const req=uploadRequest({name:fileName,parents:[folderId]},file);
+        const r=await driveFetch(req.url,req.opts); const j=await r.json();
+        const rec={id:'doc'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:type,date:dateStr,
+          name:fileName,amountEur:Number(amountEur)||0,amountBdt:Number(amountBdt)||0,
+          driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,
+          createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
+        const d=docs(); d.unshift(rec); saveDocs(d); render(); return rec;
+      }
+      async function downloadDoc(rec){
+        const r=await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId)+'?alt=media');
+        const blob=await r.blob(); const url=URL.createObjectURL(blob);
+        const a=document.createElement('a'); a.href=url; a.download=rec.name||'document'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),4000);
+      }
+      async function viewDoc(rec){
+        const r=await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId)+'?alt=media');
+        const blob=await r.blob(); const url=URL.createObjectURL(blob);
+        window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }
+      async function deleteDoc(rec){
+        if(!confirm('Delete "'+rec.name+'" from Drive? (Drive trash-e jabe)')) return;
+        await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId),
+          {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+        const d=docs().map(x=>x.id===rec.id?Object.assign({},x,{deleted:true,updatedAt:Date.now()}):x);
+        saveDocs(d); render(); showToast('🗑️ Document deleted (Drive trash)');
+      }
+      function needDrive(){
+        if(connected()) return true;
+        status('⚠️ Age Connect Google Drive chap din, tarpor upload korun.');
+        showToast('Age Drive connect korun',true); return false;
+      }
+      function render(){
+        const listEl=$('pfDocList'), totEl=$('pfDocTotals'); if(!listEl) return;
+        const all=docs(), t=totals(all);
+        if(totEl) totEl.innerHTML='🧾 <b>Totals</b> ('+t.count+' files)<br>Busta Paga total: <b>€'+t.busta.toFixed(2)+'</b> • CUD total: <b>€'+t.cud.toFixed(2)+'</b> • Difference: <b>€'+(t.busta-t.cud).toFixed(2)+'</b><br>Remittance sent: <b>€'+t.remitEur.toFixed(2)+'</b> • Received: <b>৳'+t.remitBdt.toLocaleString()+'</b>';
+        const ft=($('pfDocFilterType')||{}).value||'all', fm=($('pfDocFilterMonth')||{}).value||'', q=(($('pfDocSearch')||{}).value||'').toLowerCase();
+        const rows=all.filter(d=>!d.deleted&&(ft==='all'||d.type===ft)&&(!fm||(d.date||'').startsWith(fm))&&(!q||(d.name||'').toLowerCase().includes(q)));
+        listEl.innerHTML=rows.length?'':'<div style="font-size:13px;opacity:.7;">No documents yet. Drive connect kore prothome ekta test file upload korun.</div>';
+        rows.forEach(rec=>{
+          const div=document.createElement('div');
+          div.style.cssText='padding:10px;border:1px solid var(--border-color);border-radius:12px;';
+          const amt=(rec.amountEur?' • €'+Number(rec.amountEur).toFixed(2):'')+(rec.amountBdt?' • ৳'+Number(rec.amountBdt).toLocaleString():'');
+          div.innerHTML='<b style="font-size:13px;">'+escapeHtml(rec.name)+'</b><div style="font-size:12px;opacity:.75;margin:3px 0 8px;">'+escapeHtml(rec.type)+' • '+escapeHtml(rec.date||'')+amt+'</div>';
+          const mk=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent=label; b.style.marginRight='6px'; b.onclick=async()=>{ if(!needDrive())return; try{ await fn(); }catch(e){ showToast(e.message,true); } }; div.appendChild(b); };
+          mk('👁️ View',()=>viewDoc(rec)); mk('⬇️ Download',()=>downloadDoc(rec)); mk('🗑️ Delete',()=>deleteDoc(rec));
+          listEl.appendChild(div);
+        });
+        refreshBtns();
+      }
+      window.__pfDocRender=render;
+      window.__pfDriveTest={folderPath,totals,uploadRequest,TYPES};
+      window.__pfDriveUploadReceipt=async(txId,dataUrl)=>{
+        if(!connected()) return; // local fallback already saved
+        try{
+          const blob=await (await fetch(dataUrl)).blob();
+          const file=new File([blob],'receipt-'+txId+'.jpg',{type:'image/jpeg'});
+          await uploadFile(file,'Receipts',new Date().toISOString().slice(0,10),'receipt-'+txId,0,0,txId);
+          showToast('🧾 Receipt uploaded to Drive ✓');
+        }catch(e){ showToast('Receipt phone-e ache, Drive upload hoy nai: '+e.message,true); }
+      };
+      document.addEventListener('DOMContentLoaded',()=>{});
+      const bind=()=>{
+        const c=$('pfDriveConnectBtn'); if(!c||c.__pfBound) return; c.__pfBound=true;
+        c.onclick=()=>connect(false);
+        const d=$('pfDriveDisconnectBtn'); if(d) d.onclick=()=>{ try{ if(token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=null; tokenExp=0; folderCache={}; status('Drive disconnected. Abar lagle Connect chap din.'); refreshBtns(); };
+        const up=$('pfDocUploadBtn'), fi=$('pfDocFileInput');
+        if(up&&fi){ up.onclick=()=>{ if(!needDrive())return; fi.click(); };
+          fi.onchange=async()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f)return;
+            if(f.size>20*1024*1024){ showToast('File too large (max 20 MB)',true); return; }
+            const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
+            showToast('📤 Uploading to Drive…');
+            try{ await uploadFile(f,type,date,$('pfDocName').value,$('pfDocAmountEur').value,$('pfDocAmountBdt').value,null);
+              showToast('✅ Uploaded to Drive: '+type); $('pfDocName').value=''; }
+            catch(e){ showToast('Upload hoy nai: '+e.message,true); }
+          }; }
+        ['pfDocFilterType','pfDocFilterMonth','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
+        const dt=$('pfDocDate'); if(dt&&!dt.value) dt.value=new Date().toISOString().slice(0,10);
+        render();
+      };
+      bind(); setTimeout(bind,500);
+    })();
+
   </script>
 
 <script type="module">
@@ -9032,6 +9255,14 @@ function pfDecideReconcile(o){
   if (o.baseHash && o.cloudHash === o.baseHash) return 'push';
   if (!o.baseHash) return 'conflict-first';
   return 'conflict';
+}
+
+function pfMergeDocs(aStr,bStr){
+  const parse=x=>{ try{ const d=JSON.parse(x||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } };
+  const map=new Map();
+  parse(aStr).concat(parse(bStr)).forEach(d=>{ if(!d||!d.id) return;
+    const old=map.get(d.id); if(!old||(d.updatedAt||0)>=(old.updatedAt||0)) map.set(d.id,d); });
+  return JSON.stringify(Array.from(map.values()).sort((x,y)=>(y.createdAt||0)-(x.createdAt||0)));
 }
 function pfTxCount(data){
   try { const w = JSON.parse((data||{})['pocketflow_wallet_v16']||'{}');
@@ -9100,7 +9331,9 @@ function applyData(data){
   Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')).forEach(k=>{
     if (!(k in data) && !pfIsLegacyKey(k) && keepIfAbsent.indexOf(k)<0) localStorage.removeItem(k);
   });
+  const localDocs=localStorage.getItem('pocketflow_documents_v1');
   Object.entries(data).forEach(([k,v])=>{ if (typeof v==='string') localStorage.setItem(k,v); });
+  if (localDocs||data['pocketflow_documents_v1']) localStorage.setItem('pocketflow_documents_v1', pfMergeDocs(localDocs, data['pocketflow_documents_v1']));
 }
 function reloadOnce(tag){
   const guard='pf_sync_reloaded_'+(user?user.uid:'')+'_'+tag;
@@ -9131,7 +9364,9 @@ async function pushNow(opts){
   opts=opts||{};
   if (!user) return 'skipped';
   if (pushing){ pushAgain=true; return 'skipped'; }
-  const local=collectData(), localHash=pfHashData(local);
+  let local=collectData();
+  try{ const pre=await getDoc(doc(db,'users',user.uid)); if(pre.exists()){ const cd=(pre.data().data||{})['pocketflow_documents_v1']; const merged=pfMergeDocs(local['pocketflow_documents_v1'],cd); if(merged!==local['pocketflow_documents_v1']){ local['pocketflow_documents_v1']=merged; lsSet('pocketflow_documents_v1',merged); } } }catch(e){}
+  const localHash=pfHashData(local);
   const base=baseFor(user.uid), queue=pendingSnapshots();
   if (localHash===base.baseHash && !opts.force && queue.length===0){ syncedStatus(base.baseVersion); return 'same'; }
   pushing=true;
@@ -9314,7 +9549,7 @@ $id('pfHistoryBtn').addEventListener('click',async()=>{
 
 onAuthStateChanged(auth,async u=>{
   user=u; authReady=true;
-  window.__pfAuthLive={resolved:true,signedIn:!!u};
+  window.__pfAuthLive={resolved:true,signedIn:!!u}; window.__pfAuthEmail=u?u.email:null;
   if (!u && window.__pfSavedWhileResolving) lsSet('pf_phone_only_dirty','1');
   window.__pfSavedWhileResolving=false;
   lsSet('pf_auth_state', u?'in':'out');
