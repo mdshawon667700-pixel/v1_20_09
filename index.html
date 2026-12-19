@@ -2901,9 +2901,9 @@
   <!-- Settings & Backup Modal -->
   <div class="modal-backdrop" id="settingsBackdrop">
     <div class="bottom-sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="font-size:18px;font-weight:800;" data-i18n="settingsTitle">Wallet Settings</h3>
-        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      <div id="pfSheetHeader" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="pfSheetTitle" style="font-size:18px;font-weight:800;">Settings</h3>
+        <button class="icon-btn" id="closeSettingsBtn" style="display:none;" aria-hidden="true" tabindex="-1">✕</button>
       </div>
 
       <!-- Arranged Menu Buttons Shown First When Opening Settings -->
@@ -2988,10 +2988,10 @@
 
       <!-- Active Selected Panel (Hidden Initially Until Clicked) -->
       <div id="settingsActivePanelWrapper" style="display:none;">
-        <div class="settings-panel-header">
+        <div class="settings-panel-header" id="pfPanelHeader">
           <button type="button" class="settings-back-btn" id="backToSettingsMenuBtn">
             <span>←</span>
-            <span data-i18n="backHomeBtn">🏠 Home</span>
+            <span data-i18n="navSettings">Settings</span>
           </button>
           <span class="settings-active-section-title" id="settingsActivePanelTitle">Budget & Goals</span>
         </div>
@@ -6054,7 +6054,22 @@
       }
     }
 
+    // Panel headers: bottom-nav tab / Settings hub = title only (bottom nav
+    // already moves between tabs, so no Wallet Settings, Home or X on top).
+    // A sub-panel opened from Settings keeps Back (to Settings) + its title.
+    function pfUpdateSheetHeader(title, showTopHeader, showPanelHeader) {
+      const topHeader = document.getElementById('pfSheetHeader');
+      const topTitle = document.getElementById('pfSheetTitle');
+      const closeBtn = document.getElementById('closeSettingsBtn');
+      const panelHeader = document.getElementById('pfPanelHeader');
+      if (topHeader) topHeader.style.display = showTopHeader ? 'flex' : 'none';
+      if (topTitle && title) topTitle.textContent = title;
+      if (closeBtn) closeBtn.style.display = 'none';
+      if (panelHeader) panelHeader.style.display = showPanelHeader ? 'flex' : 'none';
+    }
+
     function showSettingsMenuHub() {
+      pfUpdateSheetHeader(t('navSettings'), true, false);
       const syncBox = document.getElementById('googleSyncBox');
       if (syncBox) syncBox.style.display = '';
       const updateBox = document.getElementById('appUpdateBox');
@@ -6098,7 +6113,18 @@
       const updateBox = document.getElementById('appUpdateBox');
       if (updateBox) updateBox.style.display = 'none';
       if (panelWrapper) panelWrapper.style.display = 'block';
-      if (titleEl) titleEl.textContent = labelMap[panelId] || t('settingsTitle');
+      if (titleEl) titleEl.textContent = labelMap[panelId] || t('navSettings');
+      if (window.__pfFromNav) {
+        const navTitleMap = {
+          analyticsTab: t('navAnalytics'),
+          cardsTab: t('navCards'),
+          debtTab: t('navDebt'),
+          documentsTab: 'Documents / Drive'
+        };
+        pfUpdateSheetHeader(navTitleMap[panelId] || labelMap[panelId] || t('navSettings'), true, false);
+      } else {
+        pfUpdateSheetHeader(null, false, true);
+      }
 
       ['budgetGoalsTab', 'cardsTab', 'analyticsTab', 'appearanceTab', 'securityTab', 'backupTab', 'debtTab', 'documentsTab'].forEach(id => {
         const panelEl = document.getElementById(id);
@@ -8638,14 +8664,14 @@
       document.querySelectorAll('.settings-menu-card[data-open-panel]').forEach(btn => {
         btn.addEventListener('click', () => {
           const panelId = btn.getAttribute('data-open-panel');
+          window.__pfFromNav = false;
           if (panelId) openSettingsPanel(panelId);
         });
       });
 
       document.getElementById('backToSettingsMenuBtn').addEventListener('click', () => {
         triggerHaptic();
-        if (window.__pfFromNav) { pfCloseSettings(true); }
-        else showSettingsMenuHub();
+        showSettingsMenuHub();
       });
 
       document.querySelectorAll('#bgModeSwitch .seg-pill-btn').forEach(btn => {
