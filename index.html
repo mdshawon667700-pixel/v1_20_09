@@ -2838,7 +2838,7 @@
       </div>
 
       <!-- Arranged Menu Buttons Shown First When Opening Settings -->
-      <div id="googleSyncBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="googleSyncTitle">☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;" data-i18n="googleSignIn">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;" data-i18n="googleSignOut">Sign out</button></div><div id="appUpdateBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="appUpdateTitle">🔄 App Update</b><div style="font-size:13px;opacity:.75;margin:6px 0 10px;" data-i18n="appUpdateHint">Tap to load the latest version. Your data stays safe.</div><button type="button" class="pill-btn pill-add" id="checkUpdateBtn" style="width:100%;" data-i18n="checkUpdateBtn">🔄 Check for Update / Refresh App</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
+      <div id="googleSyncBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="googleSyncTitle">☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;" data-i18n="googleSignIn">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;" data-i18n="googleSignOut">Sign out</button><div id="pfConflictBox" style="display:none;margin-top:12px;padding:12px;border:1px solid #e0a800;border-radius:12px;"><b data-i18n="pfConflictTitle">⚠️ Sync conflict — dui phone-e alada data</b><div id="pfConflictText" style="font-size:13px;opacity:.85;margin:6px 0 10px;"></div><button type="button" class="pill-btn pill-add" id="pfUseCloudBtn" style="width:100%;" data-i18n="pfUseCloud">☁️ Use cloud version (this phone saved in History)</button><button type="button" class="pill-btn" id="pfUsePhoneBtn" style="width:100%;margin-top:8px;" data-i18n="pfUsePhone">📱 Use this phone (cloud saved in History)</button><button type="button" class="pill-btn" id="pfConflictLaterBtn" style="width:100%;margin-top:8px;" data-i18n="pfConflictLater">Decide later (sync paused, nothing overwritten)</button></div><div id="pfSyncBtns" style="display:none;"><button type="button" class="pill-btn" id="pfSyncNowBtn" style="width:100%;margin-top:8px;" data-i18n="pfSyncNow">🔄 Sync Now</button><button type="button" class="pill-btn" id="pfSnapshotBtn" style="width:100%;margin-top:8px;" data-i18n="pfSnapshotNow">📸 Save Snapshot Now</button><button type="button" class="pill-btn" id="pfHistoryBtn" style="width:100%;margin-top:8px;" data-i18n="pfHistoryBtn">🕘 History / Restore</button><div id="pfHistoryBox" style="display:none;margin-top:12px;"></div></div></div><div id="appUpdateBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="appUpdateTitle">🔄 App Update</b><div style="font-size:13px;opacity:.75;margin:6px 0 10px;" data-i18n="appUpdateHint">Tap to load the latest version. Your data stays safe.</div><button type="button" class="pill-btn pill-add" id="checkUpdateBtn" style="width:100%;" data-i18n="checkUpdateBtn">🔄 Check for Update / Refresh App</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
         <button type="button" class="settings-menu-card" data-open-panel="budgetGoalsTab">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">🎯</div>
@@ -3424,6 +3424,20 @@
         googleSyncTitle: "☁️ Google Sync",
         googleSignIn: "Sign in with Google",
         googleSignOut: "Sign out",
+        pfConflictTitle: "⚠️ Sync conflict — dui phone-e alada data",
+        pfUseCloud: "☁️ Cloud-er data nao (ei phone History-te save thakbe)",
+        pfUsePhone: "📱 Ei phone-er data nao (cloud History-te save thakbe)",
+        pfConflictLater: "Pore decide korbo (sync bondho, kichu overwrite hobe na)",
+        pfSyncNow: "🔄 Ekhoni Sync Koro",
+        pfSnapshotNow: "📸 Ekhoni Snapshot Save Koro",
+        pfHistoryBtn: "🕘 History / Restore",
+        pfConflictTitle: "⚠️ Sync conflict — dui phone-e alada data",
+        pfUseCloud: "☁️ Use cloud version (this phone saved in History)",
+        pfUsePhone: "📱 Use this phone (cloud saved in History)",
+        pfConflictLater: "Decide later (sync paused, nothing overwritten)",
+        pfSyncNow: "🔄 Sync Now",
+        pfSnapshotNow: "📸 Save Snapshot Now",
+        pfHistoryBtn: "🕘 History / Restore",
         appUpdateTitle: "🔄 App Update",
         appUpdateHint: "Tap to load the latest version. Your data stays safe.",
         checkUpdateBtn: "🔄 Check for Update / Refresh App",
@@ -8567,17 +8581,426 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,runTransaction} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyDgb89JaTANJpmwNUtNsPKIwA6k89zx6YE",authDomain:"pocketflow-shawon.firebaseapp.com",projectId:"pocketflow-shawon",storageBucket:"pocketflow-shawon.firebasestorage.app",messagingSenderId:"585916503109",appId:"1:585916503109:web:72e33840bb41f01ab93f2c"};
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);let user=null,timer=null,loading=false;
-const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('pocketflow'));
-async function push(){if(!user||loading)return;const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));try{await setDoc(doc(db,'users',user.uid),{data,updatedAt:Date.now()});status('Synced ✓ '+user.email);}catch(e){status('Sync error: '+e.message);}}
-window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
-function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
-document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,(()=>{const pr=new GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});return pr;})());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
-document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){const cloud=snap.data().data;const differs=Object.entries(cloud).some(([k,v])=>localStorage.getItem(k)!==v);if(!differs){status('Synced ✓ '+u.email);}else{const guard='pf_sync_reloaded_'+u.uid+'_'+(snap.data().updatedAt||'');if(sessionStorage.getItem(guard)){status('Synced ✓ '+u.email);}else{loading=true;Object.entries(cloud).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;sessionStorage.setItem(guard,'1');status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}}}else{await push();}}catch(e){status('Load error: '+e.message);}});
-setInterval(()=>{if(user)push();},30000);
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+
+/* ===== PocketFlow sync v2: version history + two-phone safety =====
+   Same Firestore doc as before: users/{uid}. No rules change needed.
+   Doc: {data, updatedAt, version, hash, deviceId, deviceLabel, snapshots[]}
+   - Every write is a transaction that first checks the cloud version/hash
+     against what this phone last synced (base). If another phone wrote in
+     between, the write is refused and a conflict choice is shown instead
+     of silently overwriting. The losing version is always kept in history.
+   - Snapshots live inside the same doc, capped (max 10, doc kept under
+     ~900KB of the 1MB Firestore limit, oldest dropped first).
+   - Signed-out edits never count: on sign-in the cloud wins, but the
+     signed-out version is saved into history first so it can be restored.
+   - Internal sync keys use the pf_ prefix so they are never synced. */
+
+// PF-SYNC-CORE-START (pure helpers, unit-tested outside the browser)
+const PF_MAX_SNAPSHOTS = 10;
+const PF_DOC_BUDGET = 900000; // bytes, Firestore hard limit is 1,048,576
+function pfHashData(data){
+  const keys = Object.keys(data||{}).sort();
+  let s = '';
+  for (const k of keys) s += k + '\u0001' + data[k] + '\u0002';
+  let h1 = 0x811c9dc5, h2 = 5381;
+  for (let i=0;i<s.length;i++){
+    const c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+    h2 = ((h2<<5) + h2 + c) | 0;
+  }
+  return (h1>>>0).toString(16) + '-' + (h2>>>0).toString(16) + '-' + s.length;
+}
+function pfIsLegacyKey(k){
+  const m = /^pocketflow_wallet_v(\d+)$/.exec(k);
+  return (m && Number(m[1]) < 16) || k === 'pocketflow_last_backup';
+}
+function pfSnapshotPayload(data){
+  const out = {};
+  for (const k of Object.keys(data||{})) if (!pfIsLegacyKey(k)) out[k] = data[k];
+  return out;
+}
+function pfEstBytes(obj){
+  const s = JSON.stringify(obj) || '';
+  try { return new TextEncoder().encode(s).length; } catch(e){ return s.length * 2; }
+}
+function pfPruneSnapshots(snaps, mainData){
+  const seen = new Set(); const out = [];
+  const sorted = (snaps||[]).filter(x=>x && x.id && x.data).slice().sort((a,b)=>(b.at||0)-(a.at||0));
+  for (const s of sorted){ if (!seen.has(s.id)){ seen.add(s.id); out.push(s); } }
+  let kept = out.slice(0, PF_MAX_SNAPSHOTS);
+  while (kept.length > 0 && pfEstBytes({data:mainData||{}, snapshots:kept}) > PF_DOC_BUDGET) kept.pop();
+  return kept;
+}
+function pfDecideReconcile(o){
+  if (!o.cloudExists) return 'push-first';
+  if (o.localHash === o.cloudHash) return 'synced';
+  if (o.signedOutDirty) return 'cloud-wins-signedout';
+  if (o.baseHash && o.localHash === o.baseHash) return 'pull';
+  if (o.baseHash && o.cloudHash === o.baseHash) return 'push';
+  if (!o.baseHash) return 'conflict-first';
+  return 'conflict';
+}
+function pfTxCount(data){
+  try { const w = JSON.parse((data||{})['pocketflow_wallet_v16']||'{}');
+    return Array.isArray(w.transactions) ? w.transactions.length : 0; } catch(e){ return 0; }
+}
+// PF-SYNC-CORE-END
+window.__pfSyncTest = {pfHashData, pfSnapshotPayload, pfPruneSnapshots, pfDecideReconcile, pfEstBytes, pfTxCount};
+
+let user=null, timer=null, authReady=false, pushing=false, pushAgain=false;
+let conflictPending=null, lastSnapshots=[], historyOpen=false;
+const $id = id => document.getElementById(id);
+function status(t){ const el=$id('googleSyncStatus'); if(el) el.textContent=t; }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+function lsJson(k,fb){ try { const v=JSON.parse(lsGet(k)||'null'); return v==null?fb:v; } catch(e){ return fb; } }
+
+const deviceId = (()=>{ let d=lsGet('pf_device_id');
+  if(!d){ d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); lsSet('pf_device_id',d); } return d; })();
+const deviceLabel = (()=>{ const ua=navigator.userAgent||'';
+  const base=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':'Computer';
+  return base+' • '+deviceId.slice(1,5); })();
+
+function collectData(){
+  const data={};
+  Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')).forEach(k=>{ data[k]=localStorage.getItem(k); });
+  return data;
+}
+function loadMeta(){ return lsJson('pf_sync_meta_v1', {byUid:{}, signedOutHash:null, signedOutUid:null}); }
+function saveMeta(m){ lsSet('pf_sync_meta_v1', JSON.stringify(m)); }
+function baseFor(uid){ const m=loadMeta(); return (m.byUid&&m.byUid[uid])||{baseVersion:0, baseHash:null}; }
+function setBase(uid, version, hash){
+  const m=loadMeta(); m.byUid=m.byUid||{}; m.byUid[uid]={baseVersion:version||0, baseHash:hash};
+  if (m.signedOutUid===uid){ m.signedOutHash=null; m.signedOutUid=null; }
+  saveMeta(m);
+}
+function makeSnapshot(data, reason, device){
+  const payload=pfSnapshotPayload(data);
+  return {id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+    at:Date.now(), reason:reason, device:device||deviceLabel,
+    hash:pfHashData(payload), data:payload};
+}
+function queueSnapshot(snap){
+  let q=lsJson('pf_pending_snapshots_v1',[]);
+  if (!q.some(x=>x.id===snap.id)) q.push(snap);
+  q=q.slice(-5); lsSet('pf_pending_snapshots_v1', JSON.stringify(q));
+}
+function pendingSnapshots(){ return lsJson('pf_pending_snapshots_v1',[]); }
+function clearPending(ids){
+  const q=pendingSnapshots().filter(x=>ids.indexOf(x.id)<0);
+  lsSet('pf_pending_snapshots_v1', JSON.stringify(q));
+}
+function saveLocalBackup(data, reason){
+  let arr=lsJson('pf_local_backups_v1',[]);
+  arr.unshift(makeSnapshot(data, reason));
+  arr=arr.slice(0,3);
+  while (arr.length && !lsSet('pf_local_backups_v1', JSON.stringify(arr))) arr.pop();
+}
+function cacheSnapshots(snaps){
+  lastSnapshots=snaps||[];
+  let arr=lastSnapshots.slice(0,5);
+  while (arr.length && !lsSet('pf_snapshots_cache_v1', JSON.stringify(arr))) arr.pop();
+}
+function applyData(data){
+  const keepIfAbsent=['pocketflow_language','pocketflow_default_card'];
+  Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')).forEach(k=>{
+    if (!(k in data) && !pfIsLegacyKey(k) && keepIfAbsent.indexOf(k)<0) localStorage.removeItem(k);
+  });
+  Object.entries(data).forEach(([k,v])=>{ if (typeof v==='string') localStorage.setItem(k,v); });
+}
+function reloadOnce(tag){
+  const guard='pf_sync_reloaded_'+(user?user.uid:'')+'_'+tag;
+  try {
+    if (sessionStorage.getItem(guard)){ status('Synced ✓ '+(user?user.email:'')); return; }
+    sessionStorage.setItem(guard,'1');
+  } catch(e){}
+  setTimeout(()=>location.reload(),600);
+}
+function fmtTime(at){
+  try { return new Date(at).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
+  catch(e){ return new Date(at).toString(); }
+}
+const REASON_LABELS={
+  'daily-auto':'Daily auto backup','manual':'Manual snapshot',
+  'before-restore':'Before restore','conflict-this-phone':'Conflict — this phone version',
+  'conflict-other-phone':'Conflict — other phone version',
+  'signed-out-entries':'Signed-out entries (not counted)',
+  'before-other-phone-update':'Before other-phone update','first-sync':'First sync'
+};
+function syncedStatus(version){
+  status('Synced ✓ '+user.email+' • '+fmtTime(Date.now())+(version?' • v'+version:'')+' • '+deviceLabel);
+}
+
+/* Push local data, but only if the cloud has not moved since our last sync.
+   Returns 'wrote' | 'same' | 'conflict' | 'skipped' | 'error'. */
+async function pushNow(opts){
+  opts=opts||{};
+  if (!user) return 'skipped';
+  if (conflictPending && !opts.resolving){
+    status('⚠️ Sync paused — conflict waiting below. Nothing was overwritten.');
+    return 'skipped';
+  }
+  if (pushing){ pushAgain=true; return 'skipped'; }
+  const local=collectData(), localHash=pfHashData(local);
+  const base=baseFor(user.uid), queue=pendingSnapshots();
+  if (localHash===base.baseHash && !opts.force && queue.length===0){ syncedStatus(base.baseVersion); return 'same'; }
+  pushing=true;
+  try {
+    const ref=doc(db,'users',user.uid);
+    const result=await runTransaction(db, async tx=>{
+      const snap=await tx.get(ref);
+      const cloud=snap.exists()?snap.data():null;
+      const cloudHash=cloud?(cloud.hash||pfHashData(cloud.data||{})):null;
+      if (cloud && cloudHash!==base.baseHash && cloudHash!==localHash && !opts.forceOverwrite){
+        return {action:'conflict', cloud:cloud};
+      }
+      if (cloud && cloudHash===localHash && !opts.force && queue.length===0 && cloud.version){
+        return {action:'same', version:cloud.version, snapshots:cloud.snapshots||[]};
+      }
+      let snaps=(cloud&&cloud.snapshots?cloud.snapshots:[])
+        .concat(lsJson('pf_snapshots_cache_v1',[])).concat(queue);
+      // One automatic snapshot per day of the previous cloud state.
+      if (cloud && cloud.data){
+        const today=new Date().toDateString();
+        const hasToday=snaps.some(s=>new Date(s.at).toDateString()===today);
+        const cloudPayloadHash=pfHashData(pfSnapshotPayload(cloud.data));
+        if (!hasToday && !snaps.some(s=>s.hash===cloudPayloadHash)){
+          snaps.push(makeSnapshot(cloud.data,'daily-auto',cloud.deviceLabel));
+        }
+      }
+      snaps=pfPruneSnapshots(snaps, local);
+      const version=((cloud&&cloud.version)||0)+1;
+      tx.set(ref,{data:local, updatedAt:Date.now(), version:version, hash:localHash,
+        deviceId:deviceId, deviceLabel:deviceLabel, snapshots:snaps});
+      return {action:'wrote', version:version, snapshots:snaps};
+    });
+    if (result.action==='conflict'){ enterConflict(result.cloud); return 'conflict'; }
+    clearPending(queue.map(s=>s.id));
+    cacheSnapshots(result.snapshots||[]);
+    setBase(user.uid, result.version, localHash);
+    if (pfEstBytes({data:local})>PF_DOC_BUDGET){
+      status('⚠️ Data is very large — history snapshots may not fit. Synced ✓ '+user.email);
+    } else syncedStatus(result.version);
+    if (historyOpen) renderHistory();
+    return result.action;
+  } catch(e){
+    status('Sync error: '+e.message+' — your data is safe on this phone, will retry.');
+    return 'error';
+  } finally {
+    pushing=false;
+    if (pushAgain){ pushAgain=false; setTimeout(()=>pushNow(),300); }
+  }
+}
+
+function enterConflict(cloud){
+  conflictPending={cloud:cloud};
+  const local=collectData();
+  const box=$id('pfConflictBox'), txt=$id('pfConflictText');
+  if (txt) txt.textContent=
+    'Dui jaygay alada data ache — kichui overwrite hoy nai. '+
+    'Cloud: '+(cloud.deviceLabel||'other phone')+', '+fmtTime(cloud.updatedAt||Date.now())+
+    ', '+pfTxCount(cloud.data)+' entries. This phone: '+deviceLabel+', '+pfTxCount(local)+' entries. '+
+    'Jeta choose korben, onnota History-te save thakbe — pore restore kora jabe.';
+  if (box) box.style.display='';
+  status('⚠️ Sync conflict — choose below. Nothing was overwritten.');
+}
+function hideConflict(){ const b=$id('pfConflictBox'); if(b) b.style.display='none'; }
+
+async function reconcile(){
+  if (!user) return;
+  status('Signed in: '+user.email+' — checking sync…');
+  let cloud=null;
+  try {
+    const snap=await getDoc(doc(db,'users',user.uid));
+    cloud=snap.exists()?snap.data():null;
+  } catch(e){ status('Load error: '+e.message); return; }
+  const local=collectData(), localHash=pfHashData(local);
+  const meta=loadMeta(), base=baseFor(user.uid);
+  const cloudHash=cloud?(cloud.hash||pfHashData(cloud.data||{})):null;
+  const signedOutDirty=!!(meta.signedOutHash && meta.signedOutUid===user.uid && localHash!==meta.signedOutHash);
+  const action=pfDecideReconcile({cloudExists:!!cloud, localHash:localHash, cloudHash:cloudHash,
+    baseHash:base.baseHash, signedOutDirty:signedOutDirty});
+  if (cloud && cloud.snapshots) cacheSnapshots(cloud.snapshots);
+  if (action==='push-first'){ await pushNow({force:true}); return; }
+  if (action==='synced'){
+    setBase(user.uid, cloud.version||base.baseVersion, localHash);
+    if (!cloud.version){ await pushNow({force:true}); } // upgrade old-format doc, keeps data identical
+    else syncedStatus(cloud.version);
+    if (historyOpen) renderHistory();
+    return;
+  }
+  if (action==='cloud-wins-signedout'){
+    // Shawon's rule: only signed-in entries count. Keep the signed-out
+    // version in history + on this phone so it is never truly lost.
+    queueSnapshot(makeSnapshot(local,'signed-out-entries'));
+    saveLocalBackup(local,'signed-out-entries');
+    applyData(cloud.data||{});
+    setBase(user.uid, cloud.version||0, cloudHash);
+    status('Cloud data loaded — signed-out entries saved in History, not counted.');
+    await pushNow({force:true});
+    reloadOnce('signedout-'+(cloud.version||cloud.updatedAt||''));
+    return;
+  }
+  if (action==='pull'){
+    const localPayloadHash=pfHashData(pfSnapshotPayload(local));
+    if (!(cloud.snapshots||[]).some(s=>s.hash===localPayloadHash)){
+      queueSnapshot(makeSnapshot(local,'before-other-phone-update'));
+    }
+    applyData(cloud.data||{});
+    setBase(user.uid, cloud.version||0, cloudHash);
+    status('Loaded ✓ newer data from '+(cloud.deviceLabel||'other phone'));
+    if (pendingSnapshots().length) await pushNow({force:true});
+    reloadOnce('pull-'+(cloud.version||cloud.updatedAt||''));
+    return;
+  }
+  if (action==='push'){ await pushNow(); return; }
+  enterConflict(cloud); // conflict / conflict-first
+}
+
+async function resolveUseCloud(){
+  if (!conflictPending||!user) return;
+  const cloud=conflictPending.cloud, local=collectData();
+  queueSnapshot(makeSnapshot(local,'conflict-this-phone'));
+  saveLocalBackup(local,'conflict-this-phone');
+  applyData(cloud.data||{});
+  setBase(user.uid, cloud.version||0, cloud.hash||pfHashData(cloud.data||{}));
+  conflictPending=null; hideConflict();
+  await pushNow({force:true, resolving:true});
+  reloadOnce('conflict-cloud-'+(cloud.version||cloud.updatedAt||''));
+}
+async function resolveUsePhone(){
+  if (!conflictPending||!user) return;
+  const cloud=conflictPending.cloud;
+  queueSnapshot(makeSnapshot(cloud.data||{},'conflict-other-phone',cloud.deviceLabel));
+  setBase(user.uid, cloud.version||0, cloud.hash||pfHashData(cloud.data||{}));
+  conflictPending=null; hideConflict();
+  await pushNow({force:true, resolving:true});
+}
+async function restoreSnapshot(snap, sourceLabel){
+  if (!user){ alert('Age Google diye sign in korun, tarpor restore.'); return; }
+  const when=fmtTime(snap.at), label=REASON_LABELS[snap.reason]||snap.reason;
+  if (!confirm('Restore this version?\n'+when+' — '+label+' ('+sourceLabel+')\n'+
+    pfTxCount(snap.data)+' entries.\n\nCurrent data will be saved in History first, so this can be undone.')) return;
+  // Refuse to restore over a cloud that moved since our last sync.
+  try {
+    const cs=await getDoc(doc(db,'users',user.uid));
+    if (cs.exists()){
+      const cloud=cs.data(), cloudHash=cloud.hash||pfHashData(cloud.data||{});
+      const base=baseFor(user.uid), localHash=pfHashData(collectData());
+      if (cloudHash!==base.baseHash && cloudHash!==localHash){
+        status('⚠️ Other phone has newer data — solve the conflict first, then restore.');
+        enterConflict(cloud); return;
+      }
+    }
+  } catch(e){ status('Restore check error: '+e.message); return; }
+  const local=collectData();
+  queueSnapshot(makeSnapshot(local,'before-restore'));
+  saveLocalBackup(local,'before-restore');
+  applyData(snap.data||{});
+  conflictPending=null; hideConflict();
+  const r=await pushNow({force:true, resolving:true});
+  if (r==='wrote'||r==='same') reloadOnce('restore-'+Date.now());
+}
+function renderHistory(){
+  const box=$id('pfHistoryBox'); if(!box) return;
+  box.innerHTML='';
+  const mk=(tag,css,text)=>{ const el=document.createElement(tag);
+    if(css) el.style.cssText=css; if(text!=null) el.textContent=text; return el; };
+  const row=(snap,source)=>{
+    const d=mk('div','padding:10px;border:1px solid var(--border-color);border-radius:12px;margin-bottom:8px;');
+    d.appendChild(mk('b','font-size:13px;',fmtTime(snap.at)+' — '+(REASON_LABELS[snap.reason]||snap.reason)));
+    d.appendChild(mk('div','font-size:12px;opacity:.75;margin:3px 0 8px;',
+      (snap.device||'')+' • '+pfTxCount(snap.data)+' entries • '+Math.max(1,Math.round(pfEstBytes(snap.data)/1024))+' KB • '+source));
+    const btn=mk('button','width:100%;','↩️ Restore this version');
+    btn.type='button'; btn.className='pill-btn';
+    btn.addEventListener('click',()=>restoreSnapshot(snap,source));
+    d.appendChild(btn); return d;
+  };
+  box.appendChild(mk('div','font-size:13px;opacity:.8;margin-bottom:8px;',
+    'Cloud history (last '+PF_MAX_SNAPSHOTS+', oldest auto-deleted when full):'));
+  if (!lastSnapshots.length) box.appendChild(mk('div','font-size:13px;opacity:.7;margin-bottom:8px;',
+    'No snapshots yet — one is saved automatically every day, and before any overwrite/restore.'));
+  lastSnapshots.forEach(s=>box.appendChild(row(s,'cloud')));
+  const locals=lsJson('pf_local_backups_v1',[]);
+  if (locals.length){
+    box.appendChild(mk('div','font-size:13px;opacity:.8;margin:10px 0 8px;','This phone only (before overwrite):'));
+    locals.forEach(s=>box.appendChild(row(s,'this phone')));
+  }
+}
+
+window.__pfSync=()=>{ clearTimeout(timer); timer=setTimeout(()=>pushNow(),1500); };
+$id('googleSignInBtn').addEventListener('click',async()=>{
+  try{ await signInWithPopup(auth,(()=>{ const pr=new GoogleAuthProvider();
+    pr.setCustomParameters({prompt:'select_account'}); return pr; })()); }
+  catch(e){ status('Sign-in error: '+e.message); alert(e.message); }
+});
+$id('googleSignOutBtn').addEventListener('click',async()=>{
+  if (user){
+    await pushNow(); // save signed-in work first
+    const m=loadMeta();
+    m.signedOutHash=pfHashData(collectData()); m.signedOutUid=user.uid; saveMeta(m);
+  }
+  signOut(auth);
+});
+$id('pfSyncNowBtn').addEventListener('click',async()=>{
+  if (conflictPending){ hideConflict(); conflictPending=null; }
+  await reconcile();
+});
+$id('pfSnapshotBtn').addEventListener('click',async()=>{
+  queueSnapshot(makeSnapshot(collectData(),'manual'));
+  const r=await pushNow({force:true});
+  if (r==='wrote'||r==='same') status('📸 Snapshot saved ✓ '+fmtTime(Date.now()));
+});
+$id('pfHistoryBtn').addEventListener('click',async()=>{
+  historyOpen=!historyOpen;
+  const box=$id('pfHistoryBox'); if(box) box.style.display=historyOpen?'':'none';
+  if (historyOpen){
+    if (user){
+      try { const s=await getDoc(doc(db,'users',user.uid));
+        if (s.exists() && s.data().snapshots) cacheSnapshots(s.data().snapshots);
+      } catch(e){}
+    }
+    renderHistory();
+  }
+});
+$id('pfUseCloudBtn').addEventListener('click',resolveUseCloud);
+$id('pfUsePhoneBtn').addEventListener('click',resolveUsePhone);
+$id('pfConflictLaterBtn').addEventListener('click',()=>{
+  hideConflict();
+  status('⚠️ Sync paused — conflict waiting. Tap Sync Now to choose. Nothing was overwritten.');
+});
+
+onAuthStateChanged(auth,async u=>{
+  user=u; authReady=true;
+  $id('googleSignInBtn').style.display=u?'none':'';
+  $id('googleSignOutBtn').style.display=u?'':'none';
+  const btns=$id('pfSyncBtns'); if(btns) btns.style.display=u?'':'none';
+  if (!u){ conflictPending=null; hideConflict(); status('Not signed in'); return; }
+  await reconcile();
+});
+// Catch saves that do not call __pfSync (debt/grocery paths): push only if changed.
+setInterval(()=>{ if (user && document.visibilityState==='visible') pushNow(); },30000);
+// Notice other-phone writes while the app is open; never auto-reload mid-use.
+setInterval(async()=>{
+  if (!user || conflictPending || document.visibilityState!=='visible') return;
+  try {
+    const s=await getDoc(doc(db,'users',user.uid));
+    if (!s.exists()) return;
+    const cloud=s.data(), cloudHash=cloud.hash||pfHashData(cloud.data||{});
+    const base=baseFor(user.uid), localHash=pfHashData(collectData());
+    if (cloudHash!==base.baseHash && cloudHash!==localHash){
+      if (localHash===base.baseHash){
+        status('☁️ New data from '+(cloud.deviceLabel||'other phone')+' — tap Sync Now to load it.');
+      } else enterConflict(cloud);
+    }
+  } catch(e){}
+},60000);
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState==='hidden' && user) pushNow();
+});
 </script>
 </body>
 </html>
