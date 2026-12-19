@@ -3282,7 +3282,7 @@
 
 
         <div id="documentsTab" class="settings-tab-panel" style="display:none;">
-          <div style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);">
+          <div id="pfDriveBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);">
             <b>📁 Google Drive Documents</b>
             <div id="pfDriveStatus" style="font-size:13px;opacity:.8;margin:6px 0 10px;">Drive not connected. Connect with the SAME Gmail you sign in with.<br>Ek-i Gmail diye connect korun, tahole data + documents ekshathe fire ashbe.</div>
             <button type="button" class="pill-btn pill-add" id="pfDriveConnectBtn" style="width:100%;">Connect Google Drive</button>
@@ -9221,7 +9221,7 @@
         const blbl=$('pfDocAmountBdtLabel'); if(blbl) blbl.textContent=typeMode(type)==='bdt'?'Amount ৳ ('+type+')':'Amount ৳ BDT received';
         if(!hasBdt(type) && $('pfDocAmountBdt')) $('pfDocAmountBdt').value='';
       }
-      function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; }
+      function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; const box=$('pfDriveBox'); if(box) box.style.display=connected()?'none':''; }
       function connected(){ return !!token && Date.now()<tokenExp-30000; }
       function refreshUploadBtn(){
         const up=$('pfDocUploadBtn'), box=$('pfDocChosenFiles'); if(!up) return;
@@ -9239,6 +9239,7 @@
         c.textContent = connected() ? '✅ Drive Connected — Reconnect'
           : signedIn ? '🔄 Reconnect Drive (same Gmail)' : 'Connect Google Drive';
         if(d) d.style.display = (token && !signedIn) ? '' : 'none';
+        const box=$('pfDriveBox'); if(box) box.style.display=connected()?'none':'';
         if(signedIn && connected()) status('✅ Drive connected (same Gmail: '+escapeHtml(window.__pfAuthEmail)+') — sign out korlei disconnect hobe.');
         refreshUploadBtn();
       }
