@@ -9088,7 +9088,7 @@
       const CLIENT_ID='585916503109-bmhei99ekpk1fsjqvkm2ei5avp8v8ub1.apps.googleusercontent.com';
       const SCOPE='https://www.googleapis.com/auth/drive.file';
       const TYPES=['Contract','Busta Paga','Remittance','CUD','Receipts','Personal'];
-      let token=null, tokenExp=0, tokenClient=null, folderCache={}, chosenFiles=[], uploading=false;
+      let token=null, tokenExp=0, tokenClient=null, folderCache={}, chosenFiles=[], uploading=false, tokenWaiters=[];
       const $=id=>document.getElementById(id);
       function docs(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_documents_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
       function saveDocs(d){ try{ localStorage.setItem('pocketflow_documents_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
@@ -9204,10 +9204,26 @@
       }
       function refreshBtns(){
         const c=$('pfDriveConnectBtn'), d=$('pfDriveDisconnectBtn'); if(!c) return;
-        c.textContent = connected() ? '✅ Drive Connected — Reconnect' : (token ? '🔄 Reconnect Google Drive' : 'Connect Google Drive');
-        if(d) d.style.display = token ? '' : 'none';
+        const signedIn=!!window.__pfAuthEmail;
+        c.style.display = (signedIn && connected()) ? 'none' : '';
+        c.textContent = connected() ? '✅ Drive Connected — Reconnect'
+          : signedIn ? '🔄 Reconnect Drive (same Gmail)' : 'Connect Google Drive';
+        if(d) d.style.display = (token && !signedIn) ? '' : 'none';
+        if(signedIn && connected()) status('✅ Drive connected (same Gmail: '+escapeHtml(window.__pfAuthEmail)+') — sign out korlei disconnect hobe.');
         refreshUploadBtn();
       }
+      window.__pfDriveSetToken=(tok,email)=>{ if(!tok) return; token=tok; tokenExp=Date.now()+55*60*1000;
+        if(email) try{localStorage.setItem('pf_drive_email',email);}catch(e){}
+        status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render(); };
+      window.__pfDriveClear=(revoke)=>{ try{ if(revoke&&token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){}
+        token=null; tokenExp=0; folderCache={}; try{localStorage.removeItem('pf_drive_email');}catch(e){}
+        status('Drive disconnected. Sign in korlei abar auto-connect hobe.'); refreshBtns(); };
+      window.__pfDriveConnected=()=>connected();
+      window.__pfDriveSilent=(email)=>{ if(connected()){ refreshBtns(); return; }
+        let tries=0; const attempt=()=>{ if(connected()) return;
+          if(ensureClient()){ try{ tokenClient.requestAccessToken({prompt:'',hint:email||localStorage.getItem('pf_drive_email')||undefined}); }catch(e){} }
+          else if(++tries<6) setTimeout(attempt,700); };
+        attempt(); };
       function ensureClient(){
         if(tokenClient) return true;
         if(!(window.google&&google.accounts&&google.accounts.oauth2)) return false;
@@ -9215,21 +9231,36 @@
           callback:(resp)=>{
             if(resp&&resp.access_token){ token=resp.access_token; tokenExp=Date.now()+((Number(resp.expires_in)||3600)*1000);
               status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render();
+              tokenWaiters.splice(0).forEach(w=>w(true));
               if(window.__pfDrivePending) { const f=window.__pfDrivePending; window.__pfDrivePending=null; f(); }
-            } else { status('❌ Drive connect hoy nai. Abar Connect chap din.'); }
+            } else { tokenWaiters.splice(0).forEach(w=>w(false));
+              status(window.__pfAuthEmail?'⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) chap din.':'❌ Drive connect hoy nai. Abar Connect chap din.'); refreshBtns(); }
           },
-          error_callback:()=>{ status('❌ Drive connect cancel / error. Internet check kore abar try korun.'); }});
+          error_callback:()=>{ tokenWaiters.splice(0).forEach(w=>w(false)); status(window.__pfAuthEmail?'⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) chap din.':'❌ Drive connect cancel / error. Internet check kore abar try korun.'); refreshBtns(); }});
         return true;
       }
       function connect(silent){
         if(!ensureClient()){ status('❌ Drive load hoy nai — internet check kore app refresh korun.'); showToast('Drive unavailable — check internet',true); return; }
-        try{ tokenClient.requestAccessToken({prompt: silent?'':'select_account'}); }
+        const email=window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
+        try{ tokenClient.requestAccessToken(email?{prompt:'',hint:email}:{prompt: silent?'':'select_account'}); }
         catch(e){ status('❌ Drive connect error: '+escapeHtml(e.message||e)); }
+      }
+      function refreshTokenSilent(){
+        return new Promise(resolve=>{ if(connected()) return resolve(true);
+          if(!ensureClient()) return resolve(false);
+          tokenWaiters.push(resolve);
+          const email=window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
+          try{ tokenClient.requestAccessToken(email?{prompt:'',hint:email}:{prompt:''}); }
+          catch(e){ tokenWaiters.splice(0).forEach(w=>w(false)); }
+          setTimeout(()=>{ const i=tokenWaiters.indexOf(resolve); if(i>=0){tokenWaiters.splice(i,1);resolve(connected());} },8000);
+        });
       }
       async function driveFetch(url,opts,retry){
         opts=opts||{}; opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token});
-        const r=await fetch(url,opts);
-        if(r.status===401 && !retry){ token=null; refreshBtns(); status('🔄 Drive session shesh — Reconnect chap din.'); throw new Error('Drive session expired — tap Reconnect'); }
+        let r=await fetch(url,opts);
+        if(r.status===401 && !retry){ token=null; tokenExp=0;
+          if(await refreshTokenSilent()){ opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token}); r=await fetch(url,opts); }
+          else { refreshBtns(); status('🔄 Drive session shesh — Reconnect Drive chap din.'); throw new Error('Drive session expired — tap Reconnect Drive'); } }
         if(!r.ok){ let msg=''; try{ const j=await r.json(); msg=(j.error&&j.error.message)||''; }catch(e){} throw new Error('Drive error '+r.status+(msg?': '+msg:'')); }
         return r;
       }
@@ -9265,7 +9296,7 @@
         const req=uploadRequest({name:fileName,parents:[folderId]},file);
         const r=await driveFetch(req.url,req.opts); const j=await r.json();
         const rec={id:'doc'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:type,date:dateStr,
-          name:fileName,amountMode:typeMode(type),amountEur:hasEur(type)?(Number(amountEur)||0):0,amountBdt:hasBdt(type)?(Number(amountBdt)||0):0,
+          name:fileName,amountMode:typeMode(type),amountEur:hasEur(type)?Math.max(0,Number(amountEur)||0):0,amountBdt:hasBdt(type)?Math.max(0,Number(amountBdt)||0):0,
           driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,groupId:groupId||null,
           createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
         const d=docs(); d.unshift(rec); saveDocs(d); render(); return rec;
@@ -9290,8 +9321,9 @@
       }
       function needDrive(){
         if(connected()) return true;
-        status('⚠️ Age Connect Google Drive chap din, tarpor upload korun.');
-        showToast('Age Drive connect korun',true); return false;
+        if(window.__pfAuthEmail && window.__pfDriveSilent) window.__pfDriveSilent(window.__pfAuthEmail);
+        status('⚠️ Drive connect hocche — ektu pore abar try korun, na hole Reconnect Drive chap din.');
+        showToast('Drive connect korun',true); return false;
       }
       function render(){
         const listEl=$('pfDocList'), totEl=$('pfDocTotals'); if(!listEl) return;
@@ -9354,7 +9386,8 @@
           let ok=0; const errs=[], failed=[];
           for(let i=0;i<files.length;i++){
             const nm=baseName?(files.length>1?baseName+' ('+(i+1)+')':baseName):'';
-            try{ await uploadFile(files[i],type,date,nm,i===0?$('pfDocAmountEur').value:0,i===0?$('pfDocAmountBdt').value:0,null,groupId); ok++; }
+            try{ await uploadFile(files[i],type,date,nm,ok===0?$('pfDocAmountEur').value:0,ok===0?$('pfDocAmountBdt').value:0,null,groupId); ok++;
+              if(ok===1){ $('pfDocAmountEur').value=''; $('pfDocAmountBdt').value=''; } }
             catch(e){ errs.push(files[i].name+': '+e.message); failed.push(files[i]); }
           }
           uploading=false;
@@ -9444,7 +9477,7 @@ function pfDecideReconcile(o){
   if (o.signedOutDirty) return 'cloud-wins-signedout';
   if (o.baseHash && o.localHash === o.baseHash) return 'pull';
   if (o.baseHash && o.cloudHash === o.baseHash) return 'push';
-  if (!o.baseHash) return 'conflict-first';
+  if (!o.baseHash) return 'pull-first'; // fresh/never-synced phone: cloud is main, local goes to History
   return 'conflict';
 }
 
@@ -9518,7 +9551,7 @@ function cacheSnapshots(snaps){
   while (arr.length && !lsSet('pf_snapshots_cache_v1', JSON.stringify(arr))) arr.pop();
 }
 function applyData(data){
-  const keepIfAbsent=['pocketflow_language','pocketflow_default_card'];
+  const keepIfAbsent=['pocketflow_language','pocketflow_default_card','pocketflow_documents_v1','pocketflow_doc_types_v1','pocketflow_reminders'];
   Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')).forEach(k=>{
     if (!(k in data) && !pfIsLegacyKey(k) && keepIfAbsent.indexOf(k)<0) localStorage.removeItem(k);
   });
@@ -9576,6 +9609,14 @@ async function pushNow(opts){
       if (cloud && cloudHash===localHash && !opts.force && queue.length===0 && cloud.version){
         return {action:'same', version:cloud.version, snapshots:cloud.snapshots||[]};
       }
+      // S2: cloud moved, this phone did not change -> never revert other phone.
+      if (cloud && base.baseHash && cloudHash!==base.baseHash && localHash===base.baseHash && queue.length===0){
+        return {action:'stale', version:cloud.version||base.baseVersion, snapshots:cloud.snapshots||[]};
+      }
+      // S1: never-synced phone must pull first, never push over existing cloud.
+      if (cloud && !base.baseHash && cloudHash!==localHash && !opts.allowFirstPush){
+        return {action:'pull-needed', version:cloud.version||0, snapshots:cloud.snapshots||[]};
+      }
       let snaps=(cloud&&cloud.snapshots?cloud.snapshots:[])
         .concat(lsJson('pf_snapshots_cache_v1',[])).concat(queue);
       // One automatic snapshot per day of the previous cloud state.
@@ -9597,11 +9638,15 @@ async function pushNow(opts){
         deviceId:deviceId, deviceLabel:deviceLabel, snapshots:snaps});
       return {action:'wrote', version:version, snapshots:snaps};
     });
+    if (result.action==='stale'){ cacheSnapshots(result.snapshots||[]);
+      status('☁️ New data from other phone — tap Sync Now to load it.'); return 'stale'; }
+    if (result.action==='pull-needed'){ cacheSnapshots(result.snapshots||[]);
+      status('☁️ Cloud data found — tap Sync Now to load it first.'); return 'pull-needed'; }
     clearPending(queue.map(s=>s.id));
     cacheSnapshots(result.snapshots||[]);
     setBase(user.uid, result.version, localHash);
-    if (pfEstBytes({data:local})>PF_DOC_BUDGET){
-      status('⚠️ Data is very large — history snapshots may not fit. Synced ✓ '+user.email);
+    if (pfEstBytes({data:local})>PF_DOC_BUDGET || (result.snapshots||[]).length===0){
+      status('⚠️ Data boro — History snapshot jayga nao pete pare. Backup file niye rakhun. Synced ✓ '+user.email);
     } else syncedStatus(result.version);
     if (historyOpen) renderHistory();
     return result.action;
@@ -9648,6 +9693,16 @@ async function reconcile(){
     status('Cloud data loaded — signed-out entries saved in History, not counted.');
     await pushNow({force:true});
     reloadOnce('signedout-'+(cloud.version||cloud.updatedAt||''));
+    return;
+  }
+  if (action==='pull-first'){
+    queueSnapshot(makeSnapshot(local,'signed-out-entries'));
+    saveLocalBackup(local,'signed-out-entries');
+    applyData(cloud.data||{});
+    setBase(user.uid, cloud.version||0, cloudHash);
+    status('Cloud data loaded ✓ (this phone version saved in History)');
+    await pushNow({force:true});
+    reloadOnce('pullfirst-'+(cloud.version||cloud.updatedAt||''));
     return;
   }
   if (action==='pull'){
@@ -9708,9 +9763,15 @@ function renderHistory(){
 }
 
 window.__pfSync=()=>{ clearTimeout(timer); timer=setTimeout(()=>pushNow(),1500); };
+window.__pfSaveLocalSnapshot=(reason)=>{ try{ const d=collectData(); saveLocalBackup(d,reason||'before-restore'); queueSnapshot(makeSnapshot(d,reason||'before-restore')); }catch(e){} };
 $id('googleSignInBtn').addEventListener('click',async()=>{
-  try{ await signInWithPopup(auth,(()=>{ const pr=new GoogleAuthProvider();
-    pr.setCustomParameters({prompt:'select_account'}); return pr; })()); }
+  try{ const result=await signInWithPopup(auth,(()=>{ const pr=new GoogleAuthProvider();
+    pr.addScope('https://www.googleapis.com/auth/drive.file');
+    pr.setCustomParameters({prompt:'select_account'}); return pr; })());
+    try{ const cred=GoogleAuthProvider.credentialFromResult(result);
+      if(cred&&cred.accessToken&&window.__pfDriveSetToken) window.__pfDriveSetToken(cred.accessToken,result.user&&result.user.email);
+    }catch(e){}
+  }
   catch(e){ status('Sign-in error: '+e.message); alert(e.message); }
 });
 $id('googleSignOutBtn').addEventListener('click',async()=>{
@@ -9720,7 +9781,8 @@ $id('googleSignOutBtn').addEventListener('click',async()=>{
     m.signedOutHash=pfHashData(collectData()); m.signedOutUid=user.uid; saveMeta(m);
   }
   lsSet('pf_auth_state','out');
-  window.__pfAuthLive={resolved:true,signedIn:false};
+  window.__pfAuthLive={resolved:true,signedIn:false}; window.__pfAuthEmail=null;
+  try{ if(window.__pfDriveClear) window.__pfDriveClear(true); }catch(e){}
   signOut(auth);
 });
 $id('pfSyncNowBtn').addEventListener('click',async()=>{ await reconcile(); });
@@ -9751,7 +9813,11 @@ onAuthStateChanged(auth,async u=>{
   $id('googleSignInBtn').style.display=u?'none':'';
   $id('googleSignOutBtn').style.display=u?'':'none';
   const btns=$id('pfSyncBtns'); if(btns) btns.style.display=u?'':'none';
-  if (!u){ status('Not signed in — app asks before saving on this phone only. Sign in to sync to Google.'); return; }
+  if (!u){ try{ if(window.__pfDriveClear) window.__pfDriveClear(false); }catch(e){}
+    status('Not signed in — app asks before saving on this phone only. Sign in to sync to Google.'); return; }
+  try{ lsSet('pf_drive_email',u.email);
+    if(window.__pfDriveSilent) setTimeout(()=>window.__pfDriveSilent(u.email),600);
+  }catch(e){}
   await reconcile();
 });
 // Catch saves that do not call __pfSync (debt/grocery paths): push only if changed.
