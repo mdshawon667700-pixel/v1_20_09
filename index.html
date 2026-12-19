@@ -3315,7 +3315,11 @@
             </select>
             <input type="month" class="form-input" id="pfDocFilterMonth" />
           </div>
-          <input type="text" class="form-input" id="pfDocSearch" placeholder="Search name..." style="margin-bottom:10px;" />
+          <div class="aligned-grid-2" style="margin-bottom:10px;">
+            <select class="form-select" id="pfDocFilterYear"><option value="all">All years / Shob bochor</option></select>
+            <input type="text" class="form-input" id="pfDocSearch" placeholder="Search name..." />
+          </div>
+          <div style="font-size:12px;opacity:.7;margin-bottom:10px;">Month select korle oi month-er total, month khali rekhe year select korle puro bochorer total dekhabe.</div>
           <div id="pfDocList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
@@ -9043,8 +9047,10 @@
       function totals(list){
         const live=list.filter(d=>!d.deleted);
         const sum=(t,k)=>live.filter(d=>d.type===t).reduce((a,d)=>a+(Number(d[k])||0),0);
+        const cnt=t=>live.filter(d=>d.type===t).length;
         return {busta:sum('Busta Paga','amountEur'), cud:sum('CUD','amountEur'),
-          remitEur:sum('Remittance','amountEur'), remitBdt:sum('Remittance','amountBdt'), count:live.length};
+          remitEur:sum('Remittance','amountEur'), remitBdt:sum('Remittance','amountBdt'), count:live.length,
+          bustaCount:cnt('Busta Paga'), cudCount:cnt('CUD'), remitCount:cnt('Remittance')};
       }
       function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; }
       function connected(){ return !!token && Date.now()<tokenExp-30000; }
@@ -9140,10 +9146,18 @@
       }
       function render(){
         const listEl=$('pfDocList'), totEl=$('pfDocTotals'); if(!listEl) return;
-        const all=docs(), t=totals(all);
-        if(totEl) totEl.innerHTML='🧾 <b>Totals</b> ('+t.count+' files)<br>Busta Paga total: <b>€'+t.busta.toFixed(2)+'</b> • CUD total: <b>€'+t.cud.toFixed(2)+'</b> • Difference: <b>€'+(t.busta-t.cud).toFixed(2)+'</b><br>Remittance sent: <b>€'+t.remitEur.toFixed(2)+'</b> • Received: <b>৳'+t.remitBdt.toLocaleString()+'</b>';
+        const all=docs();
         const ft=($('pfDocFilterType')||{}).value||'all', fm=($('pfDocFilterMonth')||{}).value||'', q=(($('pfDocSearch')||{}).value||'').toLowerCase();
-        const rows=all.filter(d=>!d.deleted&&(ft==='all'||d.type===ft)&&(!fm||(d.date||'').startsWith(fm))&&(!q||(d.name||'').toLowerCase().includes(q)));
+        const yearEl=$('pfDocFilterYear');
+        if(yearEl){ const years=[...new Set(all.filter(d=>!d.deleted).map(d=>(d.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+          const cur=yearEl.value||'all';
+          yearEl.innerHTML='<option value="all">All years / Shob bochor</option>'+years.map(y=>'<option value="'+y+'">'+y+' (puro bochor)</option>').join('');
+          yearEl.value=years.includes(cur)?cur:'all'; }
+        const fy=fm?fm.slice(0,4):((yearEl||{}).value||'all');
+        const period=fm?fm:(fy==='all'?'All time':fy+' full year');
+        const rows=all.filter(d=>!d.deleted&&(ft==='all'||d.type===ft)&&(!fm||(d.date||'').startsWith(fm))&&(fm||fy==='all'||(d.date||'').startsWith(fy))&&(!q||(d.name||'').toLowerCase().includes(q)));
+        const t=totals(rows);
+        if(totEl) totEl.innerHTML='🧾 <b>Totals — '+escapeHtml(period)+'</b> ('+t.count+' files)<br>Busta Paga: <b>'+t.bustaCount+' ta • €'+t.busta.toFixed(2)+'</b> • CUD: <b>'+t.cudCount+' ta • €'+t.cud.toFixed(2)+'</b> • Difference: <b>€'+(t.busta-t.cud).toFixed(2)+'</b><br>Remittance: <b>'+t.remitCount+' ta • Sent €'+t.remitEur.toFixed(2)+'</b> • Received: <b>৳'+t.remitBdt.toLocaleString()+'</b>';
         listEl.innerHTML=rows.length?'':'<div style="font-size:13px;opacity:.7;">No documents yet. Drive connect kore prothome ekta test file upload korun.</div>';
         rows.forEach(rec=>{
           const div=document.createElement('div');
@@ -9182,7 +9196,7 @@
               showToast('✅ Uploaded to Drive: '+type); $('pfDocName').value=''; }
             catch(e){ showToast('Upload hoy nai: '+e.message,true); }
           }; }
-        ['pfDocFilterType','pfDocFilterMonth','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
+        ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const dt=$('pfDocDate'); if(dt&&!dt.value) dt.value=new Date().toISOString().slice(0,10);
         render();
       };
