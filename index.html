@@ -563,9 +563,9 @@
 .pf-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text-secondary);}
 .pf-form input,.pf-form select{width:100%;height:48px;-webkit-appearance:none;appearance:none;text-align:left;min-width:0;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
 .pf-row{display:flex;gap:10px}.pf-row>div{flex:1;min-width:0}input[type=date]{font-family:inherit;}
-.pf-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
+.pf-modal{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));box-sizing:border-box;}
 .pf-modal.open{display:flex}
-.pf-modal-card{width:100%;max-width:420px;max-height:88dvh;overflow:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
+.pf-modal-card{width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
 .pf-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:var(--bg-subtle);color:var(--text-primary);font-size:18px;cursor:pointer;}
 .mini-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
 .mini-card{aspect-ratio:1.58;border-radius:16px;padding:14px;color:#fff;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:pointer;}
@@ -3425,6 +3425,13 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
+    /* Modals must live directly under <body>: inside the settings sheet / tab
+       panels (which keep a transform from their rise/fade animations) a
+       position:fixed overlay is positioned against that scrolled ancestor
+       instead of the screen, so popups sank below the display on iPhone.
+       Moving them out keeps every popup truly centered. IDs and handlers
+       are unaffected (looked up by id after this runs). */
+    document.querySelectorAll('.pf-modal').forEach(function(m){ document.body.appendChild(m); });
     const APP_THEMES = [
       { id: 'light', name: 'Light Minimal', bg: '#f5f6f8', accent: '#14171f', meta: '#f5f6f8' },
       { id: 'dark', name: 'Midnight Dark', bg: '#0f1218', accent: '#3b82f6', meta: '#0f1218' },
@@ -9355,7 +9362,7 @@
         ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const typeEl=$('pfDocType'); if(typeEl){ typeEl.onchange=updateAmountFields; typeEl.oninput=updateAmountFields; }
         const nt=$('pfDocNewTypeBtn'), modal=$('pfDocTypeModal');
-        if(nt&&modal) nt.onclick=()=>{ renderCustomTypeList(); modal.classList.add('open'); const n=$('pfDocNewTypeName'); if(n) setTimeout(()=>n.focus(),50); };
+        if(nt&&modal) nt.onclick=()=>{ renderCustomTypeList(); modal.classList.add('open'); const n=$('pfDocNewTypeName'); if(n) setTimeout(()=>{ try{n.focus({preventScroll:true});}catch(e){n.focus();} },50); };
         const mc=$('pfDocTypeModalClose'); if(mc&&modal) mc.onclick=()=>modal.classList.remove('open');
         if(modal) modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('open'); };
         const ct=$('pfDocCreateTypeBtn'); if(ct) ct.onclick=createCustomType;
