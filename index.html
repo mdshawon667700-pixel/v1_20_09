@@ -1646,6 +1646,11 @@
       color: var(--danger);
       border-color: transparent;
     }
+    .tx-receipt-thumb { width:38px;height:38px;border-radius:10px;object-fit:cover;flex:0 0 auto;border:1px solid var(--border-color); }
+    .receipt-box { margin-bottom:10px; }
+    .receipt-box img.receipt-preview { width:100%;max-height:220px;object-fit:contain;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-input);margin-bottom:10px; }
+    .receipt-local-note { font-size:11.5px;color:var(--text-secondary);text-align:center;margin:2px 0 10px;line-height:1.45; }
+    .receipt-full-img { width:100%;max-height:72vh;object-fit:contain;border-radius:14px;background:#000; }
 
     .confirm-stage {
       text-align: center;
@@ -2742,8 +2747,31 @@
         <button class="icon-btn" id="closeTxActionBtn">✕</button>
       </div>
 
+      <div class="receipt-box" id="txReceiptBox">
+        <img class="receipt-preview" id="txReceiptPreview" alt="Receipt photo" style="display:none;" />
+        <button class="action-sheet-btn" id="txReceiptAttachBtn" type="button">📷 Attach receipt photo</button>
+        <button class="action-sheet-btn" id="txReceiptViewBtn" type="button" style="display:none;">🔍 View receipt full size</button>
+        <button class="action-sheet-btn delete-btn" id="txReceiptRemoveBtn" type="button" style="display:none;">🗑️ Remove receipt photo</button>
+        <div class="receipt-local-note">📱 Receipt photo stays only on this phone.<br>It is NOT synced to Google and NOT inside backup — new phone / app data cleared = photo gone. Keep important receipts also in Photos/Drive.</div>
+        <input type="file" id="txReceiptFileInput" accept="image/*" style="display:none;" />
+      </div>
       <button class="action-sheet-btn edit-btn" id="txActionEditBtn" data-i18n="editTxBtn">✏️ Edit Transaction</button>
       <button class="action-sheet-btn delete-btn" id="txActionDeleteBtn" data-i18n="deleteTxBtn">🗑️ Delete Transaction</button>
+    </div>
+  </div>
+
+  <!-- Receipt full view (local-only photo) -->
+  <div class="modal-backdrop" id="receiptFullBackdrop">
+    <div class="bottom-sheet">
+      <div class="action-sheet-header">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:16px;font-weight:800;">🧾 Receipt photo</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);">Saved only on this phone — not synced</div>
+        </div>
+        <button class="icon-btn" id="closeReceiptFullBtn">✕</button>
+      </div>
+      <img class="receipt-full-img" id="receiptFullImg" alt="Receipt photo full size" />
+      <button class="action-sheet-btn" id="receiptFullCloseBtn" type="button" style="margin-top:12px;">Close</button>
     </div>
   </div>
 
@@ -4705,6 +4733,190 @@
       showToast('Undone: ' + label);
     }
 
+    /* ===== Receipt photos (LOCAL ONLY, step 4) =====
+       Storage: IndexedDB 'pocketflow_receipts_db' (fallback localStorage
+       key 'pf_receipts_v1'). Both are outside cloud sync by design:
+       sync collectData() only copies localStorage keys starting with
+       'pocketflow', and backup export only contains `state`, which never
+       holds image data. So receipts never enter users/{uid}, snapshots,
+       or backups, and cannot bloat the 1MB Firestore doc. Trade-off:
+       a new phone / cleared app data loses the photos. */
+    // PF-RECEIPT-CORE-START (pure helpers, unit-tested outside browser)
+    const PF_RECEIPT_MAX_DIM = 1200;
+    const PF_RECEIPT_MAX_CHARS = 700000;      // ~525KB binary per photo cap
+    const PF_RECEIPT_MAX_TOTAL_CHARS = 40000000; // ~30MB of photos total cap
+    function pfReceiptFitSize(w, h, maxDim) {
+      w = Number(w) || 0; h = Number(h) || 0; maxDim = Number(maxDim) || PF_RECEIPT_MAX_DIM;
+      if (w <= 0 || h <= 0) return { w: 0, h: 0 };
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
+    }
+    function pfReceiptAcceptable(dataUrl, existingTotalChars, replacingChars) {
+      if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('data:image/jpeg') !== 0) return false;
+      if (dataUrl.length > PF_RECEIPT_MAX_CHARS) return false;
+      const total = (Number(existingTotalChars) || 0) - (Number(replacingChars) || 0) + dataUrl.length;
+      return total <= PF_RECEIPT_MAX_TOTAL_CHARS;
+    }
+    // PF-RECEIPT-CORE-END
+    window.__pfReceiptTest = { pfReceiptFitSize, pfReceiptAcceptable, PF_RECEIPT_MAX_DIM, PF_RECEIPT_MAX_CHARS };
+
+    const pfReceiptCache = new Map(); // txId -> dataUrl (loaded from IDB)
+    let pfReceiptDbPromise = null;
+    function pfReceiptDb() {
+      if (pfReceiptDbPromise) return pfReceiptDbPromise;
+      pfReceiptDbPromise = new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open('pocketflow_receipts_db', 1);
+          req.onupgradeneeded = () => { try { req.result.createObjectStore('receipts'); } catch (e) {} };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+          req.onblocked = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+      return pfReceiptDbPromise;
+    }
+    function pfReceiptLsAll() {
+      try { const d = JSON.parse(localStorage.getItem('pf_receipts_v1') || '{}'); return (d && typeof d === 'object') ? d : {}; }
+      catch (e) { return {}; }
+    }
+    async function pfReceiptLoadAll() {
+      const db = await pfReceiptDb();
+      if (db) {
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction('receipts', 'readonly');
+            const store = tx.objectStore('receipts');
+            const keysReq = store.getAllKeys(); const valsReq = store.getAll();
+            tx.oncomplete = () => {
+              const keys = keysReq.result || [], vals = valsReq.result || [];
+              keys.forEach((k, i) => { if (vals[i] && vals[i].dataUrl) pfReceiptCache.set(String(k), vals[i].dataUrl); });
+              resolve();
+            };
+            tx.onerror = () => resolve();
+          } catch (e) { resolve(); }
+        });
+      } else {
+        const all = pfReceiptLsAll();
+        Object.keys(all).forEach(k => { if (all[k]) pfReceiptCache.set(k, all[k]); });
+      }
+      try { renderTransactions(false); } catch (e) {}
+      try { pfReceiptRefreshSheet(); } catch (e) {}
+    }
+    async function pfReceiptStore(txId, dataUrl) {
+      const db = await pfReceiptDb();
+      if (db) {
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('receipts', 'readwrite');
+            tx.objectStore('receipts').put({ dataUrl: dataUrl, at: Date.now() }, txId);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+      try {
+        const all = pfReceiptLsAll(); all[txId] = dataUrl;
+        localStorage.setItem('pf_receipts_v1', JSON.stringify(all));
+        return true;
+      } catch (e) { return false; } // quota: caller shows message, nothing else touched
+    }
+    async function pfReceiptDelete(txId) {
+      const db = await pfReceiptDb();
+      if (db) {
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('receipts', 'readwrite');
+            tx.objectStore('receipts').delete(txId);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            tx.onabort = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+      try {
+        const all = pfReceiptLsAll(); delete all[txId];
+        localStorage.setItem('pf_receipts_v1', JSON.stringify(all));
+        return true;
+      } catch (e) { return false; }
+    }
+    function pfReceiptTotalChars() {
+      let n = 0; pfReceiptCache.forEach(v => { n += (v || '').length; }); return n;
+    }
+    async function pfReceiptCompress(file) {
+      let bmp = null;
+      if (window.createImageBitmap) {
+        try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+        catch (e) { try { bmp = await createImageBitmap(file); } catch (e2) { bmp = null; } }
+      }
+      let src = bmp, url = null;
+      if (!src) {
+        url = URL.createObjectURL(file);
+        src = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('bad image'));
+          img.src = url;
+        });
+      }
+      try {
+        const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+        if (!sw || !sh) throw new Error('bad image size');
+        const attempts = [[1200, 0.7], [1000, 0.6], [800, 0.55], [640, 0.5]];
+        for (const [dim, q] of attempts) {
+          const fit = pfReceiptFitSize(sw, sh, dim);
+          const canvas = document.createElement('canvas');
+          canvas.width = fit.w; canvas.height = fit.h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, fit.w, fit.h);
+          ctx.drawImage(src, 0, 0, fit.w, fit.h);
+          const dataUrl = canvas.toDataURL('image/jpeg', q);
+          if (dataUrl.length <= PF_RECEIPT_MAX_CHARS) return dataUrl;
+        }
+        return null; // still too large even at smallest size
+      } finally {
+        if (bmp && bmp.close) { try { bmp.close(); } catch (e) {} }
+        if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+      }
+    }
+    function pfReceiptRefreshSheet() {
+      const preview = document.getElementById('txReceiptPreview');
+      if (!preview) return;
+      const dataUrl = selectedActionTxId ? pfReceiptCache.get(selectedActionTxId) : null;
+      const attachBtn = document.getElementById('txReceiptAttachBtn');
+      const viewBtn = document.getElementById('txReceiptViewBtn');
+      const removeBtn = document.getElementById('txReceiptRemoveBtn');
+      if (dataUrl) {
+        preview.src = dataUrl; preview.style.display = 'block';
+        attachBtn.textContent = '📷 Change receipt photo';
+        viewBtn.style.display = 'flex'; removeBtn.style.display = 'flex';
+      } else {
+        preview.removeAttribute('src'); preview.style.display = 'none';
+        attachBtn.textContent = '📷 Attach receipt photo';
+        viewBtn.style.display = 'none'; removeBtn.style.display = 'none';
+      }
+    }
+    async function pfReceiptAttachFile(txId, file) {
+      if (!txId || !file) return;
+      if (file.type && file.type.indexOf('image/') !== 0) { showToast('Please choose a photo/image', true); return; }
+      showToast('Saving receipt photo…');
+      let dataUrl = null;
+      try { dataUrl = await pfReceiptCompress(file); } catch (e) { dataUrl = null; }
+      if (!dataUrl) { showToast('Photo could not be read / too large — nothing changed', true); return; }
+      const old = pfReceiptCache.get(txId) || '';
+      if (!pfReceiptAcceptable(dataUrl, pfReceiptTotalChars(), old.length)) {
+        showToast('Receipt storage full on this phone — remove old receipt photos first', true); return;
+      }
+      const ok = await pfReceiptStore(txId, dataUrl);
+      if (!ok) { showToast('Phone storage full — receipt not saved, entry is safe', true); return; }
+      pfReceiptCache.set(txId, dataUrl);
+      pfReceiptRefreshSheet();
+      try { renderTransactions(false); } catch (e) {}
+      showToast('🧾 Receipt saved on this phone only (not synced)');
+    }
+    pfReceiptLoadAll();
+
     function triggerHaptic() {
       if (navigator.vibrate) navigator.vibrate(14);
     }
@@ -6466,6 +6678,7 @@
               <div class="tx-sub">${escapeHtml(card.name)} • ${dateStr}</div>
             </div>
           </div>
+          ${pfReceiptCache.has(tx.id) ? `<img class="tx-receipt-thumb" src="${pfReceiptCache.get(tx.id)}" alt="Receipt" />` : ''}
           <div class="tx-amount ${amountClass}" style="font-size:13.5px;">${prefix}${displayAmtStr}</div>
         `;
         row.addEventListener('click', () => openTxActionSheet(tx.id));
@@ -6487,6 +6700,7 @@
       document.getElementById('txActionIcon').textContent = cat.icon;
       document.getElementById('txActionTitle').textContent = `${cat.name} (${amtStr})`;
       document.getElementById('txActionSub').textContent = `${card.name} • ${dateStr}${tx.note ? ` • "${tx.note}"` : ''}`;
+      pfReceiptRefreshSheet();
       document.getElementById('txActionBackdrop').classList.add('open');
     }
 
@@ -8030,6 +8244,46 @@
         const id = selectedActionTxId;
         document.getElementById('txActionBackdrop').classList.remove('open');
         if (id) deleteTransactionById(id);
+      });
+      document.getElementById('txReceiptAttachBtn').addEventListener('click', () => {
+        const input = document.getElementById('txReceiptFileInput');
+        input.value = '';
+        input.click();
+      });
+      document.getElementById('txReceiptFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        const id = selectedActionTxId;
+        e.target.value = '';
+        if (file && id) pfReceiptAttachFile(id, file);
+      });
+      document.getElementById('txReceiptPreview').addEventListener('click', () => {
+        document.getElementById('txReceiptViewBtn').click();
+      });
+      document.getElementById('txReceiptViewBtn').addEventListener('click', () => {
+        const dataUrl = selectedActionTxId ? pfReceiptCache.get(selectedActionTxId) : null;
+        if (!dataUrl) return;
+        document.getElementById('receiptFullImg').src = dataUrl;
+        document.getElementById('receiptFullBackdrop').classList.add('open');
+      });
+      document.getElementById('txReceiptRemoveBtn').addEventListener('click', async () => {
+        const id = selectedActionTxId;
+        if (!id || !pfReceiptCache.has(id)) return;
+        if (!confirm('Remove receipt photo from this phone?')) return;
+        const ok = await pfReceiptDelete(id);
+        if (!ok) { showToast('Could not remove photo — try again', true); return; }
+        pfReceiptCache.delete(id);
+        pfReceiptRefreshSheet();
+        renderTransactions(false);
+        showToast('Receipt photo removed');
+      });
+      const closeReceiptFull = () => {
+        document.getElementById('receiptFullBackdrop').classList.remove('open');
+        document.getElementById('receiptFullImg').removeAttribute('src');
+      };
+      document.getElementById('closeReceiptFullBtn').addEventListener('click', closeReceiptFull);
+      document.getElementById('receiptFullCloseBtn').addEventListener('click', closeReceiptFull);
+      document.getElementById('receiptFullBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'receiptFullBackdrop') closeReceiptFull();
       });
 
       document.getElementById('closeCustomCatBtn').addEventListener('click', () => {
