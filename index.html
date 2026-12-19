@@ -5854,6 +5854,8 @@
     function showSettingsMenuHub() {
       const syncBox = document.getElementById('googleSyncBox');
       if (syncBox) syncBox.style.display = '';
+      const updateBox = document.getElementById('appUpdateBox');
+      if (updateBox) updateBox.style.display = '';
       const menuGrid = document.getElementById('settingsMenuGrid');
       const panelWrapper = document.getElementById('settingsActivePanelWrapper');
       if (menuGrid) {
@@ -5889,6 +5891,8 @@
       if (menuGrid) menuGrid.style.display = 'none';
       const syncBox = document.getElementById('googleSyncBox');
       if (syncBox) syncBox.style.display = 'none';
+      const updateBox = document.getElementById('appUpdateBox');
+      if (updateBox) updateBox.style.display = 'none';
       if (panelWrapper) panelWrapper.style.display = 'block';
       if (titleEl) titleEl.textContent = labelMap[panelId] || t('settingsTitle');
 
