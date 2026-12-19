@@ -558,8 +558,12 @@
 
 
 
-    #settingsBackdrop { align-items:stretch; background:var(--bg-main); }
-    #settingsBackdrop .bottom-sheet { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    /* Settings/tab panels (Analytics/Cards/Debt/Documents share this sheet):
+       opaque full-screen page, own scroll container, no scroll chaining to Home behind it.
+       --bg-main never existed, so the backdrop was transparent and Home showed/moved behind. */
+    #settingsBackdrop { align-items:stretch; background:var(--bg-app); backdrop-filter:none; -webkit-backdrop-filter:none; overscroll-behavior:contain; }
+    #settingsBackdrop .bottom-sheet { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0; border:none; background:var(--bg-app); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; animation:none; padding-top:calc(22px + env(safe-area-inset-top)); padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    body.pf-scroll-locked { position:fixed; left:0; right:0; width:100%; overflow:hidden; overscroll-behavior:none; }
     .pf-form{margin-top:14px;padding:16px;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-card);}
 .pf-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text-secondary);}
 .pf-form input,.pf-form select{width:100%;height:48px;-webkit-appearance:none;appearance:none;text-align:left;min-width:0;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
@@ -8017,8 +8021,33 @@
       pfOpenReport(printHtml, 'pocketflow-all-cards-summary.pdf');
     }
 
+    // Body scroll lock (iOS-safe position:fixed technique, scroll position preserved)
+    // so Home behind Settings/Analytics/Cards/Debt/Documents cannot scroll or show through.
+    let pfSavedScrollY = null;
+    function pfLockBodyScroll() {
+      if (pfSavedScrollY !== null) return;
+      pfSavedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      document.body.style.top = (-pfSavedScrollY) + 'px';
+      document.body.classList.add('pf-scroll-locked');
+    }
+    function pfUnlockBodyScroll() {
+      if (pfSavedScrollY === null) return;
+      const y = pfSavedScrollY;
+      pfSavedScrollY = null;
+      document.body.classList.remove('pf-scroll-locked');
+      document.body.style.top = '';
+      window.scrollTo(0, y);
+    }
+    function pfCloseSettings(scrollTop) {
+      document.getElementById('settingsBackdrop').classList.remove('open');
+      pfUnlockBodyScroll();
+      if (scrollTop) window.scrollTo({top:0,behavior:'smooth'});
+    }
+    window.__pfCloseSettings = pfCloseSettings;
+
     function openSettingsModal() {
       triggerHaptic();
+      pfLockBodyScroll();
       showSettingsMenuHub();
       renderSettingsCardsList();
       renderColorSwatches('cardColorSwatches', selectedGradient, (grad, net) => {
@@ -8585,7 +8614,7 @@
 
       document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
       const setNavActive = (id) => document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active', b.id===id));
-      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); document.getElementById('settingsBackdrop').classList.remove('open'); window.scrollTo({top:0,behavior:'smooth'}); });
+      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); pfCloseSettings(true); });
       document.getElementById('navAnalyticsBtn').addEventListener('click', () => { setNavActive('navAnalyticsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('analyticsTab'); });
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('cardsTab'); });
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
@@ -8603,7 +8632,7 @@
       document.getElementById('saveReminderBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');}));
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-        document.getElementById('settingsBackdrop').classList.remove('open');
+        pfCloseSettings();
       });
 
       document.querySelectorAll('.settings-menu-card[data-open-panel]').forEach(btn => {
@@ -8615,7 +8644,7 @@
 
       document.getElementById('backToSettingsMenuBtn').addEventListener('click', () => {
         triggerHaptic();
-        if (window.__pfFromNav) { document.getElementById('settingsBackdrop').classList.remove('open'); window.scrollTo({top:0,behavior:'smooth'}); }
+        if (window.__pfFromNav) { pfCloseSettings(true); }
         else showSettingsMenuHub();
       });
 
@@ -8848,7 +8877,7 @@
         }
         state.pinEnabled = true;
         saveState();
-        document.getElementById('settingsBackdrop').classList.remove('open');
+        pfCloseSettings();
         showPinOverlay('unlock');
       });
 
@@ -9064,7 +9093,7 @@
           refreshAll(true);
           renderSettingsCardsList();
           renderThemeAndLangGrids();
-          document.getElementById('settingsBackdrop').classList.remove('open');
+          pfCloseSettings();
           showToast('Backup restored! App reload hocche…');
           setTimeout(()=>location.reload(),900);
         } catch (err) {
@@ -9080,7 +9109,7 @@
         activeCardIndex = 0;
         refreshAll(false);
         renderSettingsCardsList();
-        document.getElementById('settingsBackdrop').classList.remove('open');
+        pfCloseSettings();
         showToast('All balances reset to 0', false, () => {
           state = prevSnapshot;
           saveState();
@@ -9091,7 +9120,8 @@
       ['txActionBackdrop', 'customCatBackdrop', 'statementBackdrop', 'settingsBackdrop', 'editCardDesignBackdrop'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) {
-            e.target.classList.remove('open');
+            if (id === 'settingsBackdrop') pfCloseSettings();
+            else e.target.classList.remove('open');
             if (id === 'editCardDesignBackdrop') editingDesignCardId = null;
           }
         });
