@@ -541,6 +541,7 @@
     }
 
     .action-row {
+      margin-top: 14px;
       display: flex;
       justify-content: center;
       gap: 10px;
@@ -2506,11 +2507,11 @@
     @keyframes pfNavPop{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
     @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
-    .home-budget-alert{display:none;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700}
+    .home-budget-alert{display:none;margin:14px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700}
     .home-budget-alert.visible{display:block}
     .home-budget-alert.warn{border-color:#f59e0b}
     .home-budget-alert.over{border-color:var(--danger)}
-    .home-reminders{display:none;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700;text-align:left}
+    .home-reminders{display:none;margin:14px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700;text-align:left}
     .home-reminders.visible{display:block;animation:softAppear .28s var(--ease-spring) both}
     .home-reminders .ms-row{align-items:center;gap:8px}
   </style>
@@ -2575,7 +2576,7 @@
         <div class="monthly-summary" id="monthlySummary"></div>
         <div class="home-budget-alert" id="homeBudgetAlert" role="alert"></div>
         <div class="home-reminders" id="homeReminders" role="alert"></div>
-        <button type="button" class="pill-btn" id="addReminderBtn" style="width:100%;margin-top:10px;" data-i18n="remindersBtn">🔔 Reminders</button>
+        <button type="button" class="pill-btn" id="addReminderBtn" style="width:100%;margin-top:14px;margin-bottom:14px;" data-i18n="remindersBtn">🔔 Reminders</button>
         <div id="reminderModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="reminderModal">✕</button>
           <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="remindersHeading">🔔 Reminders</b>
           <label data-i18n="reminderLabel">Reminder</label><input id="reminderTitle" placeholder="e.g. Rent, DPS, Debt payment" data-i18n-placeholder="reminderPlaceholder">
@@ -8414,7 +8415,7 @@ window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
 function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
 document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
 document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){loading=true;Object.entries(snap.data().data).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}else{await push();}}catch(e){status('Load error: '+e.message);}});
+onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){const cloud=snap.data().data;const differs=Object.entries(cloud).some(([k,v])=>localStorage.getItem(k)!==v);if(!differs){status('Synced ✓ '+u.email);}else{const guard='pf_sync_reloaded_'+u.uid+'_'+(snap.data().updatedAt||'');if(sessionStorage.getItem(guard)){status('Synced ✓ '+u.email);}else{loading=true;Object.entries(cloud).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;sessionStorage.setItem(guard,'1');status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}}}else{await push();}}catch(e){status('Load error: '+e.message);}});
 setInterval(()=>{if(user)push();},30000);
 </script>
 </body>
