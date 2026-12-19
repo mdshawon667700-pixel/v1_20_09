@@ -3308,21 +3308,26 @@
               <input type="number" step="any" class="form-input" id="pfDocAmountBdt" placeholder="0" />
             </div>
             <div id="pfDocAmountNote" style="font-size:12px;opacity:.7;margin:6px 0;">Ei type-e amount nai — shudhu file + date save hobe.</div>
-            <input type="file" id="pfDocFileInput" accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" style="display:none;" />
-            <button type="button" class="pill-btn pill-add settings-submit-btn" id="pfDocUploadBtn">📤 Choose File &amp; Upload to Drive</button>
+            <input type="file" id="pfDocFileInput" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" style="display:none;" />
+            <button type="button" class="pill-btn pill-add settings-submit-btn" id="pfDocUploadBtn">📤 Choose File(s) &amp; Upload to Drive</button>
+            <div style="font-size:12px;opacity:.7;margin-top:6px;">Ekshathe onek file select korte parben (2 ta chhobi-o hobe). Prottek file alada entry hobe. Amount dile total-e ekbar-i hisab hobe, file proti barbe na.</div>
           </div>
           <div id="pfDocTotals" style="padding:12px;border:1px solid var(--border-color);border-radius:14px;margin-bottom:12px;font-size:13px;line-height:1.6;"></div>
           <div class="aligned-grid-2" style="margin-bottom:10px;">
+            <div><label class="form-label" for="pfDocFilterType">Type</label>
             <select class="form-select" id="pfDocFilterType">
               <option value="all">All types</option><option>Contract</option><option>Busta Paga</option><option>Remittance</option><option>CUD</option><option>Receipts</option><option>Personal</option>
-            </select>
-            <input type="month" class="form-input" id="pfDocFilterMonth" />
+            </select></div>
+            <div><label class="form-label" for="pfDocFilterMonth">Month (mas)</label>
+            <input type="month" class="form-input" id="pfDocFilterMonth" /></div>
           </div>
           <div class="aligned-grid-2" style="margin-bottom:10px;">
-            <select class="form-select" id="pfDocFilterYear"><option value="all">All years / Shob bochor</option></select>
-            <input type="text" class="form-input" id="pfDocSearch" placeholder="Search name..." />
+            <div><label class="form-label" for="pfDocFilterYear">Year (bochor)</label>
+            <select class="form-select" id="pfDocFilterYear"><option value="all">All years / Shob bochor</option></select></div>
+            <div><label class="form-label" for="pfDocSearch">Search</label>
+            <input type="text" class="form-input" id="pfDocSearch" placeholder="Search name..." /></div>
           </div>
-          <div style="font-size:12px;opacity:.7;margin-bottom:10px;">Month select korle oi month-er total, month khali rekhe year select korle puro bochorer total dekhabe.</div>
+          <div style="font-size:12px;opacity:.7;margin-bottom:10px;">Month (mas) select korle oi maser total dekhabe. Month khali rekhe Year (bochor) select korle puro bochorer total dekhabe.</div>
           <div id="pfDocList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
@@ -9145,7 +9150,7 @@
         return {url:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size',
           opts:{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body}};
       }
-      async function uploadFile(file,type,dateStr,name,amountEur,amountBdt,txId){
+      async function uploadFile(file,type,dateStr,name,amountEur,amountBdt,txId,groupId){
         const folderId=await ensurePath(folderPath(type,dateStr));
         const ext=(file.name&&file.name.includes('.'))?file.name.slice(file.name.lastIndexOf('.')):(file.type==='application/pdf'?'.pdf':'.jpg');
         const base=(name||file.name||type).replace(/[\\/:*?"<>|]/g,' ').trim()||type;
@@ -9154,7 +9159,7 @@
         const r=await driveFetch(req.url,req.opts); const j=await r.json();
         const rec={id:'doc'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:type,date:dateStr,
           name:fileName,amountEur:hasAmount(type)?(Number(amountEur)||0):0,amountBdt:(type==='Remittance')?(Number(amountBdt)||0):0,
-          driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,
+          driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,groupId:groupId||null,
           createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
         const d=docs(); d.unshift(rec); saveDocs(d); render(); return rec;
       }
@@ -9225,13 +9230,21 @@
         const d=$('pfDriveDisconnectBtn'); if(d) d.onclick=()=>{ try{ if(token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=null; tokenExp=0; folderCache={}; status('Drive disconnected. Abar lagle Connect chap din.'); refreshBtns(); };
         const up=$('pfDocUploadBtn'), fi=$('pfDocFileInput');
         if(up&&fi){ up.onclick=()=>{ if(!needDrive())return; fi.click(); };
-          fi.onchange=async()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f)return;
-            if(f.size>20*1024*1024){ showToast('File too large (max 20 MB)',true); return; }
+          fi.onchange=async()=>{ const files=Array.from(fi.files||[]); fi.value=''; if(!files.length)return;
+            const big=files.find(f=>f.size>20*1024*1024);
+            if(big){ showToast('File too large (max 20 MB): '+big.name,true); return; }
             const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
-            showToast('📤 Uploading to Drive…');
-            try{ await uploadFile(f,type,date,$('pfDocName').value,$('pfDocAmountEur').value,$('pfDocAmountBdt').value,null);
-              showToast('✅ Uploaded to Drive: '+type); $('pfDocName').value=''; }
-            catch(e){ showToast('Upload hoy nai: '+e.message,true); }
+            const baseName=$('pfDocName').value.trim();
+            const groupId=files.length>1?('grp'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):null;
+            showToast('📤 Uploading '+files.length+' file(s) to Drive…');
+            let ok=0; const errs=[];
+            for(let i=0;i<files.length;i++){
+              const nm=baseName?(files.length>1?baseName+' ('+(i+1)+')':baseName):'';
+              try{ await uploadFile(files[i],type,date,nm,i===0?$('pfDocAmountEur').value:0,i===0?$('pfDocAmountBdt').value:0,null,groupId); ok++; }
+              catch(e){ errs.push(files[i].name+': '+e.message); }
+            }
+            if(ok){ showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':'')); $('pfDocName').value=''; }
+            if(errs.length) showToast('Upload hoy nai: '+errs.join('; '),true);
           }; }
         ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const typeEl=$('pfDocType'); if(typeEl){ typeEl.onchange=updateAmountFields; typeEl.oninput=updateAmountFields; }
