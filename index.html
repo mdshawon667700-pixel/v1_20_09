@@ -575,6 +575,7 @@
 .bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:200; display:flex; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--bg-card); border-top:1px solid var(--border-color); box-shadow:0 -6px 20px rgba(0,0,0,.08); }
     .bottom-nav button { flex:1; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:800; cursor:pointer; padding:6px 2px; border-radius:14px; transition:background .2s ease,color .2s ease,transform .15s ease; }
     .bottom-nav button span { display:block; font-size:22px; line-height:1.1; }
+    .bottom-nav button span.pf-nav-label { font-size:11px; line-height:1.2; }
     .bottom-nav button:hover, .bottom-nav button.active { color:var(--text-primary); background:var(--bg-subtle); transform:translateY(-2px); }
     body { padding-bottom:84px; }
     .quick-row { display:flex; gap:8px; margin-top:10px; }
@@ -2486,6 +2487,32 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    /* PocketFlow smooth animations (prepared 2026-12-19) */
+    button,.pill-btn,.quick-btn,.filter-tab,.tx-item,.mini-card,.settings-menu-card{-webkit-tap-highlight-color:transparent}
+    button:active,.pill-btn:active,.quick-btn:active,.filter-tab:active{transform:scale(.96)}
+    .tx-item,.mini-card{transition:transform .18s var(--ease-spring),box-shadow .2s ease,background-color .2s ease}
+    .tx-item:active,.mini-card:active{transform:scale(.985)}
+    .pf-modal.open{animation:pfFadeIn .2s ease both}
+    .pf-modal.open .pf-modal-card{animation:pfPopIn .28s var(--ease-spring) both}
+    .modal-backdrop.open .bottom-sheet{animation:sheetRise .34s var(--ease-spring) both}
+    .settings-tab-panel,.settings-menu-grid{animation:tabPanelFade .3s var(--ease-spring) both}
+    .bottom-nav button{transition:background .2s ease,color .2s ease,transform .18s var(--ease-spring)}
+    .bottom-nav button:active{transform:scale(.92)}
+    .bottom-nav button.active span{animation:pfNavPop .3s var(--ease-spring) both}
+    .monthly-summary,.live-budget-banner.visible,.home-budget-alert.visible{animation:softAppear .28s var(--ease-spring) both}
+    @keyframes pfFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes pfPopIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes pfNavPop{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+    @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+    .home-budget-alert{display:none;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700}
+    .home-budget-alert.visible{display:block}
+    .home-budget-alert.warn{border-color:#f59e0b}
+    .home-budget-alert.over{border-color:var(--danger)}
+    .home-reminders{display:none;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--border-color);background:var(--bg-card);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:700;text-align:left}
+    .home-reminders.visible{display:block;animation:softAppear .28s var(--ease-spring) both}
+    .home-reminders .ms-row{align-items:center;gap:8px}
   </style>
 </head>
 <body>
@@ -2519,8 +2546,8 @@
     </div>
 
     <div class="pin-footer-actions">
-      <button class="pin-link-btn" id="pinCancelSetupBtn" style="display:none;">Cancel</button>
-      <button class="pin-link-btn" id="pinUnlockWithRecoveryBtn">🔑 Recovery Key</button>
+      <button class="pin-link-btn" id="pinCancelSetupBtn" style="display:none;" data-i18n="pinCancelBtn">Cancel</button>
+      <button class="pin-link-btn" id="pinUnlockWithRecoveryBtn" data-i18n="pinUnlockWithRecoveryBtn">🔑 Recovery Key</button>
     </div>
   </div>
 
@@ -2546,24 +2573,35 @@
 
         <div class="total-hero-box" id="totalHeroBox"></div>
         <div class="monthly-summary" id="monthlySummary"></div>
+        <div class="home-budget-alert" id="homeBudgetAlert" role="alert"></div>
+        <div class="home-reminders" id="homeReminders" role="alert"></div>
+        <button type="button" class="pill-btn" id="addReminderBtn" style="width:100%;margin-top:10px;" data-i18n="remindersBtn">🔔 Reminders</button>
+        <div id="reminderModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="reminderModal">✕</button>
+          <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="remindersHeading">🔔 Reminders</b>
+          <label data-i18n="reminderLabel">Reminder</label><input id="reminderTitle" placeholder="e.g. Rent, DPS, Debt payment" data-i18n-placeholder="reminderPlaceholder">
+          <label data-i18n="dateLabel">Date</label><input id="reminderDate" type="date">
+          <button class="pill-btn pill-add" id="saveReminderBtn" style="width:100%;margin-top:14px;" data-i18n="saveReminderBtn">Save Reminder</button>
+          <div id="reminderList" style="margin-top:14px;"></div></div>
+        </div></div>
 
         <div class="action-row">
           <button class="pill-btn pill-add" id="openAddBtn" data-i18n="btnAdd">+ Add</button>
           <button class="pill-btn pill-expense" id="openExpenseBtn" data-i18n="btnExpense">− Expense</button>
           <button class="pill-btn pill-transfer" id="openTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button>
         </div>
+        <button type="button" class="quick-btn" id="undoLastBtn" disabled style="display:none;width:100%;margin-top:10px;">↩ Undo last entry</button>
         <select id="activeCardSelect" class="form-select" style="width:100%;margin-top:10px;"></select>
         <div class="quick-row">
-          <button class="quick-btn" id="quickCoffeeBtn">☕ Nasta −€3</button>
-          <button class="quick-btn" id="quickIncentiveBtn">💰 Incentive +€3</button>
-          <button class="quick-btn" id="quickDutyBtn">✅ Duty Day</button>
+          <button class="quick-btn" id="quickCoffeeBtn" data-i18n="quickNasta">☕ Nasta −€3</button>
+          <button class="quick-btn" id="quickIncentiveBtn" data-i18n="quickIncentive">💰 Incentive +€3</button>
+          <button class="quick-btn" id="quickDutyBtn" data-i18n="quickDuty">✅ Duty Day</button>
         </div>
         <button class="quick-btn" id="monthlyToggleBtn" style="width:100%;margin-top:10px;">📅 Monthly ▾</button>
         <div class="quick-row" id="monthlyQuickRow" style="display:none">
-          <button class="quick-btn" id="quickRentBtn">🏠 Rent −€150</button>
-          <button class="quick-btn" id="quickSalaryBtn">💶 Salary +€1100</button>
-          <button class="quick-btn" id="quickDpsBtn">🏦 DPS ৳6000</button>
-          <button class="quick-btn" id="quickChargeBtn">🏦 Charge −</button>
+          <button class="quick-btn" id="quickRentBtn" data-i18n="quickRent">🏠 Rent −€150</button>
+          <button class="quick-btn" id="quickSalaryBtn" data-i18n="quickSalary">💶 Salary +€1100</button>
+          <button class="quick-btn" id="quickDpsBtn" data-i18n="quickDps">🏦 DPS ৳6000</button>
+          <button class="quick-btn" id="quickChargeBtn" data-i18n="quickCharge">🏦 Charge −</button>
         </div>
 
 
@@ -2591,7 +2629,7 @@
 
       <div class="activity-filter-bar">
         <button class="filter-tab active" data-filter="all" data-i18n="allCards">All Cards</button>
-        <button class="filter-tab" data-filter="selected" id="selectedCardFilterBtn">Selected Card</button>
+        <button class="filter-tab" data-filter="selected" id="selectedCardFilterBtn" data-i18n="selectedCard">Selected Card</button>
       </div>
 
       <div class="home-search-row">
@@ -2603,6 +2641,11 @@
         <select class="home-cat-select" id="homeCatFilter">
           <option value="all">All Categories</option>
         </select>
+      </div>
+      <div class="home-search-row" style="margin-top:8px;align-items:center;">
+        <input type="month" class="form-input" id="homeMonthFilter" aria-label="Filter by month" style="flex:1;min-width:0;" />
+        <button type="button" class="pill-btn" id="homeSearchResetBtn" style="flex-shrink:0;" data-i18n="resetBtn">Reset</button>
+        <span id="homeSearchCount" style="font-size:11.5px;font-weight:800;color:var(--text-secondary);white-space:nowrap;"></span>
       </div>
 
       <div class="tx-list" id="txList"></div>
@@ -2724,7 +2767,7 @@
       </div>
       <div class="form-group">
         <label class="form-label" data-i18n="catNameLabel">Category Name</label>
-        <input type="text" class="form-input" id="newCatName" placeholder="e.g., Coffee, Metro, Remittance..." />
+        <input type="text" class="form-input" id="newCatName" placeholder="e.g., Coffee, Metro, Remittance..." data-i18n-placeholder="newCatPlaceholder" />
       </div>
       <div class="form-group">
         <label class="form-label" data-i18n="pickIconLabel">Pick an Icon</label>
@@ -2758,7 +2801,7 @@
           <div class="stmt-flow-val" id="stmtExpenseVal" style="color:var(--danger);">−€0.00</div>
         </div>
         <div class="stmt-flow-card">
-          <div class="stmt-flow-lbl">Net Flow</div>
+          <div class="stmt-flow-lbl" data-i18n="netFlow">Net Flow</div>
           <div class="stmt-flow-val" id="stmtNetVal">€0.00</div>
         </div>
       </div>
@@ -2792,7 +2835,7 @@
       </div>
 
       <!-- Arranged Menu Buttons Shown First When Opening Settings -->
-      <div style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b>☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;">Sign out</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
+      <div id="googleSyncBox" style="padding:14px;border:1px solid var(--border-color);border-radius:16px;margin-bottom:14px;background:var(--bg-subtle);"><b data-i18n="googleSyncTitle">☁️ Google Sync</b><div id="googleSyncStatus" style="font-size:13px;opacity:.75;margin:6px 0 10px;">Not signed in</div><button type="button" class="pill-btn pill-add" id="googleSignInBtn" style="width:100%;" data-i18n="googleSignIn">Sign in with Google</button><button type="button" class="pill-btn" id="googleSignOutBtn" style="width:100%;margin-top:8px;display:none;" data-i18n="googleSignOut">Sign out</button></div><div class="settings-menu-grid" id="settingsMenuGrid">
         <button type="button" class="settings-menu-card" data-open-panel="budgetGoalsTab">
           <div class="settings-menu-left">
             <div class="settings-menu-badge">🎯</div>
@@ -2853,7 +2896,7 @@
             <div class="settings-menu-badge">💾</div>
             <div>
               <div class="settings-menu-title" data-i18n="tabBackup">Backup & All PDF</div>
-              <div class="settings-menu-meta" id="menuBackupMeta">All PDF, encrypted backup & reset</div>
+              <div class="settings-menu-meta" id="menuBackupMeta" data-i18n="backupMeta">All PDF, encrypted backup & reset</div>
             </div>
           </div>
           <span class="settings-menu-chevron">›</span>
@@ -2865,7 +2908,7 @@
         <div class="settings-panel-header">
           <button type="button" class="settings-back-btn" id="backToSettingsMenuBtn">
             <span>←</span>
-            <span>🏠 Home</span>
+            <span data-i18n="backHomeBtn">🏠 Home</span>
           </button>
           <span class="settings-active-section-title" id="settingsActivePanelTitle">Budget & Goals</span>
         </div>
@@ -2894,7 +2937,7 @@
               </div>
               <div class="aligned-grid-2">
                 <select class="form-select" id="budgetCategorySelect"></select>
-                <input type="number" step="any" class="form-input" id="budgetLimitInput" placeholder="Budget limit" />
+                <input type="number" step="any" class="form-input" id="budgetLimitInput" placeholder="Budget limit" data-i18n-placeholder="budgetLimitPlaceholder" />
               </div>
               <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveBudgetLimitBtn" data-i18n="saveBudgetBtn">Save Category Budget</button>
             </div>
@@ -2907,11 +2950,11 @@
           <div id="goalsSubPanel" style="display:none;">
             <div class="settings-builder-card">
               <div class="settings-builder-title" data-i18n="createGoalTitle">+ Create Savings Goal</div>
-              <input type="text" class="form-input" id="newGoalNameInput" placeholder="Goal name (e.g., Dhaka Trip, Emergency...)" />
+              <input type="text" class="form-input" id="newGoalNameInput" placeholder="Goal name (e.g., Dhaka Trip, Emergency...)" data-i18n-placeholder="goalNamePlaceholder" />
               <div class="aligned-grid-3 goal-create-row">
                 <select class="form-select" id="newGoalCustodySelect">
-                  <option value="vault">🏦 Vault Card</option>
-                  <option value="cash">💵 Cash Vault</option>
+                  <option value="vault" data-i18n="vaultCardOption">🏦 Vault Card</option>
+                  <option value="cash" data-i18n="cashVaultOption">💵 Cash Vault</option>
                 </select>
                 <select class="form-select" id="newGoalCurrencySelect">
                   <option value="EUR">EUR (€)</option>
@@ -2921,10 +2964,10 @@
                   <option value="JPY">JPY (¥)</option>
                   <option value="CHF">CHF</option>
                 </select>
-                <input type="number" step="any" class="form-input" id="newGoalTargetInput" placeholder="Target" />
+                <input type="number" step="any" class="form-input" id="newGoalTargetInput" placeholder="Target" data-i18n-placeholder="targetPlaceholder" />
               </div>
               <div id="newGoalTargetCardRow">
-                <label class="form-label" style="margin-bottom:4px;">Fixed Target / Vault Card (All savings go here)</label>
+                <label class="form-label" style="margin-bottom:4px;" data-i18n="fixedTargetLabel">Fixed Target / Vault Card (All savings go here)</label>
                 <select class="form-select" id="newGoalTargetCardSelect"></select>
               </div>
               <button type="button" class="pill-btn pill-add settings-submit-btn" id="createGoalBtn" data-i18n="saveGoalBtn">Save Goal</button>
@@ -2936,13 +2979,13 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn">⇄ Transfer</button><button class="pill-btn" id="cardDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
-            <input type="text" class="form-input" id="newCardName" placeholder="Card Name (e.g. UniCredit, Postepay...)" />
+            <input type="text" class="form-input" id="newCardName" placeholder="Card Name (e.g. UniCredit, Postepay...)" data-i18n-placeholder="cardNamePlaceholder" />
             <div class="aligned-grid-2 even">
-              <input type="text" class="form-input" id="newCardDigits" maxlength="4" placeholder="Last 4 digits (4568)" />
+              <input type="text" class="form-input" id="newCardDigits" maxlength="4" placeholder="Last 4 digits (4568)" data-i18n-placeholder="cardDigitsPlaceholder" />
               <select class="form-select" id="newCardCurrency">
                 <option value="EUR" selected>EUR (€) — Euro</option>
                 <option value="USD">USD ($) — Dollar</option>
@@ -2956,7 +2999,7 @@
               <label class="form-label" data-i18n="pickDesign">Pick Premium Material Design</label>
               <div class="color-swatches" id="cardColorSwatches"></div>
             </div>
-            <input type="number" class="form-input" id="newCardBalance" placeholder="Initial Balance (0)" step="any" />
+            <input type="number" class="form-input" id="newCardBalance" placeholder="Initial Balance (0)" step="any" data-i18n-placeholder="initialBalancePlaceholder" />
             <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveNewCardBtn" data-i18n="saveCardBtn">Save Card</button>
           </div></div></div>
         </div>
@@ -3090,21 +3133,23 @@
             <button type="button" class="action-sheet-btn" style="margin-bottom:0;background:var(--blue-bg);color:var(--blue);border-color:transparent;" id="allSummaryPdfBtn" data-i18n="downloadAllPdfBtn">
               📄 Download All Cards Summary PDF
             </button>
+            <button type="button" class="pill-btn pill-add settings-submit-btn" id="exportCsvBtn" style="margin-top:8px;" data-i18n="exportCsvBtn">⬇️ Download Excel / CSV Report</button>
           </div>
 
           <div class="settings-builder-card">
             <label class="form-label" style="margin-bottom:0;" data-i18n="copyBackupLabel">1. Encrypted Backup</label>
             <button type="button" class="pill-btn pill-add settings-submit-btn" id="copyBackupBtn" data-i18n="copyBackupBtn">🔐 Copy Encrypted Backup</button>
+            <button type="button" class="pill-btn pill-add settings-submit-btn" id="downloadBackupBtn" style="margin-top:8px;" data-i18n="downloadBackupBtn">⬇️ Download Backup File</button>
           </div>
 
           <div class="settings-builder-card">
-            <label class="form-label" style="margin-bottom:0;">2. Paste Encrypted Backup & Decrypt</label>
+            <label class="form-label" style="margin-bottom:0;" data-i18n="pasteBackupLabel">2. Paste Encrypted Backup & Decrypt</label>
             <div style="display:flex;gap:8px;align-items:center;">
               <input
                 type="text"
                 class="form-input"
                 id="backupSmallInput"
-                placeholder="Encrypted text will paste here..."
+                placeholder="Encrypted text will paste here..." data-i18n-placeholder="backupPastePlaceholder"
                 style="flex:1;min-width:0;"
               />
               <button
@@ -3112,6 +3157,7 @@
                 class="pill-btn pill-add"
                 id="pasteEncryptedBtn"
                 style="min-height:44px;padding:0 14px;font-size:12.5px;flex-shrink:0;"
+              data-i18n="pasteBtn"
               >
                 Paste
               </button>
@@ -3126,7 +3172,7 @@
             </div>
 
             <div id="decryptedPreviewBox" style="display:none;">
-              <label class="form-label" style="margin-bottom:4px;">Decrypted JSON Preview</label>
+              <label class="form-label" style="margin-bottom:4px;" data-i18n="decryptedPreviewLabel">Decrypted JSON Preview</label>
               <textarea
                 class="form-textarea"
                 id="decryptedJsonArea"
@@ -3136,11 +3182,14 @@
               ></textarea>
             </div>
 
+            <button type="button" class="pill-btn pill-add settings-submit-btn" id="uploadBackupBtn" style="margin-top:8px;" data-i18n="uploadBackupBtn">⬆️ Upload Backup File</button>
+            <input type="file" id="backupFileInput" accept=".json,.txt,application/json,text/plain" style="display:none;" />
+
             <button
               type="button"
               class="pill-btn settings-submit-btn"
               style="background:var(--emerald);color:#fff;"
-              id="restoreBackupBtn"
+              id="restoreBackupBtn" data-i18n="restoreBackupBtn"
             >
               🔓 Backup Restore
             </button>
@@ -3153,33 +3202,40 @@
         </div>
 
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
-          <h4 style="font-weight:800;margin-bottom:10px;">📒 Debt Tracker</h4>
-          <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;">+ Add Debt</button>
+          <h4 style="font-weight:800;margin-bottom:10px;" data-i18n="debtTrackerTitle">📒 Debt Tracker</h4>
+          <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;" data-i18n="addDebtBtn">+ Add Debt</button>
           <div id="addDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addDebtModal">✕</button><div id="addDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
-            <b>Add New Debt</b>
-            <label>From whom?</label><input id="debtName" placeholder="Name">
-            <div class="pf-row"><div><label>Amount</label><input id="debtAmount" type="number" step="0.01" placeholder="0.00"></div><div><label>Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
-            <label>Date taken</label><input id="debtDate" type="date">
-            <label>Reason (optional)</label><input id="debtReason" placeholder="Why did you take it?">
-            <button class="pill-btn pill-add" id="saveDebtBtn" style="width:100%;margin-top:14px;">Save Debt</button>
+            <b data-i18n="addNewDebt">Add New Debt</b>
+            <label data-i18n="fromWhom">From whom?</label><input id="debtName" placeholder="Name" data-i18n-placeholder="namePlaceholder">
+            <div class="pf-row"><div><label data-i18n="amountLabel">Amount</label><input id="debtAmount" type="number" step="0.01" placeholder="0.00"></div><div><label data-i18n="currencyLabel">Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
+            <label data-i18n="dateTakenLabel">Date taken</label><input id="debtDate" type="date">
+            <label data-i18n="reasonOptionalLabel">Reason (optional)</label><input id="debtReason" placeholder="Why did you take it?" data-i18n-placeholder="debtReasonPlaceholder">
+            <button class="pill-btn pill-add" id="saveDebtBtn" style="width:100%;margin-top:14px;" data-i18n="saveDebtBtn">Save Debt</button>
           </div></div></div>
           <div id="payDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="payDebtModal">✕</button><div id="payDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b id="payDebtTitle">Pay Debt</b>
-            <label>Paid amount</label><input id="payAmount" type="number" step="0.01" placeholder="0.00">
-            <label>Paid from</label><select id="paySource"></select>
-            <label>Payment date</label><input id="payDate" type="date">
-            <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;">Save Payment</button>
+            <label data-i18n="paidAmountLabel">Paid amount</label><input id="payAmount" type="number" step="0.01" placeholder="0.00">
+            <label data-i18n="paidFromLabel">Paid from</label><select id="paySource"></select>
+            <label data-i18n="paymentDateLabel">Payment date</label><input id="payDate" type="date">
+            <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;" data-i18n="savePaymentBtn">Save Payment</button>
           </div></div></div>
-          <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
-          <details style="margin-top:10px;"><summary style="font-weight:800;cursor:pointer;">📦 Archive — cleared debts (tap to open/close)</summary><div id="archiveList"></div></details>
-          <h4 style="font-weight:800;margin:20px 0 10px;">🛒 Grocery Split (Roommate)</h4>
+          <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;" data-i18n="myDebtsSummary">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
+          <details style="margin-top:10px;"><summary style="font-weight:800;cursor:pointer;" data-i18n="archiveSummary">📦 Archive — cleared debts (tap to open/close)</summary><div id="archiveList"></div></details>
+          <h4 style="font-weight:800;margin:20px 0 10px;" data-i18n="grocerySplitTitle">🛒 Grocery Split (Roommate)</h4>
           <div id="grocerySplitBox"></div>
-          <button class="pill-btn pill-add" id="toggleGroceryBtn" style="width:100%;margin-top:12px;">+ Add Grocery Entry</button>
+          <button class="pill-btn pill-add" id="toggleGroceryBtn" style="width:100%;margin-top:12px;" data-i18n="addGroceryEntryBtn">+ Add Grocery Entry</button>
           <div id="groceryModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="groceryModal">✕</button>
-            <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b>Grocery Entry</b>
-            <label>Whose entry?</label><select id="groceryWho"><option value="roommate">Roommate total this month</option><option value="me">My shared grocery (manual)</option></select>
-            <label>Amount (€)</label><input id="groceryAmount" type="number" step="0.01" placeholder="0.00">
-            <button class="pill-btn pill-add" id="saveGroceryBtn" style="width:100%;margin-top:14px;">Save</button></div>
+            <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="groceryEntryTitle">Grocery Entry</b>
+            <label data-i18n="whoseEntryLabel">Whose entry?</label><select id="groceryWho"><option value="roommate" data-i18n="roommateTotalOption">Roommate total this month</option><option value="me" data-i18n="mySharedGroceryOption">My shared grocery (manual)</option></select>
+            <label data-i18n="amountEurLabel">Amount (€)</label><input id="groceryAmount" type="number" step="0.01" placeholder="0.00">
+            <button class="pill-btn pill-add" id="saveGroceryBtn" style="width:100%;margin-top:14px;" data-i18n="saveBtn">Save</button></div>
+          </div></div>
+          <button class="pill-btn" id="addGroceryPersonBtn" style="width:100%;margin-top:8px;" data-i18n="addGroceryPersonBtn">+ Add Person to Grocery Split</button>
+          <div id="addGroceryPersonModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addGroceryPersonModal">✕</button>
+            <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="addGroceryPersonTitle">Add Grocery Person</b>
+            <label data-i18n="nameLabel">Name</label><input id="groceryPersonName" placeholder="Name" data-i18n-placeholder="namePlaceholder">
+            <p style="font-size:12px;opacity:.75;margin:8px 0 0;" data-i18n="groceryPersonHelp">For 3 or more people sharing grocery. Then use Add Grocery Entry to set each person's total for this month. Personal grocery stays out of the split.</p>
+            <button class="pill-btn pill-add" id="saveGroceryPersonBtn" style="width:100%;margin-top:14px;" data-i18n="savePersonBtn">Save Person</button></div>
           </div></div>
         </div>
       </div>
@@ -3189,15 +3245,15 @@
   <!-- Toast Notification -->
   <div class="toast" id="toastEl">
     <span id="toastMsg">Done</span>
-    <button class="toast-undo" id="toastUndoBtn" style="display:none;">Undo</button>
+    <button class="toast-undo" id="toastUndoBtn" style="display:none;" data-i18n="undoBtn">Undo</button>
   </div>
 
   <nav class="bottom-nav">
-    <button id="navHomeBtn" class="active"><span>🏠</span>Home</button>
-    <button id="navAnalyticsBtn"><span>📊</span>Analytics</button>
-    <button id="navCardsBtn"><span>💳</span>Cards</button>
-    <button id="navDebtBtn"><span>📒</span>Debt</button>
-    <button id="navSettingsBtn"><span>⚙️</span>Settings</button>
+    <button id="navHomeBtn" class="active"><span>🏠</span><span class="pf-nav-label" data-i18n="navHome">Home</span></button>
+    <button id="navAnalyticsBtn"><span>📊</span><span class="pf-nav-label" data-i18n="navAnalytics">Analytics</span></button>
+    <button id="navCardsBtn"><span>💳</span><span class="pf-nav-label" data-i18n="navCards">Cards</span></button>
+    <button id="navDebtBtn"><span>📒</span><span class="pf-nav-label" data-i18n="navDebt">Debt</span></button>
+    <button id="navSettingsBtn"><span>⚙️</span><span class="pf-nav-label" data-i18n="navSettings">Settings</span></button>
   </nav>
 
   <script>
@@ -3214,7 +3270,8 @@
       { code: 'en', short: 'EN', label: '🇬🇧 English' },
       { code: 'it', short: 'IT', label: '🇮🇹 Italiano' },
       { code: 'es', short: 'ES', label: '🇪🇸 Español' },
-      { code: 'bn', short: 'বাং', label: '🇧🇩 বাংলা' }
+      { code: 'bn', short: 'বাং', label: '🇧🇩 বাংলা' },
+      { code: 'rb', short: 'RB', label: '🇧🇩 Roman Bangla' }
     ];
 
     const CHART_PALETTE = [
@@ -3332,7 +3389,190 @@
         filterAdded: 'Added',
         filterExpense: 'Expense',
         filterTransfer: 'Transfer',
-        customLabel: 'Custom'
+        customLabel: 'Custom',
+        navHome: "Home",
+        navAnalytics: "Analytics",
+        navCards: "Cards",
+        navDebt: "Debt",
+        navSettings: "Settings",
+        backHomeBtn: "🏠 Home",
+        remindersBtn: "🔔 Reminders",
+        remindersHeading: "🔔 Reminders",
+        reminderLabel: "Reminder",
+        dateLabel: "Date",
+        saveReminderBtn: "Save Reminder",
+        reminderPlaceholder: "e.g. Rent, DPS, Debt payment",
+        undoBtn: "Undo",
+        undoLastEntry: "↩ Undo last entry",
+        quickNasta: "☕ Nasta −€3",
+        quickIncentive: "💰 Incentive +€3",
+        quickDuty: "✅ Duty Day",
+        monthlyBtn: "📅 Monthly",
+        quickRent: "🏠 Rent −€150",
+        quickSalary: "💶 Salary +€1100",
+        quickDps: "🏦 DPS ৳6000",
+        quickCharge: "🏦 Charge −",
+        selectedCard: "Selected Card",
+        resetBtn: "Reset",
+        foundSuffix: "found",
+        rateLabel: "Rate",
+        exchangeRateLabel: "Exchange Rate (1 EUR = ?)",
+        netFlow: "Net Flow",
+        googleSyncTitle: "☁️ Google Sync",
+        googleSignIn: "Sign in with Google",
+        googleSignOut: "Sign out",
+        backupMeta: "All PDF, encrypted backup & reset",
+        activeBudgets: "Active Budgets",
+        budgetsWord: "Budgets",
+        budgetWord: "Budget",
+        goalWord: "goal",
+        goalsWord: "goals",
+        cardWord: "card",
+        cardsWord: "cards",
+        cardsMetaSuffix: "Add, reorder or style",
+        analyticsMeta: "Per-currency charts, daily/monthly & month diff",
+        noBudgetsSet: "No",
+        budgetsSetFor: "budgets set for",
+        leftWord: "Left",
+        overWord: "Over",
+        spentWord: "Spent",
+        goalNamePlaceholder: "Goal name (e.g., Dhaka Trip, Emergency...)",
+        vaultCardOption: "🏦 Vault Card",
+        cashVaultOption: "💵 Cash Vault",
+        targetPlaceholder: "Target",
+        fixedTargetLabel: "Fixed Target / Vault Card (All savings go here)",
+        setDefaultBtn: "⭐ Set as Default",
+        addNewCardPlain: "Add New Card",
+        donutTitleInitial: "Category Share (Pie)",
+        donutSubInitial: "0 categories",
+        barTitleInitial: "Category Visual Bars",
+        barSubInitial: "Ranked by amount",
+        categoriesWord: "categories",
+        pieWord: "Pie",
+        barsWord: "Bars",
+        noRecordsWord: "No",
+        recordsInWord: "records in",
+        forSelectionWord: "for this selection.",
+        noBarData: "No bar data available in",
+        prevWord: "Prev",
+        currWord: "Curr",
+        sameWord: "Same",
+        moreSpent: "More spent",
+        moreAdded: "More added",
+        lessSpent: "Less spent",
+        lessAdded: "Less added",
+        noCompareWord: "No",
+        compareTxInWord: "transactions",
+        exportCsvBtn: "⬇️ Download Excel / CSV Report",
+        downloadBackupBtn: "⬇️ Download Backup File",
+        pasteBackupLabel: "2. Paste Encrypted Backup & Decrypt",
+        pasteBtn: "Paste",
+        decryptedPreviewLabel: "Decrypted JSON Preview",
+        uploadBackupBtn: "⬆️ Upload Backup File",
+        restoreBackupBtn: "🔓 Backup Restore",
+        backupPastePlaceholder: "Encrypted text will paste here...",
+        tabDebtGrocery: "Debt & Grocery",
+        debtTrackerTitle: "📒 Debt Tracker",
+        addDebtBtn: "+ Add Debt",
+        addNewDebt: "Add New Debt",
+        fromWhom: "From whom?",
+        nameLabel: "Name",
+        amountLabel: "Amount",
+        currencyLabel: "Currency",
+        dateTakenLabel: "Date taken",
+        reasonOptionalLabel: "Reason (optional)",
+        saveDebtBtn: "Save Debt",
+        payDebtTitle: "Pay Debt",
+        paidAmountLabel: "Paid amount",
+        paidFromLabel: "Paid from",
+        paymentDateLabel: "Payment date",
+        savePaymentBtn: "Save Payment",
+        myDebtsSummary: "My Debts (tap to open/close)",
+        archiveSummary: "📦 Archive — cleared debts (tap to open/close)",
+        grocerySplitTitle: "🛒 Grocery Split (Roommate)",
+        addGroceryEntryBtn: "+ Add Grocery Entry",
+        groceryEntryTitle: "Grocery Entry",
+        whoseEntryLabel: "Whose entry?",
+        roommateTotalOption: "Roommate total this month",
+        mySharedGroceryOption: "My shared grocery (manual)",
+        totalThisMonthSuffix: "total this month",
+        amountEurLabel: "Amount (€)",
+        saveBtn: "Save",
+        addGroceryPersonBtn: "+ Add Person to Grocery Split",
+        addGroceryPersonTitle: "Add Grocery Person",
+        groceryPersonHelp: "For 3 or more people sharing grocery. Then use Add Grocery Entry to set each person's total for this month. Personal grocery stays out of the split.",
+        savePersonBtn: "Save Person",
+        namePlaceholder: "Name",
+        debtReasonPlaceholder: "Why did you take it?",
+        monthlySummaryTitle: "📅 Monthly Summary",
+        incomeWord: "Income",
+        expenseWord: "Expense",
+        netWord: "Net",
+        overByWord: "over by",
+        reminderHeading: "🔔 Reminder",
+        doneBtn: "Done",
+        deleteBtn: "Delete",
+        noReminders: "No reminders yet.",
+        overdueSuffix: "overdue",
+        dueToday: "due today",
+        dueInPrefix: "due in",
+        dayWord: "day",
+        daysWord: "days",
+        clearedWord: "✅ Cleared",
+        leftSuffix: "left",
+        ofWord: "of",
+        viaWord: "via",
+        payBtn: "Pay",
+        noActiveDebt: "No active debt. Tap Add Debt.",
+        nothingCleared: "Nothing cleared yet.",
+        meSharedGrocery: "Me (Shared Grocery)",
+        roommateMonthlyTotal: "Roommate (monthly total)",
+        settleWord: "Settle",
+        roommateGivesMe: "Roommate gives me",
+        iGiveRoommate: "I give roommate",
+        equalWord: "Equal",
+        monthlyTotalSuffix: "(monthly total)",
+        totalWord: "Total",
+        peopleWord: "people",
+        sharePerPerson: "Share per person",
+        overpaidWord: "overpaid",
+        underpaidWord: "underpaid",
+        settledWord: "settled",
+        shouldGetBack: "(should get back)",
+        shouldGive: "(should give)",
+        givesWord: "gives",
+        meWord: "Me",
+        roommateWord: "Roommate",
+        noGoals: "No savings goals yet. Create one with a fixed Vault Card!",
+        cashVaultLabel: "💵 Cash Vault",
+        vaultWord: "Vault",
+        fromWord: "From",
+        freeWord: "Free",
+        savedWord: "Saved",
+        saveShortBtn: "+ Save",
+        useToCardBtn: "🔒 Use / To Card",
+        sourceCardWord: "Source Card",
+        fixedVaultWord: "Fixed Vault",
+        cashGoalWord: "Cash Goal",
+        moveFromWord: "Move from",
+        toCardWord: "Card",
+        fixedVaultDest: "🏦 Fixed Vault Destination:",
+        goalWithdrawWarning: "⚠️ Warning: Moving savings out of your Vault breaks your goal progress early. Reason + 4-digit PIN permission are required.",
+        amountPlaceholder: "Amount",
+        ratePlaceholder: "Rate",
+        goalReasonPlaceholder: "Reason to move/use savings (required)...",
+        confirmSavings: "Confirm Savings",
+        warningVerifyPin: "⚠️ Warning & Verify PIN",
+        budgetLimitPlaceholder: "Budget limit",
+        newCatPlaceholder: "e.g., Coffee, Metro, Remittance...",
+        cardNamePlaceholder: "Card Name (e.g. UniCredit, Postepay...)",
+        cardDigitsPlaceholder: "Last 4 digits (4568)",
+        initialBalancePlaceholder: "Initial Balance (0)",
+        pinGoalTitle: "Approve Vault Release",
+        pinGoalSub: "Enter your 4-digit PIN to release savings",
+        deleteDebtConfirm: "Delete this debt?",
+        removeFromGroceryConfirm: "from grocery split?",
+        removeWord: "Remove"
       },
       it: {
         walletTitle: 'Portafoglio',
@@ -3663,6 +3903,299 @@
         filterExpense: 'খরচ',
         filterTransfer: 'ট্রান্সফার',
         customLabel: 'নতুন'
+      },
+      rb: {
+        walletTitle: "Wallet",
+        totalBalanceLabel: "MOT BALANCE",
+        btnAdd: "+ Jog Koro",
+        btnExpense: "− Khoroch",
+        btnTransfer: "⇄ Transfer",
+        recentActivity: "Samprotik Len-den",
+        allCards: "Shob Card",
+        onlySuffix: "Shudhu",
+        allCategories: "Shob Category",
+        searchPlaceholder: "Note ba category khujo...",
+        notePlaceholder: "Note lekho (chaile)...",
+        addMoneyTitle: "Taka Jog Koro",
+        addExpenseTitle: "Khoroch Lekho",
+        transferTitle: "Card Theke Card-e Transfer",
+        editIncomeTitle: "Aay Edit Koro",
+        editExpenseTitle: "Khoroch Edit Koro",
+        editTransferTitle: "Transfer Edit Koro",
+        addToCardBtn: "Card-e Jog Koro",
+        sendExpenseBtn: "Khoroch Save Koro",
+        completeTransferBtn: "Transfer Shesh Koro",
+        saveChangesBtn: "Poriborton Save Koro",
+        toCard: "Je Card-e Jabe (Receiver)",
+        chargeType: "Charge-er Dhoron",
+        inclusiveCharge: "Inclusive (charge mot takar bhitore)",
+        exclusiveCharge: "Exclusive (taka + alada charge)",
+        serviceCharge: "Service Charge",
+        editTxBtn: "✏️ Len-den Edit Koro",
+        deleteTxBtn: "🗑️ Len-den Delete Koro",
+        newCatTitle: "Notun Category",
+        catNameLabel: "Category-r Naam",
+        pickIconLabel: "Icon Bachai Koro",
+        createCatBtn: "Category Banao",
+        settingsTitle: "Wallet Settings",
+        backToMenuBtn: "Menu",
+        tabBudgetGoals: "Budget o Goal",
+        tabCards: "Amar Card",
+        tabAnalytics: "Hisab o Tulona",
+        tabAppearance: "Theme o Bhasha",
+        tabSecurity: "PIN Lock",
+        tabBackup: "Backup o Shob PDF",
+        subTabBudgets: "Category Budget",
+        subTabGoals: "Savings Goal",
+        setBudgetTitle: "Mashe Category Budget Set Koro",
+        saveBudgetBtn: "Category Budget Save Koro",
+        createGoalTitle: "+ Savings Goal Banao",
+        saveGoalBtn: "Goal Save Koro",
+        analyticsCardLabel: "Card Bachai",
+        analyticsCurrencyLabel: "Currency",
+        analyticsPeriodLabel: "Shomoy",
+        analyticsFlowLabel: "Len-den-er Dhoron",
+        periodMonthly: "Mashik",
+        periodDaily: "Protidin",
+        selectMonthLabel: "Mash",
+        selectDateLabel: "Tarikh",
+        prevVsCurrTitle: "Ager Mash vs Cholti Mash",
+        allReportLabel: "Pura Wallet Statement (Shob Card)",
+        downloadAllPdfBtn: "📄 Shob Card-er Summary PDF Download",
+        changeCardDesignTitle: "Card-er Design Bodlao",
+        updateDesignBtn: "Design Update Koro",
+        designBtnLabel: "🎨 Design",
+        removeBtnLabel: "Shorao",
+        pinLockTitle: "4-Digit App PIN",
+        pinEnabledStatus: "Chalu — app khulle o goal tulte PIN lagbe",
+        pinDisabledStatus: "Bondho — PIN chara khulbe",
+        recoveryKeyLabel: "Gopon Recovery Code (PIN bhule gele)",
+        saveKeyBtn: "Save",
+        recoveryKeyHint: "Ei recovery code chara keu PIN bypass korte parbe na.",
+        recoverySavedMsg: "Recovery code save hoyeche!",
+        recoveryPromptMsg: "PIN unlock o bondho korte gopon Recovery Code lekho:",
+        recoveryWrongMsg: "Bhul recovery code! Dhukte parba na.",
+        changePinBtn: "🔑 4-Digit PIN Bodlao",
+        lockNowBtn: "🔒 Ekhoni Lock Koro",
+        pinEnterTitle: "PIN Dao",
+        pinEnterSub: "Chalu rakhte 4-digit PIN dao",
+        pinCreateTitle: "4-Digit PIN Banao",
+        pinCreateSub: "iPhone passcode-er moto 4-ta number bachai koro",
+        pinConfirmTitle: "PIN Abar Dao",
+        pinConfirmSub: "Ek-i 4-ta number abar lekho",
+        pinMismatch: "PIN mile nai. Abar cheshta koro",
+        pinWrong: "Bhul PIN. Abar cheshta koro",
+        pinSetSuccess: "4-digit PIN lock chalu hoyeche!",
+        pinOffSuccess: "PIN lock bondho hoyeche",
+        pinUnlockWithRecoveryBtn: "🔑 Recovery Key",
+        pinCancelBtn: "Cancel",
+        addNewCardTitle: "+ Notun Card Jog Koro",
+        pickDesign: "Card-er Design Bachai Koro",
+        saveCardBtn: "Card Save Koro",
+        chooseTheme: "App-er Theme Bachai Koro",
+        chooseLang: "Bhasha Bachai Koro (Language)",
+        appearanceTitle: "Theme o Bhasha",
+        copyBackupLabel: "1. Encrypted Backup",
+        copyBackupBtn: "🔐 Encrypted Backup Copy Koro",
+        dangerZone: "Danger Zone",
+        resetWalletBtn: "♻️ Shob Balance 0 Koro",
+        selectCatFirst: "Age uporer bar theke ekta category bachai koro!",
+        validAmountErr: "0-er beshi thik amount lekho",
+        insufficientBal: "Balance kom ache!",
+        vaultLockedErr: "Free balance-er beshi hobe na! Vault-er taka lock kora.",
+        txDeclined: "Len-den Holo Na",
+        completed: "Shesh Hoyeche!",
+        noTxFound: "Kono len-den nai. Uporer + Jog ba − Khoroch chap dao.",
+        noMatchFound: "Search/filter-e kono len-den mile nai.",
+        currentBalance: "Ekhonkar Balance",
+        filterAll: "Shob",
+        filterAdded: "Jog",
+        filterExpense: "Khoroch",
+        filterTransfer: "Transfer",
+        customLabel: "Notun",
+        navHome: "Home",
+        navAnalytics: "Hisab",
+        navCards: "Card",
+        navDebt: "Dhar",
+        navSettings: "Settings",
+        backHomeBtn: "🏠 Home",
+        remindersBtn: "🔔 Reminder",
+        remindersHeading: "🔔 Reminder",
+        reminderLabel: "Reminder",
+        dateLabel: "Tarikh",
+        saveReminderBtn: "Reminder Save Koro",
+        reminderPlaceholder: "jemon: Basha Bhara, DPS, Dhar-er Taka",
+        undoBtn: "Undo",
+        undoLastEntry: "↩ Shesh entry Undo koro",
+        quickNasta: "☕ Nasta −€3",
+        quickIncentive: "💰 Incentive +€3",
+        quickDuty: "✅ Duty-r Din",
+        monthlyBtn: "📅 Mashik",
+        quickRent: "🏠 Basha Bhara −€150",
+        quickSalary: "💶 Beton +€1100",
+        quickDps: "🏦 DPS ৳6000",
+        quickCharge: "🏦 Charge −",
+        selectedCard: "Bachai Kora Card",
+        resetBtn: "Reset",
+        foundSuffix: "pawa geche",
+        rateLabel: "Rate",
+        exchangeRateLabel: "Exchange Rate (1 EUR = ?)",
+        netFlow: "Net Hisab",
+        googleSyncTitle: "☁️ Google Sync",
+        googleSignIn: "Google diye Sign in",
+        googleSignOut: "Sign out",
+        backupMeta: "Shob PDF, encrypted backup o reset",
+        activeBudgets: "Chalu Budget",
+        budgetsWord: "Budget",
+        budgetWord: "Budget",
+        goalWord: "goal",
+        goalsWord: "goal",
+        cardWord: "card",
+        cardsWord: "card",
+        cardsMetaSuffix: "Jog, sajano ba style",
+        analyticsMeta: "Currency onujayi chart, din/mash o mash-er parthokko",
+        noBudgetsSet: "Kono",
+        budgetsSetFor: "budget set kora nai, mash:",
+        leftWord: "Baki",
+        overWord: "Beshi",
+        spentWord: "Khoroch hoyeche",
+        goalNamePlaceholder: "Goal-er naam (jemon: Dhaka Trip, Emergency...)",
+        vaultCardOption: "🏦 Vault Card",
+        cashVaultOption: "💵 Cash Vault",
+        targetPlaceholder: "Target",
+        fixedTargetLabel: "Fixed Target / Vault Card (shob savings ekhane jabe)",
+        setDefaultBtn: "⭐ Default Koro",
+        addNewCardPlain: "Notun Card Jog Koro",
+        donutTitleInitial: "Category-r Bhag (Pie)",
+        donutSubInitial: "0 category",
+        barTitleInitial: "Category Bar Hisab",
+        barSubInitial: "Amount onujayi sajano",
+        categoriesWord: "category",
+        pieWord: "Pie",
+        barsWord: "Bar",
+        noRecordsWord: "Kono",
+        recordsInWord: "record nai,",
+        forSelectionWord: "ei bachai-e.",
+        noBarData: "Bar hisab nai, currency:",
+        prevWord: "Ager",
+        currWord: "Cholti",
+        sameWord: "Ek-i",
+        moreSpent: "Beshi khoroch",
+        moreAdded: "Beshi jog",
+        lessSpent: "Kom khoroch",
+        lessAdded: "Kom jog",
+        noCompareWord: "Kono",
+        compareTxInWord: "len-den nai",
+        exportCsvBtn: "⬇️ Excel / CSV Report Download",
+        downloadBackupBtn: "⬇️ Backup File Download",
+        pasteBackupLabel: "2. Encrypted Backup Paste o Decrypt",
+        pasteBtn: "Paste",
+        decryptedPreviewLabel: "Decrypt Kora JSON Preview",
+        uploadBackupBtn: "⬆️ Backup File Upload",
+        restoreBackupBtn: "🔓 Backup Restore",
+        backupPastePlaceholder: "Encrypted lekha ekhane paste hobe...",
+        tabDebtGrocery: "Dhar o Grocery",
+        debtTrackerTitle: "📒 Dhar-er Hisab",
+        addDebtBtn: "+ Dhar Jog Koro",
+        addNewDebt: "Notun Dhar Jog Koro",
+        fromWhom: "Kar kach theke?",
+        nameLabel: "Naam",
+        amountLabel: "Amount",
+        currencyLabel: "Currency",
+        dateTakenLabel: "Neoyar tarikh",
+        reasonOptionalLabel: "Karon (chaile)",
+        saveDebtBtn: "Dhar Save Koro",
+        payDebtTitle: "Dhar-er Taka Dao",
+        paidAmountLabel: "Joto taka dile",
+        paidFromLabel: "Kotha theke dile",
+        paymentDateLabel: "Taka deoyar tarikh",
+        savePaymentBtn: "Payment Save Koro",
+        myDebtsSummary: "Amar Dhar (khulte/bondho korte chap dao)",
+        archiveSummary: "📦 Archive — shodh hoye jawa dhar (chap dao)",
+        grocerySplitTitle: "🛒 Grocery Bhag (Roommate)",
+        addGroceryEntryBtn: "+ Grocery Entry Jog Koro",
+        groceryEntryTitle: "Grocery Entry",
+        whoseEntryLabel: "Kar entry?",
+        roommateTotalOption: "Roommate-er ei mash-er mot",
+        mySharedGroceryOption: "Amar shared grocery (nije lekha)",
+        totalThisMonthSuffix: "ei mash-er mot",
+        amountEurLabel: "Amount (€)",
+        saveBtn: "Save",
+        addGroceryPersonBtn: "+ Grocery Bhag-e Manush Jog Koro",
+        addGroceryPersonTitle: "Grocery-r Manush Jog Koro",
+        groceryPersonHelp: "3 jon ba tar beshi manush grocery bhag korle. Tarpor Grocery Entry diye protteker ei mash-er mot boshao. Nijer personal grocery bhag-er baire thakbe.",
+        savePersonBtn: "Manush Save Koro",
+        namePlaceholder: "Naam",
+        debtReasonPlaceholder: "Keno niyechile?",
+        monthlySummaryTitle: "📅 Mash-er Hisab",
+        incomeWord: "Aay",
+        expenseWord: "Khoroch",
+        netWord: "Net",
+        overByWord: "beshi hoyeche",
+        reminderHeading: "🔔 Reminder",
+        doneBtn: "Hoye geche",
+        deleteBtn: "Delete",
+        noReminders: "Ekhono kono reminder nai.",
+        overdueSuffix: "deri hoye geche",
+        dueToday: "ajkei dite hobe",
+        dueInPrefix: "baki ache",
+        dayWord: "din",
+        daysWord: "din",
+        clearedWord: "✅ Shodh hoye geche",
+        leftSuffix: "baki",
+        ofWord: "mot",
+        viaWord: "diye",
+        payBtn: "Taka Dao",
+        noActiveDebt: "Chalu dhar nai. Dhar Jog Koro chap dao.",
+        nothingCleared: "Ekhono kichu shodh hoy nai.",
+        meSharedGrocery: "Ami (Shared Grocery)",
+        roommateMonthlyTotal: "Roommate (mash-er mot)",
+        settleWord: "Hisab Milao",
+        roommateGivesMe: "Roommate amake dibe",
+        iGiveRoommate: "Ami roommate-ke dibo",
+        equalWord: "Soman",
+        monthlyTotalSuffix: "(mash-er mot)",
+        totalWord: "Mot",
+        peopleWord: "jon",
+        sharePerPerson: "Protteker bhag",
+        overpaidWord: "beshi diyeche",
+        underpaidWord: "kom diyeche",
+        settledWord: "hisab mila",
+        shouldGetBack: "(ferot pabe)",
+        shouldGive: "(dite hobe)",
+        givesWord: "dibe",
+        meWord: "Ami",
+        roommateWord: "Roommate",
+        noGoals: "Ekhono savings goal nai. Fixed Vault Card diye ekta banao!",
+        cashVaultLabel: "💵 Cash Vault",
+        vaultWord: "Vault",
+        fromWord: "Kotha theke",
+        freeWord: "Free",
+        savedWord: "Save hoyeche",
+        saveShortBtn: "+ Save",
+        useToCardBtn: "🔒 Use / Card-e Nao",
+        sourceCardWord: "Source Card",
+        fixedVaultWord: "Fixed Vault",
+        cashGoalWord: "Cash Goal",
+        moveFromWord: "Sorano hobe",
+        toCardWord: "Card",
+        fixedVaultDest: "🏦 Fixed Vault-e Jabe:",
+        goalWithdrawWarning: "⚠️ Shabdhan: Vault theke savings sorale goal-er progress agei bhenge jabe. Karon + 4-digit PIN lagbe.",
+        amountPlaceholder: "Amount",
+        ratePlaceholder: "Rate",
+        goalReasonPlaceholder: "Savings sorano/use korar karon (lagbei)...",
+        confirmSavings: "Savings Confirm Koro",
+        warningVerifyPin: "⚠️ Shabdhan o PIN Dao",
+        budgetLimitPlaceholder: "Budget limit",
+        newCatPlaceholder: "jemon: Coffee, Metro, Remittance...",
+        cardNamePlaceholder: "Card-er Naam (jemon UniCredit, Postepay...)",
+        cardDigitsPlaceholder: "Shesh 4 digit (4568)",
+        initialBalancePlaceholder: "Shurur Balance (0)",
+        pinGoalTitle: "Vault Theke Taka Charar Onumoti",
+        pinGoalSub: "Savings charte 4-digit PIN dao",
+        deleteDebtConfirm: "Ei dhar delete korba?",
+        removeFromGroceryConfirm: "-ke grocery bhag theke shoraba?",
+        removeWord: "Shorao"
       }
     };
 
@@ -3868,7 +4401,7 @@
     function getDefaultState() {
       return {
         theme: 'light',
-        lang: 'en',
+        lang: pfSavedLanguage() || 'en',
         hideTotalBalance: false,
         hideActivityBalances: false,
         pinEnabled: false,
@@ -3929,6 +4462,7 @@
     let homeActivityFilter = 'all';
     let homeSearchQuery = '';
     let homeCategoryFilter = 'all';
+    let homeMonthFilter = '';
     let entryMode = 'add';
     let editingTxId = null;
     let selectedActionTxId = null;
@@ -3963,6 +4497,15 @@
     function t(key) {
       const langDict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
       return langDict[key] || TRANSLATIONS.en[key] || key;
+    }
+
+    // Roman Bangla (prepared-9): explicit language choice also kept in its own
+    // key so it survives reload and syncs with the other pocketflow* keys.
+    function pfSavedLanguage() {
+      try {
+        const v = localStorage.getItem('pocketflow_language');
+        return ['en', 'it', 'es', 'bn', 'rb'].indexOf(v) >= 0 ? v : null;
+      } catch (e) { return null; }
     }
 
     function normalizeGoalObject(g) {
@@ -4032,6 +4575,8 @@
           if (parsed && Array.isArray(parsed.cards) && parsed.cards.length > 0) {
             if (!parsed.theme) parsed.theme = parsed.darkMode ? 'dark' : 'light';
             if (!parsed.lang) parsed.lang = 'en';
+            const pfLang = pfSavedLanguage();
+            if (pfLang) parsed.lang = pfLang;
             const legacyHide = Boolean(parsed.hideBalances);
             parsed.hideTotalBalance = parsed.hideTotalBalance !== undefined ? Boolean(parsed.hideTotalBalance) : legacyHide;
             parsed.hideActivityBalances = parsed.hideActivityBalances !== undefined ? Boolean(parsed.hideActivityBalances) : legacyHide;
@@ -4071,6 +4616,62 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if(window.__pfSync) window.__pfSync();
       } catch (e) {}
+    }
+
+    // One-step undo (in memory only; not saved or synced, so reload clears it).
+    // Snapshot covers cards + transactions + goals; other settings are untouched.
+    let pfUndoState = null;
+    function pfUndoCapture() {
+      return JSON.stringify({ cards: state.cards, transactions: state.transactions, goals: state.goals || [] });
+    }
+    function pfUndoFingerprint() {
+      return state.transactions.map(tx => tx.id).join('|') + '#' +
+        state.cards.map(c => c.id + ':' + Number(c.balance)).join('|');
+    }
+    function pfUndoCommit(snapshot, label) {
+      if (!snapshot) return;
+      pfUndoState = { snapshot: snapshot, label: label || 'last entry', fingerprint: pfUndoFingerprint() };
+      pfUndoUpdateButton();
+    }
+    function pfUndoClear() {
+      pfUndoState = null;
+      pfUndoUpdateButton();
+    }
+    function pfUndoUpdateButton() {
+      const btn = document.getElementById('undoLastBtn');
+      if (!btn) return;
+      if (pfUndoState) {
+        btn.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = '↩ ' + t('undoBtn') + ' ' + pfUndoState.label;
+      } else {
+        btn.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = t('undoLastEntry');
+      }
+    }
+    function pfUndoPerform() {
+      if (!pfUndoState) return;
+      // Refuse if anything changed balances/transactions since the entry,
+      // so undo can never wipe a later action (e.g. a debt payment).
+      if (pfUndoFingerprint() !== pfUndoState.fingerprint) {
+        pfUndoClear();
+        showToast('Undo no longer available — data changed after that entry', true);
+        return;
+      }
+      const label = pfUndoState.label;
+      let snap = null;
+      try { snap = JSON.parse(pfUndoState.snapshot); } catch (e) {}
+      pfUndoState = null;
+      if (!snap) { pfUndoUpdateButton(); return; }
+      state.cards = snap.cards;
+      state.transactions = snap.transactions;
+      state.goals = snap.goals;
+      if (activeCardIndex >= state.cards.length) activeCardIndex = Math.max(0, state.cards.length - 1);
+      saveState();
+      refreshAll(false);
+      pfUndoUpdateButton();
+      showToast('Undone: ' + label);
     }
 
     function triggerHaptic() {
@@ -4284,7 +4885,7 @@
       const selectedMonth = document.getElementById('budgetMonthInput')?.value || getLocalYearMonth(new Date());
 
       if (headingEl) {
-        headingEl.textContent = `${selectedCurr} Budgets • ${formatMonthLabel(selectedMonth)}`;
+        headingEl.textContent = `${selectedCurr} ${t('budgetsWord')} • ${formatMonthLabel(selectedMonth)}`;
       }
 
       const matchingBudgets = (state.budgets || []).filter(
@@ -4292,7 +4893,7 @@
       );
 
       if (matchingBudgets.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center;padding:16px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">No ${selectedCurr} budgets set for ${formatMonthLabel(selectedMonth)}.</div>`;
+        listEl.innerHTML = `<div style="text-align:center;padding:16px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">${t('noBudgetsSet')} ${selectedCurr} ${t('budgetsSetFor')} ${formatMonthLabel(selectedMonth)}.</div>`;
         return;
       }
 
@@ -4304,10 +4905,10 @@
         const pct = limitAmt > 0 ? Math.min(100, Math.round((spentAmt / limitAmt) * 100)) : 0;
 
         let barColor = 'var(--emerald)';
-        let badgeHtml = `<span style="color:var(--emerald);font-weight:800;">Left ${formatMoney(diffAmt, b.currency, true)}</span>`;
+        let badgeHtml = `<span style="color:var(--emerald);font-weight:800;">${t('leftWord')} ${formatMoney(diffAmt, b.currency, true)}</span>`;
         if (diffAmt < 0) {
           barColor = 'var(--danger)';
-          badgeHtml = `<span style="color:var(--danger);font-weight:800;">Over ${formatMoney(Math.abs(diffAmt), b.currency, true)}</span>`;
+          badgeHtml = `<span style="color:var(--danger);font-weight:800;">${t('overWord')} ${formatMoney(Math.abs(diffAmt), b.currency, true)}</span>`;
         } else if (pct >= 80) {
           barColor = '#f59e0b';
         }
@@ -4322,8 +4923,8 @@
               </div>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);font-weight:700;font-variant-numeric:tabular-nums;">
-              <span>Budget: ${formatMoney(limitAmt, b.currency, true)}</span>
-              <span>Spent: ${formatMoney(spentAmt, b.currency, true)}</span>
+              <span>${t('budgetWord')}: ${formatMoney(limitAmt, b.currency, true)}</span>
+              <span>${t('spentWord')}: ${formatMoney(spentAmt, b.currency, true)}</span>
             </div>
             <div class="budget-progress-track">
               <div class="budget-progress-fill" style="width:${pct}%;background:${barColor};"></div>
@@ -4350,7 +4951,7 @@
       reconcileVaultReservesWithCards();
       const goals = state.goals || [];
       if (goals.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center;padding:18px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">No savings goals yet. Create one with a fixed Vault Card!</div>`;
+        listEl.innerHTML = `<div style="text-align:center;padding:18px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">${t('noGoals')}</div>`;
         return;
       }
 
@@ -4365,12 +4966,12 @@
         const isVault = g.custody !== 'cash';
         const vaultCard = (state.cards || []).find(c => c.id === g.targetCardId) || (state.cards && state.cards[0]);
         const custodyLabel = !isVault
-          ? '💵 Cash Vault'
-          : `🏦 Vault: ${vaultCard ? `${escapeHtml(vaultCard.name)} (••${vaultCard.digits || '0000'})` : 'Card'}`;
+          ? t('cashVaultLabel')
+          : `🏦 ${t('vaultWord')}: ${vaultCard ? `${escapeHtml(vaultCard.name)} (••${vaultCard.digits || '0000'})` : t('toCardWord')}`;
 
         const sourceCardOptionsHtml = (state.cards || []).map(c => {
           const freeBal = getFreeSpendableBalance(c);
-          return `<option value="${c.id}">From: ${escapeHtml(c.name)} (${c.currency}) • Free ${formatMoney(freeBal, c.currency, true)}</option>`;
+          return `<option value="${c.id}">${t('fromWord')}: ${escapeHtml(c.name)} (${c.currency}) • ${t('freeWord')} ${formatMoney(freeBal, c.currency, true)}</option>`;
         }).join('');
 
         return `
@@ -4383,7 +4984,7 @@
                   <span class="goal-custody-pill">${custodyLabel}</span>
                 </div>
                 <div style="font-size:12px;color:var(--text-secondary);font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;">
-                  Saved: <span style="color:var(--emerald);">${formatMoney(saved, g.currency, true)}</span> / ${formatMoney(target, g.currency, true)} (${pct}%)
+                  ${t('savedWord')}: <span style="color:var(--emerald);">${formatMoney(saved, g.currency, true)}</span> / ${formatMoney(target, g.currency, true)} (${pct}%)
                 </div>
               </div>
               <button type="button" class="order-btn" data-del-goal="${g.id}" title="Delete goal" style="color:var(--danger);">✕</button>
@@ -4394,8 +4995,8 @@
             </div>
 
             <div style="display:flex;gap:8px;">
-              <button type="button" class="pill-btn pill-add" style="flex:1;min-height:38px;padding:8px 10px;font-size:12px;" data-goal-op="deposit" data-goal-id="${g.id}">+ Save</button>
-              <button type="button" class="pill-btn pill-expense" style="flex:1;min-height:38px;padding:8px 10px;font-size:12px;" data-goal-op="withdraw" data-goal-id="${g.id}">🔒 Use / To Card</button>
+              <button type="button" class="pill-btn pill-add" style="flex:1;min-height:38px;padding:8px 10px;font-size:12px;" data-goal-op="deposit" data-goal-id="${g.id}">${t('saveShortBtn')}</button>
+              <button type="button" class="pill-btn pill-expense" style="flex:1;min-height:38px;padding:8px 10px;font-size:12px;" data-goal-op="withdraw" data-goal-id="${g.id}">${t('useToCardBtn')}</button>
             </div>
 
             ${isActionOpen ? `
@@ -4403,32 +5004,32 @@
                 <div style="font-size:11.5px;font-weight:800;color:var(--text-secondary);">
                   ${activeGoalActionType === 'deposit'
                     ? (isVault
-                        ? `Source Card ➔ Fixed Vault: ${vaultCard ? vaultCard.name : 'Card'} (${g.currency})`
-                        : `Source Card ➔ Cash Goal: ${escapeHtml(g.name)} (${g.currency})`)
-                    : `Move from ${isVault && vaultCard ? vaultCard.name : g.name} (${g.currency}) ➔ Card`}
+                        ? `${t('sourceCardWord')} ➔ ${t('fixedVaultWord')}: ${vaultCard ? vaultCard.name : t('toCardWord')} (${g.currency})`
+                        : `${t('sourceCardWord')} ➔ ${t('cashGoalWord')}: ${escapeHtml(g.name)} (${g.currency})`)
+                    : `${t('moveFromWord')} ${isVault && vaultCard ? vaultCard.name : g.name} (${g.currency}) ➔ ${t('toCardWord')}`}
                 </div>
                 ${activeGoalActionType === 'deposit' ? `
                   <select class="form-select" id="goalCardPick_${g.id}">
                     ${sourceCardOptionsHtml}
                   </select>
                   ${isVault && vaultCard ? `
-                    <div class="goal-vault-info">🏦 Fixed Vault Destination: <strong>${escapeHtml(vaultCard.name)} (${vaultCard.currency})</strong></div>
+                    <div class="goal-vault-info">${t('fixedVaultDest')} <strong>${escapeHtml(vaultCard.name)} (${vaultCard.currency})</strong></div>
                   ` : ''}
                 ` : `
                   <div class="goal-lock-notice">
-                    ⚠️ Warning: Moving savings out of your Vault breaks your goal progress early. Reason + 4-digit PIN permission are required.
+                    ${t('goalWithdrawWarning')}
                   </div>
                 `}
                 <div class="form-row" style="gap:8px;">
-                  <input type="number" step="any" class="form-input" id="goalAmtInput_${g.id}" placeholder="Amount" />
-                  <input type="number" step="any" class="form-input" id="goalRateInput_${g.id}" value="1" placeholder="Rate" style="max-width:86px;" />
+                  <input type="number" step="any" class="form-input" id="goalAmtInput_${g.id}" placeholder="${t('amountPlaceholder')}" />
+                  <input type="number" step="any" class="form-input" id="goalRateInput_${g.id}" value="1" placeholder="${t('ratePlaceholder')}" style="max-width:86px;" />
                 </div>
                 ${activeGoalActionType === 'withdraw' ? `
-                  <input type="text" class="form-input" id="goalReasonInput_${g.id}" placeholder="Reason to move/use savings (required)..." />
+                  <input type="text" class="form-input" id="goalReasonInput_${g.id}" placeholder="${t('goalReasonPlaceholder')}" />
                 ` : ''}
                 <div id="goalRateHint_${g.id}" style="font-size:11px;color:var(--text-secondary);"></div>
                 <button type="button" class="pill-btn ${activeGoalActionType === 'deposit' ? 'pill-add' : 'pill-expense'} settings-submit-btn" data-confirm-goal="${g.id}">
-                  ${activeGoalActionType === 'deposit' ? 'Confirm Savings' : '⚠️ Warning & Verify PIN'}
+                  ${activeGoalActionType === 'deposit' ? t('confirmSavings') : t('warningVerifyPin')}
                 </button>
               </div>
             ` : ''}
@@ -4542,6 +5143,7 @@
         return;
       }
 
+      const undoSnap = pfUndoCapture();
       const cardAdded = amt / effectiveRate;
       const nextSaved = Math.max(0, currentSaved - amt);
 
@@ -4578,6 +5180,7 @@
 
       activeGoalActionId = null;
       pendingGoalWithdraw = null;
+      pfUndoCommit(undoSnap, 'goal release');
       saveState();
       playApplePaySuccessSound();
       triggerHaptic();
@@ -4616,6 +5219,7 @@
           return;
         }
 
+        const undoSnap = pfUndoCapture();
         const isVault = rawGoal.custody !== 'cash';
         const vaultCard = (state.cards || []).find(c => c.id === rawGoal.targetCardId) || sourceCard;
         const goalAdded = amt * rate;
@@ -4659,6 +5263,7 @@
         });
 
         activeGoalActionId = null;
+        pfUndoCommit(undoSnap, 'goal save');
         saveState();
         playApplePaySuccessSound();
         triggerHaptic();
@@ -4803,8 +5408,8 @@
         recoveryBtn.style.display = 'inline-block';
       } else if (mode === 'goal_unlock') {
         iconEl.textContent = '🎯';
-        titleEl.textContent = 'Approve Vault Release';
-        subEl.textContent = customSubText || 'Enter your 4-digit PIN to release savings';
+        titleEl.textContent = t('pinGoalTitle');
+        subEl.textContent = customSubText || t('pinGoalSub');
         cancelBtn.style.display = 'inline-block';
         recoveryBtn.style.display = 'inline-block';
       } else if (mode === 'setup_new') {
@@ -4958,16 +5563,16 @@
       if (bgMeta) {
         const bCount = (state.budgets || []).length;
         const gCount = (state.goals || []).length;
-        bgMeta.textContent = `${bCount} budget${bCount === 1 ? '' : 's'} • ${gCount} goal${gCount === 1 ? '' : 's'}`;
+        bgMeta.textContent = `${bCount} ${t('budgetWord').toLowerCase()} • ${gCount} ${gCount === 1 ? t('goalWord') : t('goalsWord')}`;
       }
 
       const cardCount = Array.isArray(state.cards) ? state.cards.length : 0;
       if (cardsMeta) {
-        cardsMeta.textContent = `${cardCount} card${cardCount === 1 ? '' : 's'} • Add, reorder or style`;
+        cardsMeta.textContent = `${cardCount} ${cardCount === 1 ? t('cardWord') : t('cardsWord')} • ${t('cardsMetaSuffix')}`;
       }
 
       if (anaMeta) {
-        anaMeta.textContent = `Per-currency charts, daily/monthly & month diff`;
+        anaMeta.textContent = t('analyticsMeta');
       }
 
       const themeObj = APP_THEMES.find(th => th.id === state.theme) || APP_THEMES[0];
@@ -4983,6 +5588,8 @@
     }
 
     function showSettingsMenuHub() {
+      const syncBox = document.getElementById('googleSyncBox');
+      if (syncBox) syncBox.style.display = '';
       const menuGrid = document.getElementById('settingsMenuGrid');
       const panelWrapper = document.getElementById('settingsActivePanelWrapper');
       if (menuGrid) {
@@ -5012,10 +5619,12 @@
         appearanceTab: t('tabAppearance'),
         securityTab: t('tabSecurity'),
         backupTab: t('tabBackup'),
-        debtTab: 'Debt & Grocery'
+        debtTab: t('tabDebtGrocery')
       };
 
       if (menuGrid) menuGrid.style.display = 'none';
+      const syncBox = document.getElementById('googleSyncBox');
+      if (syncBox) syncBox.style.display = 'none';
       if (panelWrapper) panelWrapper.style.display = 'block';
       if (titleEl) titleEl.textContent = labelMap[panelId] || t('settingsTitle');
 
@@ -5268,12 +5877,12 @@
       const donutTitle = document.getElementById('donutChartTitle');
       const donutSub = document.getElementById('donutChartSub');
       const donutContainer = document.getElementById('donutChartContainer');
-      if (donutTitle) donutTitle.textContent = `${flowLabelMap[analyticsFlow]} Pie (${displayCurrency})`;
-      if (donutSub) donutSub.textContent = `${rankedCats.length} categories`;
+      if (donutTitle) donutTitle.textContent = `${flowLabelMap[analyticsFlow]} ${t('pieWord')} (${displayCurrency})`;
+      if (donutSub) donutSub.textContent = `${rankedCats.length} ${t('categoriesWord')}`;
 
       if (donutContainer) {
         if (rankedCats.length === 0 || flowTotal <= 0) {
-          donutContainer.innerHTML = `<div style="text-align:center;padding:16px 8px;color:var(--text-secondary);font-size:12.5px;">No ${flowLabelMap[analyticsFlow].toLowerCase()} records in ${displayCurrency} for this selection.</div>`;
+          donutContainer.innerHTML = `<div style="text-align:center;padding:16px 8px;color:var(--text-secondary);font-size:12.5px;">${t('noRecordsWord')} ${flowLabelMap[analyticsFlow].toLowerCase()} ${t('recordsInWord')} ${displayCurrency} ${t('forSelectionWord')}</div>`;
         } else {
           let currentDeg = 0;
           const segments = rankedCats.map((item, idx) => {
@@ -5316,12 +5925,12 @@
       const barTitle = document.getElementById('barChartTitle');
       const barSub = document.getElementById('barChartSub');
       const barContainer = document.getElementById('barChartContainer');
-      if (barTitle) barTitle.textContent = `${flowLabelMap[analyticsFlow]} Bars (${displayCurrency})`;
+      if (barTitle) barTitle.textContent = `${flowLabelMap[analyticsFlow]} ${t('barsWord')} (${displayCurrency})`;
       if (barSub) barSub.textContent = analyticsPeriod === 'monthly' ? formatMonthLabel(monthVal) : dateVal;
 
       if (barContainer) {
         if (rankedCats.length === 0 || flowTotal <= 0) {
-          barContainer.innerHTML = `<div style="text-align:center;padding:16px 8px;color:var(--text-secondary);font-size:12.5px;">No bar data available in ${displayCurrency}.</div>`;
+          barContainer.innerHTML = `<div style="text-align:center;padding:16px 8px;color:var(--text-secondary);font-size:12.5px;">${t('noBarData')} ${displayCurrency}.</div>`;
         } else {
           const maxAmt = rankedCats[0].amount || 1;
           barContainer.innerHTML = `<div class="bar-chart-list">` + rankedCats.map((item, idx) => {
@@ -5425,20 +6034,20 @@
       if (!listEl) return;
 
       if (rows.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center;padding:12px 8px;color:var(--text-secondary);font-size:12px;">No ${flowLabelName(targetFlow).toLowerCase()} transactions (${currency}) in ${formatMonthLabel(prevMonthKey)} or ${formatMonthLabel(currMonthKey)}.</div>`;
+        listEl.innerHTML = `<div style="text-align:center;padding:12px 8px;color:var(--text-secondary);font-size:12px;">${t('noCompareWord')} ${flowLabelName(targetFlow).toLowerCase()} ${t('compareTxInWord')} (${currency}) ${formatMonthLabel(prevMonthKey)} / ${formatMonthLabel(currMonthKey)}.</div>`;
         return;
       }
 
       listEl.innerHTML = rows.map(r => {
         const sign = r.diff > 0 ? '+' : r.diff < 0 ? '−' : '';
         let badgeCls = 'neutral';
-        let statusNote = 'Same';
+        let statusNote = t('sameWord');
         if (r.diff > 0) {
           badgeCls = isExpenseCompare ? 'up-bad' : 'up-good';
-          statusNote = isExpenseCompare ? 'More spent' : 'More added';
+          statusNote = isExpenseCompare ? t('moreSpent') : t('moreAdded');
         } else if (r.diff < 0) {
           badgeCls = isExpenseCompare ? 'down-good' : 'down-bad';
-          statusNote = isExpenseCompare ? 'Less spent' : 'Less added';
+          statusNote = isExpenseCompare ? t('lessSpent') : t('lessAdded');
         }
 
         return `
@@ -5446,7 +6055,7 @@
             <div style="min-width:0;">
               <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.icon} ${escapeHtml(r.name)}</div>
               <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
-                Prev: ${formatMoney(r.prevAmt, currency, true)} • Curr: ${formatMoney(r.currAmt, currency, true)}
+                ${t('prevWord')}: ${formatMoney(r.prevAmt, currency, true)} • ${t('currWord')}: ${formatMoney(r.currAmt, currency, true)}
               </div>
             </div>
             <div style="text-align:right;flex-shrink:0;">
@@ -5500,7 +6109,7 @@
     }
 
     function applyTranslations() {
-      document.documentElement.lang = state.lang || 'en';
+      document.documentElement.lang = state.lang === 'rb' ? 'bn' : (state.lang || 'en');
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -5513,6 +6122,17 @@
       if (stmtSearch) stmtSearch.placeholder = t('searchPlaceholder');
       const noteInput = document.getElementById('entryNoteInput');
       if (noteInput) noteInput.placeholder = t('notePlaceholder');
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+      });
+
+      const monthlyToggle = document.getElementById('monthlyToggleBtn');
+      const monthlyRow = document.getElementById('monthlyQuickRow');
+      if (monthlyToggle && monthlyRow) {
+        monthlyToggle.textContent = t('monthlyBtn') + (monthlyRow.style.display === 'none' ? ' ▾' : ' ▴');
+      }
+      if (typeof pfUndoUpdateButton === 'function') pfUndoUpdateButton();
 
       renderSecurityTab();
       updateSettingsMenuSubtitles();
@@ -5551,6 +6171,7 @@
           btn.addEventListener('click', () => {
             triggerHaptic();
             state.lang = lg.code;
+            try { localStorage.setItem('pocketflow_language', lg.code); } catch (e) {}
             saveState();
             refreshAll(false);
             renderThemeAndLangGrids();
@@ -5754,24 +6375,29 @@
         if (homeCategoryFilter !== 'all' && tx.categoryId !== homeCategoryFilter) {
           return false;
         }
+        if (homeMonthFilter && getLocalYearMonthDay(new Date(tx.date)).slice(0, 7) !== homeMonthFilter) return false;
         if (q) {
           const catObj = state.categories.find(c => c.id === tx.categoryId);
           const catName = catObj ? catObj.name : (tx.categoryName || '');
           const cardObj = state.cards.find(c => c.id === tx.cardId);
           const cardName = cardObj ? cardObj.name : '';
-          const searchable = `${catName} ${tx.note || ''} ${cardName} ${tx.amount}`.toLowerCase();
+          const toCardObj = state.cards.find(c => c.id === tx.toCardId);
+          const dateText = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+          const searchable = `${catName} ${tx.categoryName || ''} ${tx.note || ''} ${cardName} ${toCardObj ? toCardObj.name : ''} ${tx.type || ''} ${dateText} ${tx.amount}`.toLowerCase();
           if (!searchable.includes(q)) return false;
         }
         return true;
       });
 
       if (filteredTxs.length === 0) {
-        const hasFilters = q || homeCategoryFilter !== 'all' || homeActivityFilter !== 'all';
+        const hasFilters = q || homeCategoryFilter !== 'all' || homeActivityFilter !== 'all' || !!homeMonthFilter;
+        const cntEl0=document.getElementById('homeSearchCount'); if(cntEl0) cntEl0.textContent = hasFilters ? '0 ' + t('foundSuffix') : '';
         list.innerHTML = `<div class="empty-state">${hasFilters ? t('noMatchFound') : t('noTxFound')}</div>`;
         return;
       }
 
-      filteredTxs.slice(0, 35).forEach((tx, index) => {
+      const cntEl=document.getElementById('homeSearchCount'); if(cntEl) cntEl.textContent = (q||homeCategoryFilter!=='all'||homeMonthFilter) ? filteredTxs.length+' '+t('foundSuffix') : '';
+      filteredTxs.slice(0, 80).forEach((tx, index) => {
         const card = state.cards.find(c => c.id === tx.cardId) || activeCard;
         const cat = state.categories.find(c => c.id === tx.categoryId) || { name: tx.categoryName || 'Entry', icon: tx.icon || '💳' };
         const dateStr = new Date(tx.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
@@ -5855,9 +6481,10 @@
       if (idx === -1) return;
       const tx = state.transactions[idx];
       if (!confirm(`Delete "${tx.categoryName}"?`)) return;
-
+      const undoSnap = pfUndoCapture();
       revertTransactionBalance(tx);
       state.transactions.splice(idx, 1);
+      pfUndoCommit(undoSnap, 'delete');
       saveState();
       refreshAll(true);
       showToast('Deleted & balance restored', false);
@@ -5956,7 +6583,7 @@
       if (sameCurrency) {
         rateInput.value = '1';
         rateInput.disabled = true;
-        rateLabel.textContent = `Rate (${fromCard.currency} = ${toCard.currency})`;
+        rateLabel.textContent = `${t('rateLabel')} (${fromCard.currency} = ${toCard.currency})`;
       } else {
         rateInput.disabled = false;
         if (parseFloat(rateInput.value) === 1 || !rateInput.value) {
@@ -6079,6 +6706,7 @@
           : [{type:'add',cat:'salary',note:'Daily incentive'}];
       const already = items.some(it => state.transactions.some(tx => tx.note === it.note && getLocalYearMonthDay(new Date(tx.date)) === today));
       if (already && !confirm('Already added today. Add again?')) return;
+      const undoSnap = pfUndoCapture();
       items.forEach(it => {
         const catObj = state.categories.find(c => c.id === it.cat) || {id:it.cat,name:it.cat,icon:it.type==='add'?'💰':'☕'};
         card.balance = Number(card.balance) + (it.type === 'add' ? 3 : -3);
@@ -6090,6 +6718,7 @@
           amount:3, currency:card.currency, note:it.note, date:new Date().toISOString()
         });
       });
+      pfUndoCommit(undoSnap, kind === 'duty' ? 'Duty Day' : kind === 'coffee' ? 'Nasta −€3' : 'Incentive +€3');
       saveState(); refreshAll(false);
       showToast(kind === 'duty' ? 'Duty day added: −€3 coffee, +€3 incentive' : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added');
     }
@@ -6110,8 +6739,10 @@
       if (already && !confirm(conf.note+' already added this month. Add again?')) return;
       if (conf.type==='expense' && Number(card.balance) < conf.amount && !confirm('Balance is less than amount. Add anyway?')) return;
       const catObj = state.categories.find(c=>c.id===conf.cat) || {id:conf.cat,name:conf.cat,icon:'💰'};
+      const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) + (conf.type==='add'?conf.amount:-conf.amount);
       state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
+      pfUndoCommit(undoSnap, conf.note);
       saveState(); refreshAll(false);
       showToast(conf.note+' added');
     }
@@ -6124,8 +6755,10 @@
       const amount = parseFloat(val);
       if (isNaN(amount) || amount <= 0) return;
       const catObj = state.categories.find(c=>c.id==='bills') || {id:'bills',name:'Bills',icon:'⚡'};
+      const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) - amount;
       state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type:'expense',categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:amount,currency:card.currency,note:'Bank service charge',date:new Date().toISOString()});
+      pfUndoCommit(undoSnap, 'service charge');
       saveState(); refreshAll(false);
       showToast('Service charge added, balance: '+formatMoney(card.balance, card.currency, true));
     }
@@ -6147,6 +6780,7 @@
       }
 
       const catObj = state.categories.find(c => c.id === selectedCatId) || state.categories[0];
+      const undoSnap = pfUndoCapture();
 
       if (editingTxId) {
         const oldIdx = state.transactions.findIndex(t => t.id === editingTxId);
@@ -6253,6 +6887,7 @@
         state.transactions.unshift(txRecord);
       }
 
+      pfUndoCommit(undoSnap, editingTxId ? 'edit' : entryMode === 'add' ? 'Add' : entryMode === 'expense' ? 'Expense' : 'Transfer');
       saveState();
       closeEntryOverlay();
       runConfirmationAnimation(true, card, entryMode === 'transfer' ? totalDeductedFromSource : amount, catObj, '', Boolean(editingTxId));
@@ -6487,6 +7122,35 @@
       return `${currencyCode || 'EUR'} ${formattedNum}`;
     }
 
+
+    function pfReportTotals(txs, card) {
+      let income=0, expense=0; const byCat={};
+      (txs||[]).forEach(tx=>{
+        const incoming = tx.type==='transfer' && card && tx.toCardId===card.id && tx.cardId!==card.id;
+        if(tx.type==='add'){income+=Number(tx.amount)||0;}
+        else if(incoming){income+=Number(tx.convertedAmount)||0;}
+        else if(tx.type==='expense'||tx.type==='transfer'){const v=Number(tx.totalDeducted ?? tx.amount)||0;expense+=v;const k=tx.categoryName||tx.categoryId||'Other';byCat[k]=(byCat[k]||0)+v;}
+      });
+      return {income,expense,net:income-expense,byCat};
+    }
+    function pfCsvEscape(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+    function pfBuildCsv(txs,cards,categories){
+      const rows=[['Date','Type','Category','Note','Card','To Card','Amount','Currency']];
+      (txs||[]).forEach(tx=>{
+        const card=(cards||[]).find(c=>c.id===tx.cardId); const to=(cards||[]).find(c=>c.id===tx.toCardId);
+        const cat=(categories||[]).find(c=>c.id===tx.categoryId);
+        rows.push([getLocalYearMonthDay(new Date(tx.date)),tx.type,(cat&&cat.name)||tx.categoryName||'',tx.note||'',card?card.name:'',to?to.name:'',Number(tx.totalDeducted ?? tx.amount)||0,tx.currency||(card&&card.currency)||'']);
+      });
+      return '\ufeff'+rows.map(r=>r.map(pfCsvEscape).join(',')).join('\r\n');
+    }
+    function exportTransactionsCsv(){
+      const csv=pfBuildCsv(state.transactions,state.cards,state.categories);
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+      const url=URL.createObjectURL(blob); const a=document.createElement('a');
+      a.href=url; a.download='pocketflow-report-'+getLocalYearMonthDay(new Date())+'.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000); showToast('CSV report downloaded');
+    }
     function generateStatementPdf() {
       const card = state.cards.find(c => c.id === statementCardId);
       if (!card) return;
@@ -6521,7 +7185,7 @@
             <td>${escapeHtml(dateStr)}</td>
             <td>${escapeHtml(cat.name)}</td>
             <td>${escapeHtml(tx.note || '—')}</td>
-            <td style="text-align:right;font-weight:700;">${escapeHtml(amtText)}</td>
+            <td style="text-align:right;font-weight:800;color:${tx.type==='add'?'#059669':'#dc2626'};">${escapeHtml(amtText)}</td>
           </tr>
         `;
       }).join('');
@@ -6542,7 +7206,7 @@
             .summary-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
             table { width: 100%; border-collapse: collapse; font-size: 13px; }
             th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; text-align: left; }
-            th { background: #f9fafb; font-weight: 700; }
+            th { background: #111827; color:#fff; font-weight: 700; } tr:nth-child(even) td{background:#f9fafb;} .summary-box{border:1px solid #e5e7eb;}
             @media print { body { padding: 10px; } }
           </style>
         </head>
@@ -6563,6 +7227,7 @@
               <div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(totalExpense, card.currency))}</div>
             </div>
           </div>
+          <div class="summary-grid"><div class="summary-box"><div class="summary-lbl">Net (Income - Expense)</div><div class="summary-val" style="color:${(totalAdded-totalExpense)>=0?'#059669':'#dc2626'};">${(totalAdded-totalExpense)>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(totalAdded-totalExpense), card.currency))}</div></div><div class="summary-box"><div class="summary-lbl">Entries</div><div class="summary-val">${filtered.length}</div></div></div>
           <table>
             <thead>
               <tr>
@@ -6680,7 +7345,7 @@
             .summary-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
             table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 14px; }
             th, td { border-bottom: 1px solid #e5e7eb; padding: 9px 7px; text-align: left; }
-            th { background: #f9fafb; font-weight: 700; }
+            th { background: #111827; color:#fff; font-weight: 700; } tr:nth-child(even) td{background:#f9fafb;} .summary-box{border:1px solid #e5e7eb;}
             @media print { body { padding: 10px; } }
           </style>
         </head>
@@ -6689,6 +7354,11 @@
           <div class="sub">Generated: ${escapeHtml(generatedAt)} • Total Cards: ${state.cards.length} • Total Transactions: ${state.transactions.length}</div>
           <div class="summary-grid">${totalBadgesHtml}</div>
 
+
+          <h2>Income / Expense / Net (All Time, by Currency)</h2>
+          <table><thead><tr><th>Currency</th><th>Income</th><th>Expense</th><th style="text-align:right;">Net</th></tr></thead><tbody>
+          ${Object.keys(totalsByCurrency).map(curr=>{let inc=0,exp=0;state.transactions.forEach(tx=>{const sc=state.cards.find(c=>c.id===tx.cardId);const tc=tx.currency||(sc&&sc.currency);if(tx.type==='add'&&tc===curr)inc+=Number(tx.amount)||0;if((tx.type==='expense'||tx.type==='transfer')&&tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;});const net=inc-exp;return `<tr><td><strong>${escapeHtml(curr)}</strong></td><td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(inc,curr))}</td><td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(exp,curr))}</td><td style="text-align:right;font-weight:800;color:${net>=0?'#059669':'#dc2626'};">${net>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(net),curr))}</td></tr>`;}).join('')}
+          </tbody></table>
           <h2>Cards Overview</h2>
           <table>
             <thead>
@@ -6788,7 +7458,7 @@
       const list = document.getElementById('settingsCardsList');
       list.innerHTML = '';
       const grid=document.getElementById('miniCardsGrid');
-      if(grid){grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,#334155,#0f172a)'}"><div><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')} • ${escapeHtml(c.currency)}</div></div><div class="mc-bal">${formatMoney(c.balance,c.currency,true)}</div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;">+</div><div style="font-weight:800;">Add New Card</div></div>';
+      if(grid){grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,#334155,#0f172a)'}"><div><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')} • ${escapeHtml(c.currency)}</div></div><div class="mc-bal">${formatMoney(c.balance,c.currency,true)}</div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;">+</div><div style="font-weight:800;">'+t('addNewCardPlain')+'</div></div>';
       grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);document.getElementById('cardActionTitle').textContent=state.cards[activeCardIndex].name;document.getElementById('cardActionModal').classList.add('open');showToast(state.cards[activeCardIndex].name+' selected');}));
       const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});}
       state.cards.forEach((c, idx) => {
@@ -6883,6 +7553,32 @@
     }
 
 
+
+    function pfBudgetAlerts(budgets, transactions, cards, categories, monthKey) {
+      return (budgets||[]).filter(b=>b.month===monthKey && Number(b.limit)>0).map(b=>{
+        let spent=0;
+        (transactions||[]).forEach(tx=>{
+          if(tx.type!=='expense'||tx.categoryId!==b.categoryId) return;
+          const card=(cards||[]).find(c=>c.id===tx.cardId);
+          const curr=tx.currency||(card&&card.currency);
+          if(curr!==b.currency) return;
+          if(getLocalYearMonthDay(new Date(tx.date)).slice(0,7)!==monthKey) return;
+          spent+=Number(tx.totalDeducted ?? tx.amount)||0;
+        });
+        const limit=Number(b.limit)||0; const pct=limit?Math.round(spent/limit*100):0;
+        const cat=(categories||[]).find(c=>c.id===b.categoryId);
+        return {categoryId:b.categoryId,currency:b.currency,limit,spent,pct,level:pct>=100?'over':(pct>=80?'warn':'ok'),label:cat?cat.name:(b.categoryId||'Category')};
+      }).filter(a=>a.level!=='ok').sort((a,b)=>b.pct-a.pct);
+    }
+    function renderHomeBudgetAlert() {
+      const el=document.getElementById('homeBudgetAlert'); if(!el) return;
+      const monthKey=getLocalYearMonth(new Date());
+      const alerts=pfBudgetAlerts(state.budgets,state.transactions,state.cards,state.categories,monthKey);
+      if(!alerts.length){el.className='home-budget-alert';el.innerHTML='';return;}
+      const worst=alerts[0];
+      el.className='home-budget-alert visible '+(worst.level==='over'?'over':'warn');
+      el.innerHTML=alerts.slice(0,3).map(a=>`<div>${a.level==='over'?'🚨':'⚠️'} ${escapeHtml(a.label)} ${t('budgetWord').toLowerCase()} ${a.pct}% — ${escapeHtml(formatMoney(a.spent,a.currency,true))} / ${escapeHtml(formatMoney(a.limit,a.currency,true))}${a.level==='over'?' ('+t('overByWord')+' '+escapeHtml(formatMoney(a.spent-a.limit,a.currency,true))+')':''}</div>`).join('');
+    }
     function renderMonthlySummary() {
       const el = document.getElementById('monthlySummary');
       if (!el) return;
@@ -6897,25 +7593,106 @@
         if (tx.type==='expense') sums[cur].exp += Number(tx.amount)||0;
       });
       const curs = Object.keys(sums).length ? Object.keys(sums) : ['EUR'];
-      el.innerHTML = '<h4>📅 Monthly Summary</h4>' + curs.map(cur=>{
+      el.innerHTML = '<h4>' + t('monthlySummaryTitle') + '</h4>' + curs.map(cur=>{
         const {inc,exp}=sums[cur]||{inc:0,exp:0};
         const net=inc-exp;
         const pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;
-        return `<div class="ms-row"><span>${cur} Income</span><span style="color:var(--emerald)">+${formatMoney(inc,cur,true)}</span></div>
-        <div class="ms-row"><span>${cur} Expense</span><span style="color:var(--danger)">−${formatMoney(exp,cur,true)}</span></div>
-        <div class="ms-row"><span>${cur} Net</span><span>${formatMoney(net,cur,true)}</span></div>
+        return `<div class="ms-row"><span>${cur} ${t('incomeWord')}</span><span style="color:var(--emerald)">+${formatMoney(inc,cur,true)}</span></div>
+        <div class="ms-row"><span>${cur} ${t('expenseWord')}</span><span style="color:var(--danger)">−${formatMoney(exp,cur,true)}</span></div>
+        <div class="ms-row"><span>${cur} ${t('netWord')}</span><span>${formatMoney(net,cur,true)}</span></div>
         <div class="ms-bar"><div class="ms-bar-fill" style="width:${pct}%"></div></div>`;
       }).join('');
     }
 
 
+
+
+    // PF8-BEGIN reminders (pure logic, sample-testable)
+    function pfReminderDayDiff(dateStr, todayStr) {
+      function toUtc(s){ var p=String(s||'').split('-'); if(p.length!==3) return null; var y=Number(p[0]),m=Number(p[1]),d=Number(p[2]); if(!y||!m||!d) return null; return Date.UTC(y,m-1,d); }
+      var a=toUtc(dateStr), b=toUtc(todayStr);
+      if(a===null||b===null) return null;
+      return Math.round((a-b)/86400000);
+    }
+    function pfRemindersDueSoon(reminders, todayStr) {
+      return (reminders||[]).filter(function(r){ if(!r||r.done) return false; var diff=pfReminderDayDiff(r.date,todayStr); return diff!==null && diff<=3; })
+        .slice().sort(function(x,y){ return String(x.date).localeCompare(String(y.date)); })
+        .map(function(r){ var diff=pfReminderDayDiff(r.date,todayStr); return { id:r.id, title:r.title, date:r.date, diffDays:diff, status:diff<0?'overdue':diff===0?'today':'upcoming' }; });
+    }
+    function pfReminderMarkDone(reminders, id) {
+      return (reminders||[]).map(function(r){ if(r && r.id===id) return Object.assign({},r,{done:true}); return r; });
+    }
+    // PF8-END
+    function pfRemindersData() {
+      try { var d=JSON.parse(localStorage.getItem('pocketflow_reminders')||'[]'); if(Array.isArray(d)) return d; } catch(e) {}
+      return [];
+    }
+    function pfSaveRemindersData(d) { localStorage.setItem('pocketflow_reminders', JSON.stringify(d)); if(window.__pfSync) window.__pfSync(); }
+    function pfTodayLocalStr() { var n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+    function pfReminderWhenLabel(diff) { return diff<0?Math.abs(diff)+' '+(Math.abs(diff)===1?t('dayWord'):t('daysWord'))+' '+t('overdueSuffix'):diff===0?t('dueToday'):t('dueInPrefix')+' '+diff+' '+(diff===1?t('dayWord'):t('daysWord')); }
+    function renderHomeReminders() {
+      var el=document.getElementById('homeReminders'); if(!el) return;
+      var due=pfRemindersDueSoon(pfRemindersData(), pfTodayLocalStr());
+      if(!due.length){ el.className='home-reminders'; el.innerHTML=''; }
+      else {
+        el.className='home-reminders visible';
+        el.innerHTML='<div style="font-weight:800;margin-bottom:4px;">'+t('reminderHeading')+'</div>'+due.map(function(r){
+          return '<div class="ms-row"><span>'+(r.status==='overdue'?'🚨 ':'⏰ ')+escapeHtml(r.title)+'<br><small>'+escapeHtml(r.date)+' — '+pfReminderWhenLabel(r.diffDays)+'</small></span><button class="pill-btn pill-add" style="padding:6px 12px;flex-shrink:0;" onclick="pfReminderDone(\''+escapeHtml(r.id)+'\')">'+t('doneBtn')+'</button></div>';
+        }).join('');
+      }
+      var list=document.getElementById('reminderList');
+      if(list){
+        var all=pfRemindersData().filter(function(r){return r&&!r.done;}).slice().sort(function(x,y){return String(x.date).localeCompare(String(y.date));});
+        list.innerHTML=all.length?all.map(function(r){
+          var diff=pfReminderDayDiff(r.date,pfTodayLocalStr());
+          return '<div class="ms-row"><span>'+escapeHtml(r.title)+'<br><small>'+escapeHtml(r.date)+(diff===null?'':' — '+pfReminderWhenLabel(diff))+'</small></span><span style="flex-shrink:0;"><button class="pill-btn pill-add" style="padding:6px 10px;" onclick="pfReminderDone(\''+escapeHtml(r.id)+'\')">'+t('doneBtn')+'</button> <button class="pill-btn" style="padding:6px 10px;" onclick="pfReminderDelete(\''+escapeHtml(r.id)+'\')">'+t('deleteBtn')+'</button></span></div>';
+        }).join(''):'<p style="font-size:12.5px;opacity:.75;">'+t('noReminders')+'</p>';
+      }
+    }
+    window.pfReminderDone=function(id){ pfSaveRemindersData(pfReminderMarkDone(pfRemindersData(),id)); renderHomeReminders(); showToast('Reminder done ✓'); };
+    window.pfReminderDelete=function(id){ pfSaveRemindersData(pfRemindersData().filter(function(r){return r.id!==id;})); renderHomeReminders(); showToast('Reminder deleted'); };
+    // PF7-BEGIN multi-person grocery split (pure logic, sample-testable)
+    function pfGrocerySplit(people) {
+      var list = (people || []).map(function(p){ return { name: String(p.name || ''), paidCents: Math.round((Number(p.paid) || 0) * 100) }; });
+      var n = list.length;
+      var totalCents = list.reduce(function(a,p){ return a + p.paidCents; }, 0);
+      var shareCents = n ? totalCents / n : 0;
+      var balances = list.map(function(p){ return { name: p.name, paid: p.paidCents / 100, balance: (p.paidCents - shareCents) / 100 }; });
+      var debtors = balances.filter(function(b){ return b.balance < -0.004; }).map(function(b){ return { name: b.name, cents: Math.round(-b.balance * 100) }; });
+      var creditors = balances.filter(function(b){ return b.balance > 0.004; }).map(function(b){ return { name: b.name, cents: Math.round(b.balance * 100) }; });
+      var settlements = [];
+      var di = 0, ci = 0;
+      while (di < debtors.length && ci < creditors.length) {
+        var pay = Math.min(debtors[di].cents, creditors[ci].cents);
+        if (pay > 0) settlements.push({ from: debtors[di].name, to: creditors[ci].name, amount: pay / 100 });
+        debtors[di].cents -= pay; creditors[ci].cents -= pay;
+        if (debtors[di].cents <= 0) di++;
+        if (creditors[ci].cents <= 0) ci++;
+      }
+      return { total: totalCents / 100, share: shareCents / 100, count: n, balances: balances, settlements: settlements };
+    }
+    // PF7-END
+    function pfGroceryPeopleData() {
+      try { var d = JSON.parse(localStorage.getItem('pocketflow_grocery_people') || '{}'); if (d && Array.isArray(d.people)) { if (!d.totals || typeof d.totals !== 'object') d.totals = {}; return d; } } catch (e) {}
+      return { people: [], totals: {} };
+    }
+    function pfSaveGroceryPeopleData(d) { localStorage.setItem('pocketflow_grocery_people', JSON.stringify(d)); if (window.__pfSync) window.__pfSync(); }
+    window.removeGroceryPerson = function(id) {
+      var d = pfGroceryPeopleData();
+      var person = d.people.find(function(p){ return p.id === id; });
+      if (!person) return;
+      if (!confirm(t('removeWord') + ' ' + person.name + ' ' + t('removeFromGroceryConfirm'))) return;
+      d.people = d.people.filter(function(p){ return p.id !== id; });
+      Object.keys(d.totals).forEach(function(ym){ if (d.totals[ym]) delete d.totals[ym][id]; });
+      pfSaveGroceryPeopleData(d); renderDebtGrocery(); showToast('Removed');
+    };
     function renderDebtGrocery() {
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
-      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} via ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?'✅ Cleared':escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' left'}<br><small>of ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">Pay</button> `}<button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">Delete</button></div>`;};
+      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${t('payBtn')}</button> `}<button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
       const wi=debts.map((d,i)=>({d,i,left:(d.amount||0)-(d.payments||[]).reduce((a,x)=>a+x.amount,0)}));
-      if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>No active debt. Tap Add Debt.</p>';}
-      const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>Nothing cleared yet.</p>';}
+      if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>'+t('noActiveDebt')+'</p>';}
+      const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>'+t('nothingCleared')+'</p>';}
       const now=new Date(); const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
       const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&String(t.date).startsWith(ym)).reduce((a,t)=>a+Number(t.amount||0),0);
       const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
@@ -6924,15 +7701,39 @@
       const room=Number(localStorage.getItem('pocketflow_roommate_total_'+ym)||0);
       const diff=(mine-room)/2;
       const gb=document.getElementById('grocerySplitBox');
-      if(gb) gb.innerHTML=`<div class="ms-row"><span>Me (Shared Grocery)</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>Roommate (monthly total)</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>Settle</span><span>${diff>0?'Roommate gives me €'+diff.toFixed(2):diff<0?'I give roommate €'+Math.abs(diff).toFixed(2):'Equal'}</span></div>`;
+      const pfPeopleData=pfGroceryPeopleData();
+      if(gb && !pfPeopleData.people.length) gb.innerHTML=`<div class="ms-row"><span>${t('meSharedGrocery')}</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>${t('roommateMonthlyTotal')}</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>${t('settleWord')}</span><span>${diff>0?t('roommateGivesMe')+' €'+diff.toFixed(2):diff<0?t('iGiveRoommate')+' €'+Math.abs(diff).toFixed(2):t('equalWord')}</span></div>`;
+      else if(gb) {
+        const monthTotals=(pfPeopleData.totals && pfPeopleData.totals[ym]) || {};
+        const splitPeople=[{name:t('meWord'),paid:mine},{name:t('roommateWord'),paid:room}].concat(pfPeopleData.people.map(function(p){return {name:p.name,paid:Number(monthTotals[p.id]||0)};}));
+        const split=pfGrocerySplit(splitPeople);
+        let html='<div class="ms-row"><span>'+t('meSharedGrocery')+'</span><span>€'+mine.toFixed(2)+'</span></div>'
+          +'<div class="ms-row"><span>'+t('roommateMonthlyTotal')+'</span><span>€'+room.toFixed(2)+'</span></div>';
+        pfPeopleData.people.forEach(function(p){
+          html+='<div class="ms-row"><span>'+escapeHtml(p.name)+' '+t('monthlyTotalSuffix')+' <button class="pill-btn" style="padding:2px 8px;font-size:11px;" onclick="removeGroceryPerson(\''+escapeHtml(p.id)+'\')">'+t('removeWord')+'</button></span><span>€'+Number(monthTotals[p.id]||0).toFixed(2)+'</span></div>';
+        });
+        html+='<div class="ms-row"><span>'+t('totalWord')+' ('+split.count+' '+t('peopleWord')+')</span><span>€'+split.total.toFixed(2)+'</span></div>'
+          +'<div class="ms-row"><span>'+t('sharePerPerson')+'</span><span>€'+split.share.toFixed(2)+'</span></div>';
+        split.balances.forEach(function(b){
+          const label=b.balance>0.004?t('overpaidWord')+' €'+b.balance.toFixed(2)+' '+t('shouldGetBack'):b.balance<-0.004?t('underpaidWord')+' €'+Math.abs(b.balance).toFixed(2)+' '+t('shouldGive'):t('settledWord');
+          html+='<div class="ms-row"><span>'+escapeHtml(b.name)+'</span><span>'+label+'</span></div>';
+        });
+        if(split.settlements.length){
+          html+='<div style="margin-top:6px;font-weight:800;">'+t('settleWord')+':</div>';
+          split.settlements.forEach(function(s){ html+='<div class="ms-row"><span>'+escapeHtml(s.from)+' '+t('givesWord')+' '+escapeHtml(s.to)+'</span><span>€'+s.amount.toFixed(2)+'</span></div>'; });
+        } else {
+          html+='<div class="ms-row"><span>'+t('settleWord')+'</span><span>'+t('equalWord')+'</span></div>';
+        }
+        gb.innerHTML=html;
+      }
     }
-    window.deleteDebt=function(i){if(!confirm('Delete this debt?'))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
+    window.deleteDebt=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="${escapeHtml(c.name)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency,true)}</option>`).join('');}
 
     function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
-      renderMonthlySummary(); renderDebtGrocery(); syncCardSelect();
+      renderMonthlySummary(); renderHomeBudgetAlert(); renderHomeReminders(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
       applyTheme();
       applyTranslations();
@@ -6994,10 +7795,16 @@
       document.getElementById('toggleActivityEyeBtn').addEventListener('click', toggleActivityBalanceEye);
 
       document.getElementById('openAddBtn').addEventListener('click', () => openEntryOverlay('add'));
+      const homeMonthEl=document.getElementById('homeMonthFilter');
+      if(homeMonthEl) homeMonthEl.addEventListener('change',()=>{homeMonthFilter=homeMonthEl.value||'';renderTransactions(false);});
+      const homeResetEl=document.getElementById('homeSearchResetBtn');
+      if(homeResetEl) homeResetEl.addEventListener('click',()=>{homeSearchQuery='';homeCategoryFilter='all';homeMonthFilter='';const si=document.getElementById('homeSearchInput');if(si)si.value='';const cf=document.getElementById('homeCatFilter');if(cf)cf.value='all';if(homeMonthEl)homeMonthEl.value='';renderTransactions(false);});
       document.getElementById('cardDefaultBtn').addEventListener('click',()=>{localStorage.setItem('pocketflow_default_card',state.cards[activeCardIndex].id);document.getElementById('cardActionModal').classList.remove('open');refreshAll(false);showToast('⭐ Default: '+state.cards[activeCardIndex].name);});
       document.getElementById('cardAddBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('add');});
       document.getElementById('cardExpenseBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');openEntryOverlay('expense');});
       document.getElementById('cardTransferBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
+      document.getElementById('undoLastBtn').addEventListener('click', pfUndoPerform);
+      pfUndoUpdateButton();
       document.getElementById('quickCoffeeBtn').addEventListener('click', () => quickFixedEntry('coffee'));
       document.getElementById('quickIncentiveBtn').addEventListener('click', () => quickFixedEntry('incentive'));
       document.getElementById('quickDutyBtn').addEventListener('click', () => quickFixedEntry('duty'));
@@ -7009,7 +7816,7 @@
         const row = document.getElementById('monthlyQuickRow');
         const open = row.style.display === 'none';
         row.style.display = open ? 'flex' : 'none';
-        document.getElementById('monthlyToggleBtn').textContent = open ? '📅 Monthly ▴' : '📅 Monthly ▾';
+        document.getElementById('monthlyToggleBtn').textContent = t('monthlyBtn') + (open ? ' ▴' : ' ▾');
       });
       document.getElementById('openExpenseBtn').addEventListener('click', () => openEntryOverlay('expense'));
       document.getElementById('openTransferBtn').addEventListener('click', () => {
@@ -7087,8 +7894,12 @@
       document.getElementById('saveDebtBtn').addEventListener('click',()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)){showToast('Name ar amount dao');return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');});
       document.getElementById('savePayBtn').addEventListener('click',()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);d.payments=d.payments||[];d.payments.push({amount:v,source:src,date});const card=state.cards.find(c=>c.name===src);if(card){card.balance=Number(card.balance)-v;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:v,convertedAmount:v,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:v,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:v,currency:card.currency,note:'Debt payment: '+d.name,date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');});
       document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
-      document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';document.getElementById('groceryModal').classList.add('open');});
-      document.getElementById('saveGroceryBtn').addEventListener('click',()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');});
+      document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';const whoSel=document.getElementById('groceryWho');whoSel.innerHTML='<option value="roommate">'+t('roommateTotalOption')+'</option><option value="me">'+t('mySharedGroceryOption')+'</option>'+pfGroceryPeopleData().people.map(function(p){return '<option value="person:'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' '+t('totalThisMonthSuffix')+'</option>';}).join('');document.getElementById('groceryModal').classList.add('open');});
+      document.getElementById('saveGroceryBtn').addEventListener('click',()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');});
+      document.getElementById('addGroceryPersonBtn').addEventListener('click',()=>{document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.add('open');});
+      document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');});
+      document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
+      document.getElementById('saveReminderBtn').addEventListener('click',()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');});
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsBackdrop').classList.remove('open');
@@ -7364,22 +8175,98 @@
       });
 
       document.getElementById('allSummaryPdfBtn').addEventListener('click', generateAllCardsSummaryPdf);
+      const csvBtn=document.getElementById('exportCsvBtn'); if(csvBtn) csvBtn.addEventListener('click', exportTransactionsCsv);
 
-      document.getElementById('copyBackupBtn').addEventListener('click', async () => {
+      async function createEncryptedBackupString() {
         const pw = prompt('Set a backup password (remember it, without it backup cannot be restored):');
-        if (!pw || pw.length < 4) { showToast('Backup cancelled: password too short', true); return; }
+        if (!pw || pw.length < 4) { showToast('Backup cancelled: password too short', true); return null; }
         const rawJson = JSON.stringify(state, null, 2);
         const encryptedStr = await encryptBackupPayloadV2(rawJson, pw);
         localStorage.setItem('pocketflow_last_backup', String(Date.now()));
-
         const smallInput = document.getElementById('backupSmallInput');
         if (smallInput) smallInput.value = encryptedStr;
         setDecryptedJsonState(state);
+        return encryptedStr;
+      }
 
+      document.getElementById('copyBackupBtn').addEventListener('click', async () => {
+        const encryptedStr = await createEncryptedBackupString();
+        if (!encryptedStr) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(encryptedStr).catch(() => {});
         }
         showToast('Encrypted backup copied!');
+      });
+
+      document.getElementById('downloadBackupBtn').addEventListener('click', async () => {
+        const encryptedStr = await createEncryptedBackupString();
+        if (!encryptedStr) return;
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fileName = 'pocketflow-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.txt';
+        const blob = new Blob([encryptedStr], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        if ('download' in link && window.URL && URL.createObjectURL) {
+          const url = URL.createObjectURL(blob);
+          link.href = url;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('Backup file downloaded!');
+          return;
+        }
+        // Fallback for browsers without download support: share sheet, else copy.
+        try {
+          const file = new File([blob], fileName, { type: 'text/plain' });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            await navigator.share({ files: [file], title: 'PocketFlow backup' });
+            showToast('Backup file shared!');
+            return;
+          }
+          throw new Error('share unsupported');
+        } catch (err) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(encryptedStr).catch(() => {});
+          }
+          showToast('Download not supported here — backup copied instead. Paste it somewhere safe.', true);
+        }
+      });
+
+      const backupFileInput = document.getElementById('backupFileInput');
+      document.getElementById('uploadBackupBtn').addEventListener('click', () => {
+        backupFileInput.value = '';
+        backupFileInput.click();
+      });
+
+      backupFileInput.addEventListener('change', async () => {
+        const file = backupFileInput.files && backupFileInput.files[0];
+        if (!file) return;
+        try {
+          if (file.size > 5 * 1024 * 1024) throw new Error('file too large');
+          let text;
+          if (file.text) {
+            text = await file.text();
+          } else {
+            text = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = reject;
+              reader.readAsText(file);
+            });
+          }
+          const cleaned = String(text || '').trim();
+          if (!cleaned) throw new Error('empty file');
+          document.getElementById('backupSmallInput').value = cleaned;
+          await decryptFromEncryptedInput(cleaned);
+          showToast('Backup file loaded — now tap Backup Restore');
+        } catch (err) {
+          clearDecryptedJsonState();
+          showToast('Invalid backup file!', true);
+        } finally {
+          backupFileInput.value = '';
+        }
       });
 
       const backupSmallInput = document.getElementById('backupSmallInput');
