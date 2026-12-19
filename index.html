@@ -3288,7 +3288,10 @@
           </div>
           <div class="settings-builder-card">
             <div class="settings-builder-title">+ Upload Document / File</div>
-            <label class="form-label">Type</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <label class="form-label" style="margin:0;">Type</label>
+              <button type="button" class="pill-btn" id="pfDocNewTypeBtn" style="padding:6px 12px;font-size:12px;">+ New Type</button>
+            </div>
             <select class="form-select" id="pfDocType">
               <option value="Contract">Contract</option>
               <option value="Busta Paga">Busta Paga</option>
@@ -3304,14 +3307,33 @@
               <div id="pfDocAmountEurWrap" style="display:none;"><label class="form-label" id="pfDocAmountEurLabel">Amount €</label><input type="number" step="any" class="form-input" id="pfDocAmountEur" placeholder="0.00" /></div>
             </div>
             <div id="pfDocAmountBdtWrap" style="display:none;">
-              <label class="form-label">Amount ৳ BDT received (remittance only)</label>
+              <label class="form-label">Amount ৳ BDT received</label>
               <input type="number" step="any" class="form-input" id="pfDocAmountBdt" placeholder="0" />
             </div>
             <div id="pfDocAmountNote" style="font-size:12px;opacity:.7;margin:6px 0;">Ei type-e amount nai — shudhu file + date save hobe.</div>
             <input type="file" id="pfDocFileInput" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" style="display:none;" />
-            <button type="button" class="pill-btn pill-add settings-submit-btn" id="pfDocUploadBtn">📤 Choose File(s) &amp; Upload to Drive</button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="pill-btn" id="pfDocChooseBtn" style="flex:1;">📎 Choose File(s)</button>
+              <button type="button" class="pill-btn pill-add" id="pfDocUploadBtn" style="flex:1;opacity:.45;" disabled>📤 Upload to Drive</button>
+            </div>
+            <div id="pfDocChosenFiles" style="font-size:12px;opacity:.8;margin-top:8px;">No file chosen yet. Age file choose korun, tarpor Upload chap din.</div>
             <div style="font-size:12px;opacity:.7;margin-top:6px;">Ekshathe onek file select korte parben (2 ta chhobi-o hobe). Prottek file alada entry hobe. Amount dile total-e ekbar-i hisab hobe, file proti barbe na.</div>
           </div>
+          <div id="pfDocTypeModal" class="pf-modal"><div class="pf-modal-card">
+            <button type="button" class="pf-close" id="pfDocTypeModalClose">✕</button>
+            <b>➕ New Document Type</b>
+            <div style="font-size:12px;opacity:.75;margin:8px 0;">Nijer moto type banan. Amount thakbe kina ekhane select korun.</div>
+            <label class="form-label">Type name</label>
+            <input type="text" class="form-input" id="pfDocNewTypeName" placeholder="e.g. Salary Slip / Visa Papers" maxlength="40" />
+            <label class="form-label">Amount mode</label>
+            <select class="form-select" id="pfDocNewTypeMode">
+              <option value="none">No amount — shudhu file + date</option>
+              <option value="eur">€ amount</option>
+              <option value="eur_bdt">€ sent + ৳ received</option>
+            </select>
+            <button type="button" class="pill-btn pill-add" id="pfDocCreateTypeBtn" style="width:100%;margin-top:14px;">Create Type</button>
+            <div style="margin-top:16px;"><b style="font-size:13px;">My custom types</b><div id="pfDocCustomTypeList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div></div>
+          </div></div>
           <div id="pfDocTotals" style="padding:12px;border:1px solid var(--border-color);border-radius:14px;margin-bottom:12px;font-size:13px;line-height:1.6;"></div>
           <div class="aligned-grid-2" style="margin-bottom:10px;">
             <div><label class="form-label" for="pfDocFilterType">Type</label>
@@ -9056,30 +9078,92 @@
       const CLIENT_ID='585916503109-bmhei99ekpk1fsjqvkm2ei5avp8v8ub1.apps.googleusercontent.com';
       const SCOPE='https://www.googleapis.com/auth/drive.file';
       const TYPES=['Contract','Busta Paga','Remittance','CUD','Receipts','Personal'];
-      let token=null, tokenExp=0, tokenClient=null, folderCache={};
+      let token=null, tokenExp=0, tokenClient=null, folderCache={}, chosenFiles=[], uploading=false;
       const $=id=>document.getElementById(id);
       function docs(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_documents_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
       function saveDocs(d){ try{ localStorage.setItem('pocketflow_documents_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
       function folderPath(type,dateStr){ const y=(dateStr||'').slice(0,4)||String(new Date().getFullYear()); const m=(dateStr||'').slice(0,7)||y; return ['PocketFlow Documents',type,y,m]; }
       const AMOUNT_TYPES=['Busta Paga','Remittance','CUD'];
-      function hasAmount(type){ return AMOUNT_TYPES.includes(type); }
+      const BUILTIN_MODES={'Contract':'none','Busta Paga':'eur','Remittance':'eur_bdt','CUD':'eur','Receipts':'none','Personal':'none'};
+      function customTypes(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_doc_types_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
+      function saveCustomTypes(d){ try{ localStorage.setItem('pocketflow_doc_types_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
+      function liveCustomTypes(){ return customTypes().filter(t=>t&&!t.deleted&&t.name); }
+      function typeMode(type,rec){
+        if(rec&&rec.amountMode) return rec.amountMode;
+        if(BUILTIN_MODES[type]) return BUILTIN_MODES[type];
+        const c=liveCustomTypes().find(t=>t.name===type); if(c) return c.mode||'none';
+        const d=docs().find(x=>x.type===type&&x.amountMode); return d?d.amountMode:'none';
+      }
+      function hasAmount(type,rec){ return typeMode(type,rec)!=='none'; }
+      function hasBdt(type,rec){ return typeMode(type,rec)==='eur_bdt'; }
+      function allTypeNames(){
+        const names=TYPES.slice();
+        liveCustomTypes().forEach(t=>{ if(!names.includes(t.name)) names.push(t.name); });
+        docs().forEach(d=>{ if(d.type&&!names.includes(d.type)) names.push(d.type); });
+        return names;
+      }
+      function populateTypeSelects(){
+        const names=allTypeNames();
+        const up=$('pfDocType'); if(up){ const cur=up.value; up.innerHTML=names.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+(n==='Personal'?' / Byaktigoto':'')+'</option>').join(''); up.value=names.includes(cur)?cur:names[0]; }
+        const ft=$('pfDocFilterType'); if(ft){ const cur=ft.value||'all'; ft.innerHTML='<option value="all">All types</option>'+names.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join(''); ft.value=(cur==='all'||names.includes(cur))?cur:'all'; }
+      }
+      function modeLabel(m){ return m==='eur'?'€ amount':m==='eur_bdt'?'€ sent + ৳ received':'No amount'; }
+      function renderCustomTypeList(){
+        const el=$('pfDocCustomTypeList'); if(!el) return;
+        const list=liveCustomTypes();
+        el.innerHTML=list.length?'':'<div style="font-size:12px;opacity:.7;">No custom type yet.</div>';
+        list.forEach(t=>{
+          const row=document.createElement('div');
+          row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--border-color);border-radius:10px;font-size:13px;';
+          row.innerHTML='<span><b>'+escapeHtml(t.name)+'</b><br><span style="opacity:.7;font-size:12px;">'+escapeHtml(modeLabel(t.mode))+'</span></span>';
+          const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent='🗑️ Delete';
+          b.onclick=()=>{ if(!confirm('Delete type "'+t.name+'"? Upload kora file gula thakbe, type name-o thakbe.')) return;
+            saveCustomTypes(customTypes().map(x=>x.id===t.id?Object.assign({},x,{deleted:true,updatedAt:Date.now()}):x));
+            populateTypeSelects(); renderCustomTypeList(); updateAmountFields(); render(); showToast('Type deleted: '+t.name); };
+          row.appendChild(b); el.appendChild(row);
+        });
+      }
+      function createCustomType(){
+        const nameEl=$('pfDocNewTypeName'), modeEl=$('pfDocNewTypeMode');
+        const name=(nameEl?nameEl.value:'').replace(/[\\/:*?"<>|]/g,' ').trim().slice(0,40);
+        const mode=modeEl?modeEl.value:'none';
+        if(!name){ showToast('Type name din',true); return null; }
+        if(allTypeNames().some(n=>n.toLowerCase()===name.toLowerCase())){ showToast('Ei type age thekei ache: '+name,true); return null; }
+        const rec={id:'dtype'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,mode:['none','eur','eur_bdt'].includes(mode)?mode:'none',createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
+        const d=customTypes(); d.push(rec); saveCustomTypes(d);
+        populateTypeSelects(); renderCustomTypeList();
+        const up=$('pfDocType'); if(up) up.value=name;
+        updateAmountFields(); render();
+        if(nameEl) nameEl.value='';
+        const modal=$('pfDocTypeModal'); if(modal) modal.classList.remove('open');
+        showToast('✅ New type created: '+name);
+        return rec;
+      }
       function totals(list){
         const live=list.filter(d=>!d.deleted);
-        const sum=(t,k)=>live.filter(d=>d.type===t).reduce((a,d)=>a+(Number(d[k])||0),0);
-        const cnt=t=>live.filter(d=>d.type===t).length;
-        return {busta:sum('Busta Paga','amountEur'), cud:sum('CUD','amountEur'),
-          remitEur:sum('Remittance','amountEur'), remitBdt:sum('Remittance','amountBdt'), count:live.length,
-          bustaCount:cnt('Busta Paga'), cudCount:cnt('CUD'), remitCount:cnt('Remittance'),
-          contractCount:cnt('Contract'), receiptsCount:cnt('Receipts'), personalCount:cnt('Personal')};
+        const byType={};
+        live.forEach(d=>{ const t=d.type||'Personal'; if(!byType[t]) byType[t]={count:0,eur:0,bdt:0,mode:typeMode(t,d)};
+          byType[t].count++; byType[t].eur+=Number(d.amountEur)||0; byType[t].bdt+=Number(d.amountBdt)||0; });
+        const g=t=>byType[t]||{count:0,eur:0,bdt:0,mode:typeMode(t)};
+        return {byType:byType,busta:g('Busta Paga').eur,cud:g('CUD').eur,remitEur:g('Remittance').eur,remitBdt:g('Remittance').bdt,
+          count:live.length,bustaCount:g('Busta Paga').count,cudCount:g('CUD').count,remitCount:g('Remittance').count,
+          contractCount:g('Contract').count,receiptsCount:g('Receipts').count,personalCount:g('Personal').count};
+      }
+      function typeTotalLine(name,info){
+        if(!info||info.mode==='none') return escapeHtml(name)+': <b>'+(info?info.count:0)+' ta file</b>';
+        if(info.mode==='eur_bdt') return escapeHtml(name)+': <b>'+info.count+' ta • Sent €'+info.eur.toFixed(2)+'</b> • Received: <b>৳'+info.bdt.toLocaleString()+'</b>';
+        return escapeHtml(name)+': <b>'+info.count+' ta • €'+info.eur.toFixed(2)+'</b>';
       }
       function totalsHtml(t,ft,period){
         const head='🧾 <b>Totals — '+escapeHtml(period)+'</b> ('+t.count+' files)';
-        if(ft && ft!=='all' && !hasAmount(ft))
-          return head+'<br>'+escapeHtml(ft)+': <b>'+t.count+' ta file</b>';
-        if(ft==='Busta Paga') return head+'<br>Busta Paga: <b>'+t.bustaCount+' ta • €'+t.busta.toFixed(2)+'</b>';
-        if(ft==='CUD') return head+'<br>CUD: <b>'+t.cudCount+' ta • €'+t.cud.toFixed(2)+'</b>';
-        if(ft==='Remittance') return head+'<br>Remittance: <b>'+t.remitCount+' ta • Sent €'+t.remitEur.toFixed(2)+'</b> • Received: <b>৳'+t.remitBdt.toLocaleString()+'</b>';
-        return head+'<br>Busta Paga: <b>'+t.bustaCount+' ta • €'+t.busta.toFixed(2)+'</b> • CUD: <b>'+t.cudCount+' ta • €'+t.cud.toFixed(2)+'</b> • Difference: <b>€'+(t.busta-t.cud).toFixed(2)+'</b><br>Remittance: <b>'+t.remitCount+' ta • Sent €'+t.remitEur.toFixed(2)+'</b> • Received: <b>৳'+t.remitBdt.toLocaleString()+'</b><br>Contract: <b>'+t.contractCount+' ta file</b> • Personal: <b>'+t.personalCount+' ta file</b> • Receipts: <b>'+t.receiptsCount+' ta file</b>';
+        if(ft && ft!=='all') return head+'<br>'+typeTotalLine(ft,t.byType[ft]||{count:0,eur:0,bdt:0,mode:typeMode(ft)});
+        const lines=['Busta Paga','CUD','Remittance'].map(n=>typeTotalLine(n,t.byType[n]||{count:0,eur:0,bdt:0,mode:typeMode(n)}));
+        lines.push('Difference (Busta − CUD): <b>€'+(t.busta-t.cud).toFixed(2)+'</b>');
+        allTypeNames().filter(n=>!['Busta Paga','CUD','Remittance'].includes(n)).forEach(n=>{
+          const info=t.byType[n]; if(info&&info.count) lines.push(typeTotalLine(n,info));
+          else if(['Contract','Personal','Receipts'].includes(n)) lines.push(typeTotalLine(n,{count:0,eur:0,bdt:0,mode:'none'}));
+        });
+        return head+'<br>'+lines.join('<br>');
       }
       function updateAmountFields(){
         const typeEl=$('pfDocType'); if(!typeEl) return;
@@ -9087,19 +9171,29 @@
         const eurWrap=$('pfDocAmountEurWrap'), bdtWrap=$('pfDocAmountBdtWrap'),
           note=$('pfDocAmountNote'), grid=$('pfDocDateAmountGrid'), lbl=$('pfDocAmountEurLabel');
         if(eurWrap) eurWrap.style.display=amt?'':'none';
-        if(bdtWrap) bdtWrap.style.display=(type==='Remittance')?'':'none';
+        if(bdtWrap) bdtWrap.style.display=hasBdt(type)?'':'none';
         if(note) note.style.display=amt?'none':'';
         if(grid) grid.style.gridTemplateColumns=amt?'':'1fr';
-        if(lbl) lbl.textContent=type==='Busta Paga'?'Amount € (busta paga)':type==='Remittance'?'Amount € sent (remittance)':type==='CUD'?'Amount € (CUD yearly)':'Amount €';
+        if(lbl) lbl.textContent=type==='Busta Paga'?'Amount € (busta paga)':hasBdt(type)?'Amount € sent':type==='CUD'?'Amount € (CUD yearly)':'Amount € ('+type+')';
         if(!amt && $('pfDocAmountEur')) $('pfDocAmountEur').value='';
-        if(type!=='Remittance' && $('pfDocAmountBdt')) $('pfDocAmountBdt').value='';
+        if(!hasBdt(type) && $('pfDocAmountBdt')) $('pfDocAmountBdt').value='';
       }
       function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; }
       function connected(){ return !!token && Date.now()<tokenExp-30000; }
+      function refreshUploadBtn(){
+        const up=$('pfDocUploadBtn'), box=$('pfDocChosenFiles'); if(!up) return;
+        const ready=chosenFiles.length>0 && connected() && !uploading;
+        up.disabled=!ready; up.style.opacity=ready?'1':'.45';
+        up.textContent=uploading?'⏳ Uploading…':'📤 Upload to Drive'+(chosenFiles.length?' ('+chosenFiles.length+')':'');
+        if(box) box.innerHTML=chosenFiles.length
+          ? '📎 <b>'+chosenFiles.length+' file chosen:</b> '+chosenFiles.map(f=>escapeHtml(f.name)).join(', ')+(connected()?'':'<br>⚠️ Upload-er age Drive connect korun.')
+          : 'No file chosen yet. Age file choose korun, tarpor Upload chap din.';
+      }
       function refreshBtns(){
         const c=$('pfDriveConnectBtn'), d=$('pfDriveDisconnectBtn'); if(!c) return;
         c.textContent = connected() ? '✅ Drive Connected — Reconnect' : (token ? '🔄 Reconnect Google Drive' : 'Connect Google Drive');
         if(d) d.style.display = token ? '' : 'none';
+        refreshUploadBtn();
       }
       function ensureClient(){
         if(tokenClient) return true;
@@ -9158,7 +9252,7 @@
         const req=uploadRequest({name:fileName,parents:[folderId]},file);
         const r=await driveFetch(req.url,req.opts); const j=await r.json();
         const rec={id:'doc'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:type,date:dateStr,
-          name:fileName,amountEur:hasAmount(type)?(Number(amountEur)||0):0,amountBdt:(type==='Remittance')?(Number(amountBdt)||0):0,
+          name:fileName,amountMode:typeMode(type),amountEur:hasAmount(type)?(Number(amountEur)||0):0,amountBdt:hasBdt(type)?(Number(amountBdt)||0):0,
           driveFileId:j.id,mimeType:j.mimeType||file.type||'',size:Number(j.size)||file.size||0,txId:txId||null,groupId:groupId||null,
           createdAt:Date.now(),updatedAt:Date.now(),deleted:false};
         const d=docs(); d.unshift(rec); saveDocs(d); render(); return rec;
@@ -9188,7 +9282,7 @@
       }
       function render(){
         const listEl=$('pfDocList'), totEl=$('pfDocTotals'); if(!listEl) return;
-        const all=docs();
+        const all=docs(); populateTypeSelects();
         const ft=($('pfDocFilterType')||{}).value||'all', fm=($('pfDocFilterMonth')||{}).value||'', q=(($('pfDocSearch')||{}).value||'').toLowerCase();
         const yearEl=$('pfDocFilterYear');
         if(yearEl){ const years=[...new Set(all.filter(d=>!d.deleted).map(d=>(d.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
@@ -9204,7 +9298,7 @@
         rows.forEach(rec=>{
           const div=document.createElement('div');
           div.style.cssText='padding:10px;border:1px solid var(--border-color);border-radius:12px;';
-          const amt=hasAmount(rec.type)?((rec.amountEur?' • €'+Number(rec.amountEur).toFixed(2):'')+((rec.type==='Remittance'&&rec.amountBdt)?' • ৳'+Number(rec.amountBdt).toLocaleString():'')):'';
+          const amt=hasAmount(rec.type,rec)?((rec.amountEur?' • €'+Number(rec.amountEur).toFixed(2):'')+((hasBdt(rec.type,rec)&&rec.amountBdt)?' • ৳'+Number(rec.amountBdt).toLocaleString():'')):'';
           div.innerHTML='<b style="font-size:13px;">'+escapeHtml(rec.name)+'</b><div style="font-size:12px;opacity:.75;margin:3px 0 8px;">'+escapeHtml(rec.type)+' • '+escapeHtml(rec.date||'')+amt+'</div>';
           const mk=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.className='pill-btn'; b.textContent=label; b.style.marginRight='6px'; b.onclick=async()=>{ if(!needDrive())return; try{ await fn(); }catch(e){ showToast(e.message,true); } }; div.appendChild(b); };
           mk('👁️ View',()=>viewDoc(rec)); mk('⬇️ Download',()=>downloadDoc(rec)); mk('🗑️ Delete',()=>deleteDoc(rec));
@@ -9213,7 +9307,7 @@
         refreshBtns();
       }
       window.__pfDocRender=render;
-      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,updateAmountFields,uploadRequest,TYPES,AMOUNT_TYPES};
+      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,hasBdt,typeMode,customTypes,liveCustomTypes,allTypeNames,createCustomType,updateAmountFields,uploadRequest,TYPES,AMOUNT_TYPES};
       window.__pfDriveUploadReceipt=async(txId,dataUrl)=>{
         if(!connected()) return; // local fallback already saved
         try{
@@ -9228,26 +9322,44 @@
         const c=$('pfDriveConnectBtn'); if(!c||c.__pfBound) return; c.__pfBound=true;
         c.onclick=()=>connect(false);
         const d=$('pfDriveDisconnectBtn'); if(d) d.onclick=()=>{ try{ if(token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=null; tokenExp=0; folderCache={}; status('Drive disconnected. Abar lagle Connect chap din.'); refreshBtns(); };
-        const up=$('pfDocUploadBtn'), fi=$('pfDocFileInput');
-        if(up&&fi){ up.onclick=()=>{ if(!needDrive())return; fi.click(); };
-          fi.onchange=async()=>{ const files=Array.from(fi.files||[]); fi.value=''; if(!files.length)return;
-            const big=files.find(f=>f.size>20*1024*1024);
-            if(big){ showToast('File too large (max 20 MB): '+big.name,true); return; }
-            const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
-            const baseName=$('pfDocName').value.trim();
-            const groupId=files.length>1?('grp'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):null;
-            showToast('📤 Uploading '+files.length+' file(s) to Drive…');
-            let ok=0; const errs=[];
-            for(let i=0;i<files.length;i++){
-              const nm=baseName?(files.length>1?baseName+' ('+(i+1)+')':baseName):'';
-              try{ await uploadFile(files[i],type,date,nm,i===0?$('pfDocAmountEur').value:0,i===0?$('pfDocAmountBdt').value:0,null,groupId); ok++; }
-              catch(e){ errs.push(files[i].name+': '+e.message); }
-            }
-            if(ok){ showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':'')); $('pfDocName').value=''; }
-            if(errs.length) showToast('Upload hoy nai: '+errs.join('; '),true);
-          }; }
+        const up=$('pfDocUploadBtn'), fi=$('pfDocFileInput'), choose=$('pfDocChooseBtn');
+        if(choose&&fi) choose.onclick=()=>fi.click();
+        if(fi) fi.onchange=()=>{ const files=Array.from(fi.files||[]);
+          if(!files.length) return;
+          const big=files.find(f=>f.size>20*1024*1024);
+          if(big){ showToast('File too large (max 20 MB): '+big.name,true); fi.value=''; return; }
+          chosenFiles=files; refreshUploadBtn();
+          showToast('📎 '+files.length+' file chosen — ekhon Upload chap din');
+        };
+        if(up) up.onclick=async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive()){ refreshUploadBtn(); return; }
+          const files=chosenFiles.slice();
+          const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
+          const baseName=$('pfDocName').value.trim();
+          const groupId=files.length>1?('grp'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):null;
+          uploading=true; refreshUploadBtn();
+          showToast('📤 Uploading '+files.length+' file(s) to Drive…');
+          let ok=0; const errs=[], failed=[];
+          for(let i=0;i<files.length;i++){
+            const nm=baseName?(files.length>1?baseName+' ('+(i+1)+')':baseName):'';
+            try{ await uploadFile(files[i],type,date,nm,i===0?$('pfDocAmountEur').value:0,i===0?$('pfDocAmountBdt').value:0,null,groupId); ok++; }
+            catch(e){ errs.push(files[i].name+': '+e.message); failed.push(files[i]); }
+          }
+          uploading=false;
+          if(ok && !failed.length){ chosenFiles=[]; if(fi) fi.value=''; $('pfDocName').value=''; }
+          else if(failed.length){ chosenFiles=failed; }
+          refreshUploadBtn();
+          if(ok) showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':''));
+          if(errs.length) showToast('Upload hoy nai, file selected ache — abar try korun: '+errs.join('; '),true);
+        };
+        refreshUploadBtn();
         ['pfDocFilterType','pfDocFilterMonth','pfDocFilterYear','pfDocSearch'].forEach(id=>{ const el=$(id); if(el){ el.onchange=render; el.oninput=render; } });
         const typeEl=$('pfDocType'); if(typeEl){ typeEl.onchange=updateAmountFields; typeEl.oninput=updateAmountFields; }
+        const nt=$('pfDocNewTypeBtn'), modal=$('pfDocTypeModal');
+        if(nt&&modal) nt.onclick=()=>{ renderCustomTypeList(); modal.classList.add('open'); const n=$('pfDocNewTypeName'); if(n) setTimeout(()=>n.focus(),50); };
+        const mc=$('pfDocTypeModalClose'); if(mc&&modal) mc.onclick=()=>modal.classList.remove('open');
+        if(modal) modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('open'); };
+        const ct=$('pfDocCreateTypeBtn'); if(ct) ct.onclick=createCustomType;
+        populateTypeSelects(); renderCustomTypeList();
         updateAmountFields();
         const dt=$('pfDocDate'); if(dt&&!dt.value) dt.value=new Date().toISOString().slice(0,10);
         render();
@@ -9398,8 +9510,10 @@ function applyData(data){
     if (!(k in data) && !pfIsLegacyKey(k) && keepIfAbsent.indexOf(k)<0) localStorage.removeItem(k);
   });
   const localDocs=localStorage.getItem('pocketflow_documents_v1');
+  const localTypes=localStorage.getItem('pocketflow_doc_types_v1');
   Object.entries(data).forEach(([k,v])=>{ if (typeof v==='string') localStorage.setItem(k,v); });
   if (localDocs||data['pocketflow_documents_v1']) localStorage.setItem('pocketflow_documents_v1', pfMergeDocs(localDocs, data['pocketflow_documents_v1']));
+  if (localTypes||data['pocketflow_doc_types_v1']) localStorage.setItem('pocketflow_doc_types_v1', pfMergeDocs(localTypes, data['pocketflow_doc_types_v1']));
 }
 function reloadOnce(tag){
   const guard='pf_sync_reloaded_'+(user?user.uid:'')+'_'+tag;
@@ -9431,7 +9545,9 @@ async function pushNow(opts){
   if (!user) return 'skipped';
   if (pushing){ pushAgain=true; return 'skipped'; }
   let local=collectData();
-  try{ const pre=await getDoc(doc(db,'users',user.uid)); if(pre.exists()){ const cd=(pre.data().data||{})['pocketflow_documents_v1']; const merged=pfMergeDocs(local['pocketflow_documents_v1'],cd); if(merged!==local['pocketflow_documents_v1']){ local['pocketflow_documents_v1']=merged; lsSet('pocketflow_documents_v1',merged); } } }catch(e){}
+  try{ const pre=await getDoc(doc(db,'users',user.uid)); if(pre.exists()){ const pd=pre.data().data||{};
+    ['pocketflow_documents_v1','pocketflow_doc_types_v1'].forEach(k=>{ const merged=pfMergeDocs(local[k],pd[k]); if(merged!==local[k]){ local[k]=merged; lsSet(k,merged); } });
+  } }catch(e){}
   const localHash=pfHashData(local);
   const base=baseFor(user.uid), queue=pendingSnapshots();
   if (localHash===base.baseHash && !opts.force && queue.length===0){ syncedStatus(base.baseVersion); return 'same'; }
