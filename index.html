@@ -2307,6 +2307,8 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease, var(--theme-transition);
     }
 
+    input[type="month"], input[type="date"] { width:100% !important; max-width:100%; min-width:0; box-sizing:border-box; -webkit-appearance:none; appearance:none; display:block; }
+    .aligned-grid-2 > *, .aligned-grid-3 > *, .form-row > * { min-width:0; }
     .form-input:focus, .form-select:focus, .form-textarea:focus {
       border-color: var(--emerald);
       box-shadow: 0 0 0 3px var(--emerald-bg);
@@ -5667,7 +5669,6 @@
       let year = parseInt(parts[0], 10);
       let month = parseInt(parts[1], 10) - 1;
       if (isNaN(year) || isNaN(month)) return '';
-      month -= 1;
       if (month < 1) {
         month = 12;
         year -= 1;
@@ -5966,8 +5967,8 @@
         badgeEl.textContent = `${formatMonthLabel(prevMonthKey)} ➔ ${formatMonthLabel(currMonthKey)} (${currency})`;
       }
 
-      const targetFlow = analyticsFlow === 'add' ? 'add' : 'expense';
-      const isExpenseCompare = targetFlow === 'expense';
+      const targetFlow = (analyticsFlow === 'add' || analyticsFlow === 'transfer') ? analyticsFlow : 'expense';
+      const isExpenseCompare = targetFlow !== 'add';
 
       const prevByCat = {};
       const currByCat = {};
@@ -7152,6 +7153,32 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),2000); showToast('CSV report downloaded');
     }
+
+    function pfOpenReport(printHtml, filename) {
+      const clean = printHtml.replace(/<script>window\.onload[\s\S]*?<\/script>/, '');
+      let ov = document.getElementById('pfReportOverlay');
+      if (ov) ov.remove();
+      ov = document.createElement('div'); ov.id='pfReportOverlay';
+      ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;';
+      ov.innerHTML='<div style="display:flex;gap:8px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));background:#111827;">'
+        +'<button id="pfReportShareBtn" style="flex:1;min-height:48px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:15px;">📤 Share</button>'
+        +'<button id="pfReportPrintBtn" style="flex:1;min-height:48px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:800;font-size:15px;">💾 Save PDF</button>'
+        +'<button id="pfReportCloseBtn" style="min-width:64px;min-height:48px;border:0;border-radius:12px;background:#374151;color:#fff;font-weight:800;font-size:15px;">✕ Close</button></div>'
+        +'<iframe id="pfReportFrame" style="flex:1;width:100%;border:0;background:#fff;"></iframe>';
+      document.body.appendChild(ov);
+      const frame=document.getElementById('pfReportFrame');
+      frame.srcdoc=clean;
+      document.getElementById('pfReportCloseBtn').addEventListener('click',()=>ov.remove());
+      document.getElementById('pfReportPrintBtn').addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(e){}});
+      document.getElementById('pfReportShareBtn').addEventListener('click', async ()=>{
+        try{
+          const file=new File([clean], filename.replace(/\.pdf$/i,'.html'), {type:'text/html'});
+          if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:filename}); return; }
+        }catch(e){ if(e && e.name==='AbortError') return; }
+        try{ frame.contentWindow.focus(); frame.contentWindow.print(); }
+        catch(e){ const w=window.open('','_blank'); if(w){w.document.write(clean);w.document.close();} }
+      });
+    }
     function generateStatementPdf() {
       const card = state.cards.find(c => c.id === statementCardId);
       if (!card) return;
@@ -7247,14 +7274,7 @@
         </html>
       `;
 
-      const win = window.open('', '_blank');
-      if (win) {
-        win.document.open();
-        win.document.write(printHtml);
-        win.document.close();
-      } else {
-        showToast('Please allow pop-ups to export PDF', true);
-      }
+      pfOpenReport(printHtml, 'pocketflow-statement.pdf');
     }
 
     function generateAllCardsSummaryPdf() {
@@ -7393,14 +7413,7 @@
         </html>
       `;
 
-      const win = window.open('', '_blank');
-      if (win) {
-        win.document.open();
-        win.document.write(printHtml);
-        win.document.close();
-      } else {
-        showToast('Please allow pop-ups to export PDF', true);
-      }
+      pfOpenReport(printHtml, 'pocketflow-all-cards-summary.pdf');
     }
 
     function openSettingsModal() {
@@ -8413,7 +8426,7 @@ const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('pocketflow'));
 async function push(){if(!user||loading)return;const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));try{await setDoc(doc(db,'users',user.uid),{data,updatedAt:Date.now()});status('Synced ✓ '+user.email);}catch(e){status('Sync error: '+e.message);}}
 window.__pfSync=()=>{clearTimeout(timer);timer=setTimeout(push,1500);};
 function status(t){const el=document.getElementById('googleSyncStatus');if(el)el.textContent=t;}
-document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
+document.getElementById('googleSignInBtn').addEventListener('click',async()=>{try{await signInWithPopup(auth,(()=>{const pr=new GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});return pr;})());}catch(e){status('Sign-in error: '+e.message);alert(e.message);}});
 document.getElementById('googleSignOutBtn').addEventListener('click',()=>signOut(auth));
 onAuthStateChanged(auth,async u=>{user=u;document.getElementById('googleSignInBtn').style.display=u?'none':'';document.getElementById('googleSignOutBtn').style.display=u?'':'none';if(!u){status('Not signed in');return;}status('Signed in: '+u.email+' — loading…');try{const snap=await getDoc(doc(db,'users',u.uid));if(snap.exists()&&snap.data().data){const cloud=snap.data().data;const differs=Object.entries(cloud).some(([k,v])=>localStorage.getItem(k)!==v);if(!differs){status('Synced ✓ '+u.email);}else{const guard='pf_sync_reloaded_'+u.uid+'_'+(snap.data().updatedAt||'');if(sessionStorage.getItem(guard)){status('Synced ✓ '+u.email);}else{loading=true;Object.entries(cloud).forEach(([k,v])=>localStorage.setItem(k,v));loading=false;sessionStorage.setItem(guard,'1');status('Loaded ✓ '+u.email);setTimeout(()=>location.reload(),600);}}}else{await push();}}catch(e){status('Load error: '+e.message);}});
 setInterval(()=>{if(user)push();},30000);
