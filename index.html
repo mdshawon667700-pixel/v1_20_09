@@ -3428,6 +3428,9 @@
         appUpdateHint: "Tap to load the latest version. Your data stays safe.",
         checkUpdateBtn: "🔄 Check for Update / Refresh App",
         checkUpdateLoading: "🔄 Checking for update…",
+        pdfMaking: "⏳ Making PDF…",
+        pdfReadyTapAgain: "PDF is ready — tap the button again.",
+        pdfFailedPrint: "Could not make the PDF (internet is needed the first time). Opening the print screen — save or share from there.",
         backupMeta: "All PDF, encrypted backup & reset",
         activeBudgets: "Active Budgets",
         budgetsWord: "Budgets",
@@ -4055,6 +4058,9 @@
         appUpdateHint: "Tap korle latest version load hobe. Apnar data safe thakbe.",
         checkUpdateBtn: "🔄 Update Check / App Refresh",
         checkUpdateLoading: "🔄 Update check hocche…",
+        pdfMaking: "⏳ PDF banano hocche…",
+        pdfReadyTapAgain: "PDF ready — button ta abar tap korun.",
+        pdfFailedPrint: "PDF banano jayni (prothombar internet lagbe). Print screen khulche — sekhan theke save ba share korun.",
         backupMeta: "Shob PDF, encrypted backup o reset",
         activeBudgets: "Chalu Budget",
         budgetsWord: "Budget",
@@ -7162,6 +7168,55 @@
       setTimeout(()=>URL.revokeObjectURL(url),2000); showToast('CSV report downloaded');
     }
 
+    // Real PDF generation for reports (Share/Save must give a .pdf file,
+    // never HTML). Libraries load on demand from CDN; if that fails
+    // (offline first time) the buttons fall back to the print screen.
+    let pfPdfLibsPromise = null;
+    function pfLoadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        const timer = setTimeout(() => reject(new Error('PDF library timeout')), 15000);
+        sc.src = src; sc.async = true;
+        sc.onload = () => { clearTimeout(timer); resolve(); };
+        sc.onerror = () => { clearTimeout(timer); reject(new Error('PDF library load failed')); };
+        document.head.appendChild(sc);
+      });
+    }
+    function pfLoadPdfLibs() {
+      if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+      if (!pfPdfLibsPromise) {
+        pfPdfLibsPromise = (async () => {
+          if (!window.html2canvas) await pfLoadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+          if (!(window.jspdf && window.jspdf.jsPDF)) await pfLoadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+          if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('PDF library unavailable');
+        })().catch(e => { pfPdfLibsPromise = null; throw e; });
+      }
+      return pfPdfLibsPromise;
+    }
+    async function pfReportMakePdfBlob(frame) {
+      await pfLoadPdfLibs();
+      const fdoc = frame.contentDocument;
+      if (!fdoc || !fdoc.body) throw new Error('Report not ready');
+      const bodyH = Math.max(fdoc.body.scrollHeight, fdoc.documentElement.scrollHeight, 1);
+      const scale = Math.max(1, Math.min(2, 14000 / bodyH));
+      const canvas = await window.html2canvas(fdoc.body, { scale: scale, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+      const margin = 8, imgW = 210 - margin * 2, pageContentH = 297 - margin * 2;
+      const sliceH = Math.max(1, Math.floor(canvas.width * pageContentH / imgW));
+      let offset = 0, first = true;
+      while (offset < canvas.height) {
+        const h = Math.min(sliceH, canvas.height - offset);
+        const page = document.createElement('canvas');
+        page.width = canvas.width; page.height = h;
+        const ctx = page.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, page.width, page.height);
+        ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
+        if (!first) pdf.addPage();
+        pdf.addImage(page.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, h * imgW / canvas.width);
+        first = false; offset += h;
+      }
+      return pdf.output('blob');
+    }
     function pfOpenReport(printHtml, filename) {
       // Report HTML was designed as a full page (no viewport meta), so inside
       // this iframe on a phone its wide tables overflowed and were cut off.
@@ -7190,23 +7245,75 @@
       ov = document.createElement('div'); ov.id='pfReportOverlay';
       ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;height:100dvh;z-index:99999;background:#fff;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;';
       ov.innerHTML='<div style="flex:none;display:flex;gap:8px;padding:12px;padding-top:max(12px,env(safe-area-inset-top));background:#111827;box-sizing:border-box;width:100%;">'
-        +'<button id="pfReportShareBtn" style="flex:1;min-width:0;min-height:48px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:15px;">📤 Share</button>'
+        +'<button id="pfReportShareBtn" style="flex:1;min-width:0;min-height:48px;border:0;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:15px;">📤 Share PDF</button>'
         +'<button id="pfReportPrintBtn" style="flex:1;min-width:0;min-height:48px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:800;font-size:15px;">💾 Save PDF</button>'
         +'<button id="pfReportCloseBtn" style="min-width:64px;min-height:48px;border:0;border-radius:12px;background:#374151;color:#fff;font-weight:800;font-size:15px;">✕ Close</button></div>'
         +'<iframe id="pfReportFrame" style="flex:1;min-height:0;width:100%;max-width:100%;display:block;border:0;background:#fff;-webkit-overflow-scrolling:touch;"></iframe>';
       document.body.appendChild(ov);
       const frame=document.getElementById('pfReportFrame');
-      frame.srcdoc=clean;
-      document.getElementById('pfReportCloseBtn').addEventListener('click',()=>ov.remove());
-      document.getElementById('pfReportPrintBtn').addEventListener('click',()=>{try{frame.contentWindow.focus();frame.contentWindow.print();}catch(e){}});
-      document.getElementById('pfReportShareBtn').addEventListener('click', async ()=>{
+      const shareBtn=document.getElementById('pfReportShareBtn');
+      const saveBtn=document.getElementById('pfReportPrintBtn');
+      const pdfName=/\.pdf$/i.test(filename) ? filename : filename.replace(/\.[^.]*$/,'') + '.pdf';
+      let pdfBlob=null, pdfPromise=null;
+      function ensurePdf(){
+        if (pdfBlob) return Promise.resolve(pdfBlob);
+        if (!pdfPromise) pdfPromise=pfReportMakePdfBlob(frame)
+          .then(b=>{ pdfBlob=b; return b; })
+          .catch(e=>{ pdfPromise=null; throw e; });
+        return pdfPromise;
+      }
+      function downloadPdf(blob){
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url; a.download=pdfName;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),4000);
+      }
+      async function sharePdf(blob){
+        const file=new File([blob], pdfName, { type:'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files:[file] })) {
+          await navigator.share({ files:[file], title:pdfName });
+          return true;
+        }
+        return false;
+      }
+      function printFallback(){
+        try{ frame.contentWindow.focus(); frame.contentWindow.print(); }catch(e){}
+      }
+      async function handlePdfButton(btn, isSave){
+        if (btn.disabled) return;
+        const label=btn.textContent;
+        btn.disabled=true; btn.textContent=t('pdfMaking');
         try{
-          const file=new File([clean], filename.replace(/\.pdf$/i,'.html'), {type:'text/html'});
-          if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:filename}); return; }
-        }catch(e){ if(e && e.name==='AbortError') return; }
-        try{ frame.contentWindow.focus(); frame.contentWindow.print(); }
-        catch(e){ const w=window.open('','_blank'); if(w){w.document.write(clean);w.document.close();} }
-      });
+          const blob=await ensurePdf();
+          btn.disabled=false; btn.textContent=label;
+          const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+          if (!isSave) {
+            // Share: real .pdf via share sheet; download where file-share is unsupported.
+            if (!(await sharePdf(blob))) downloadPdf(blob);
+          } else if (isIOS) {
+            // iPhone/iPad: blob download does not save reliably, so Save opens
+            // the share sheet where 'Save to Files' saves the real PDF.
+            if (!(await sharePdf(blob))) downloadPdf(blob);
+          } else {
+            // Android/desktop: direct .pdf download.
+            downloadPdf(blob);
+          }
+        }catch(e){
+          btn.disabled=false; btn.textContent=label;
+          if (e && e.name==='AbortError') return;
+          if (e && e.name==='NotAllowedError') { alert(t('pdfReadyTapAgain')); return; }
+          alert(t('pdfFailedPrint'));
+          printFallback();
+        }
+      }
+      document.getElementById('pfReportCloseBtn').addEventListener('click',()=>ov.remove());
+      shareBtn.addEventListener('click',()=>handlePdfButton(shareBtn,false));
+      saveBtn.addEventListener('click',()=>handlePdfButton(saveBtn,true));
+      // Pre-generate the PDF as soon as the report shows, so tapping
+      // Share/Save is instant and iOS keeps the tap's permission to share.
+      frame.addEventListener('load',()=>{ setTimeout(()=>{ ensurePdf().catch(()=>{}); },500); });
+      frame.srcdoc=clean;
     }
     function generateStatementPdf() {
       const card = state.cards.find(c => c.id === statementCardId);
