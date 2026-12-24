@@ -4983,6 +4983,7 @@
       // Refuse if anything changed balances/transactions since the entry,
       // so undo can never wipe a later action (e.g. a debt payment).
       if (pfUndoFingerprint() !== pfUndoState.fingerprint) {
+        window.__pfUndoReceipt = null;
         pfUndoClear();
         showToast('Undo no longer available — data changed after that entry', true);
         return;
@@ -4999,6 +5000,14 @@
       saveState();
       refreshAll(false);
       pfUndoUpdateButton();
+      if (label === 'delete' && window.__pfUndoReceipt &&
+          state.transactions.some(tx => tx.id === window.__pfUndoReceipt.txId)) {
+        const r = window.__pfUndoReceipt; window.__pfUndoReceipt = null;
+        pfReceiptCache.set(r.txId, r.dataUrl);
+        try { pfReceiptStore(r.txId, r.dataUrl); } catch (e) {}
+        try { if (window.__pfDriveUploadReceipt) window.__pfDriveUploadReceipt(r.txId, r.dataUrl); } catch (e) {}
+        try { renderTransactions(false); } catch (e) {}
+      }
       showToast('Undone: ' + label);
     }
 
@@ -7101,9 +7110,16 @@
       const tx = state.transactions[idx];
       if (!confirm(`Delete "${tx.categoryName}"?`)) return;
       const undoSnap = pfUndoCapture();
+      const receiptData = pfReceiptCache.get(txId) || null;
       revertTransactionBalance(tx);
       state.transactions.splice(idx, 1);
       pfUndoCommit(undoSnap, 'delete');
+      window.__pfUndoReceipt = receiptData ? { txId: txId, dataUrl: receiptData } : null;
+      /* No orphan receipt: local photo + Drive copy go with the entry.
+         Undo re-stores/re-uploads the photo (see pfUndoPerform). */
+      pfReceiptCache.delete(txId);
+      try { pfReceiptDelete(txId); } catch (e) {}
+      try { if (window.__pfDriveDeleteReceipt) window.__pfDriveDeleteReceipt(txId); } catch (e) {}
       saveState();
       refreshAll(true);
       showToast('Deleted & balance restored', false);
@@ -8796,10 +8812,11 @@
       document.getElementById('txReceiptRemoveBtn').addEventListener('click', async () => {
         const id = selectedActionTxId;
         if (!id || !pfReceiptCache.has(id)) return;
-        if (!confirm('Remove receipt photo from this phone?')) return;
+        if (!confirm('Remove receipt photo from this phone and Drive?')) return;
         const ok = await pfReceiptDelete(id);
         if (!ok) { showToast('Could not remove photo — try again', true); return; }
         pfReceiptCache.delete(id);
+        try { if (window.__pfDriveDeleteReceipt) await window.__pfDriveDeleteReceipt(id); } catch (e) {}
         pfReceiptRefreshSheet();
         renderTransactions(false);
         showToast('Receipt photo removed');
@@ -9420,6 +9437,11 @@
       const TYPES=['Contract','Busta Paga','Remittance','CUD','Receipts','Personal'];
       let token=null, tokenExp=0, tokenClient=null, folderCache={}, chosenFiles=[], uploading=false, tokenWaiters=[];
       let silentPending=false, silentAttempts=0, requestMode=null, silentEmail=null, silentTimer=null, gestureArmed=false, lastDriveError='';
+      let tokenEmail=null, verifiedTokenKey=null, pendingSetAt=0;
+      function clearPendingDrive(){ window.__pfDrivePending=null; pendingSetAt=0; }
+      function setPendingDrive(fn){ window.__pfDrivePending=fn; pendingSetAt=Date.now(); }
+      /* Any token/account change invalidates cached folder ids + verification. */
+      function onTokenChange(email){ folderCache={}; verifiedTokenKey=null; if(email) tokenEmail=email; }
       const $=id=>document.getElementById(id);
       function docs(){ try{ const d=JSON.parse(localStorage.getItem('pocketflow_documents_v1')||'[]'); return Array.isArray(d)?d:[]; }catch(e){ return []; } }
       function saveDocs(d){ try{ localStorage.setItem('pocketflow_documents_v1',JSON.stringify(d)); }catch(e){} try{ window.__pfSync&&window.__pfSync(); }catch(e){} }
@@ -9524,14 +9546,15 @@
       }
       function status(t){ const el=$('pfDriveStatus'); if(el) el.innerHTML=t; const box=$('pfDriveBox'); if(box) box.style.display=(connected()||silentPending||gestureArmed)?'none':''; }
       function connected(){ return !!token && Date.now()<tokenExp-30000; }
-      function cacheToken(email){ try{ localStorage.setItem('pf_drive_token_v1',JSON.stringify({t:token,exp:tokenExp,email:email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email')||null})); }catch(e){} }
-      function clearCachedToken(){ try{ localStorage.removeItem('pf_drive_token_v1'); }catch(e){} }
+      function cacheToken(email){ try{ localStorage.removeItem('pf_drive_token_v1'); }catch(e){} try{ sessionStorage.setItem('pf_drive_token_v1',JSON.stringify({t:token,exp:tokenExp,email:email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email')||null})); }catch(e){} }
+      function clearCachedToken(){ try{ localStorage.removeItem('pf_drive_token_v1'); }catch(e){} try{ sessionStorage.removeItem('pf_drive_token_v1'); }catch(e){} }
       function restoreCachedToken(email){
-        try{ const c=JSON.parse(localStorage.getItem('pf_drive_token_v1')||'null');
+        try{ localStorage.removeItem('pf_drive_token_v1'); const c=JSON.parse(sessionStorage.getItem('pf_drive_token_v1')||'null');
           if(!c||!c.t||!c.exp||Date.now()>=c.exp-60000){ clearCachedToken(); return false; }
           const want=email||window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
           if(c.email&&want&&c.email.toLowerCase()!==String(want).toLowerCase()){ clearCachedToken(); return false; }
           token=c.t; tokenExp=c.exp; return true;
+          onTokenChange(c.email||want||null);
         }catch(e){ return false; }
       }
       function refreshUploadBtn(){
@@ -9554,20 +9577,21 @@
         if(signedIn && connected()) status('✅ Drive connected (same Gmail: '+escapeHtml(window.__pfAuthEmail)+') — sign out korlei disconnect hobe.');
         refreshUploadBtn();
       }
-      window.__pfDriveSetToken=(tok,email)=>{ if(!tok) return; token=tok; tokenExp=Date.now()+55*60*1000; silentPending=false; silentAttempts=0; gestureArmed=false; try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){}
+      window.__pfDriveSetToken=(tok,email)=>{ if(!tok) return; if(email&&window.__pfAuthEmail&&email.toLowerCase()!==window.__pfAuthEmail.toLowerCase()){ clearPendingDrive(); showToast('⚠️ Drive account mismatch — same Gmail diye sign in korun',true); return; } onTokenChange(email||window.__pfAuthEmail); token=tok; tokenExp=Date.now()+55*60*1000; silentPending=false; silentAttempts=0; gestureArmed=false; try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){}
         if(email) try{localStorage.setItem('pf_drive_email',email);}catch(e){}
         cacheToken(email);
         status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render(); };
-      window.__pfDriveClear=(revoke)=>{ try{ if(revoke&&token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){}
+      window.__pfDriveClear=(revoke)=>{ clearPendingDrive(); onTokenChange(null); tokenEmail=null; try{ if(revoke&&token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){}
         token=null; tokenExp=0; folderCache={}; try{localStorage.removeItem('pf_drive_email');}catch(e){}
         silentPending=false; gestureArmed=false; clearCachedToken(); try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){} status('Drive disconnected. Sign in korlei abar auto-connect hobe.'); refreshBtns(); };
       /* Auth still restoring (first callback null): keep cached token+email, only drop memory token. Explicit sign-out uses __pfDriveClear. */
-      window.__pfDriveSuspend=()=>{ token=null; tokenExp=0; silentPending=false; if(silentTimer)clearTimeout(silentTimer); refreshBtns(); };
+      window.__pfDriveSuspend=()=>{ clearPendingDrive(); onTokenChange(null); tokenEmail=null; token=null; tokenExp=0; silentPending=false; if(silentTimer)clearTimeout(silentTimer); refreshBtns(); };
       window.__pfDriveConnected=()=>connected();
       function gestureFailLatch(){ try{localStorage.setItem('pf_drive_gesture_fail_at',String(Date.now()));}catch(e){} }
       function gestureLatched(){ try{ return Date.now()-Number(localStorage.getItem('pf_drive_gesture_fail_at')||0)<10*60*1000; }catch(e){ return false; } }
       function silentFail(){
         if(requestMode!=='silent') return;
+        clearPendingDrive(); /* stale action must not run later */
         /* GIS token flow is always a popup: gestureless prompt:'' retry is
            popup-blocked on iOS standalone. Arm a gesture request instead:
            next Documents-open tap / Documents tap / Upload tap connects. */
@@ -9578,6 +9602,7 @@
         refreshBtns();
       }
       function gestureFail(){
+        clearPendingDrive();
         silentPending=false; silentAttempts=0; requestMode=null; gestureArmed=false; gestureFailLatch();
         tokenWaiters.splice(0).forEach(w=>w(false));
         status('⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din, account choose korte hobe na.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':''));
@@ -9629,17 +9654,17 @@
             if(resp&&resp.access_token&&(!resp.scope||resp.scope.indexOf('drive.file')>=0)){ token=resp.access_token; tokenExp=Date.now()+((Number(resp.expires_in)||3600)*1000);
               silentPending=false; silentAttempts=0; requestMode=null; gestureArmed=false; lastDriveError='';
               try{localStorage.removeItem('pf_drive_gesture_fail_at'); if(silentEmail)localStorage.setItem('pf_drive_email',silentEmail);}catch(e){}
-              cacheToken(silentEmail);
+              onTokenChange(silentEmail||window.__pfAuthEmail); cacheToken(silentEmail);
               status('✅ Drive connected. Ekhon file upload korte parben.'); refreshBtns(); render();
               tokenWaiters.splice(0).forEach(w=>w(true));
-              if(window.__pfDrivePending) { const f=window.__pfDrivePending; window.__pfDrivePending=null; f(); }
-            } else { lastDriveError=(resp&&(resp.error||'scope_not_granted'))||'no_token';
+              if(window.__pfDrivePending) { const f=window.__pfDrivePending, at=pendingSetAt; clearPendingDrive(); if(Date.now()-at<120000) f(); }
+            } else { clearPendingDrive(); lastDriveError=(resp&&(resp.error||'scope_not_granted'))||'no_token';
               if(requestMode==='silent') silentFail();
               else if(requestMode==='gesture') gestureFail();
               else { tokenWaiters.splice(0).forEach(w=>w(false));
                 status((window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect hoy nai. Abar Connect chap din.')+' ('+escapeHtml(lastDriveError)+')'); refreshBtns(); } }
           },
-          error_callback:(err)=>{ lastDriveError=(err&&err.type)||'popup_error';
+          error_callback:(err)=>{ clearPendingDrive(); lastDriveError=(err&&err.type)||'popup_error';
             if(requestMode==='silent'){ silentFail(); return; }
             if(requestMode==='gesture'){ gestureFail(); return; }
             tokenWaiters.splice(0).forEach(w=>w(false)); status((window.__pfAuthEmail?'⚠️ Drive connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.':'❌ Drive connect cancel / error. Internet check kore abar try korun.')+' ('+escapeHtml(lastDriveError)+')'); refreshBtns(); }});
@@ -9648,7 +9673,7 @@
       function connect(silent){
         silentPending=false; gestureArmed=false; try{localStorage.removeItem('pf_drive_gesture_fail_at');}catch(e){} if(silentTimer) clearTimeout(silentTimer);
         if(restoreCachedToken()){ refreshBtns(); render(); return; }
-        if(!ensureClient()){ status('❌ Drive load hocche — 2 second pore abar Reconnect chap din.'); showToast('Drive load hocche, ektu pore abar chap din',true); return; }
+        if(!ensureClient()){ clearPendingDrive(); status('❌ Drive load hocche — 2 second pore abar Reconnect chap din.'); showToast('Drive load hocche, ektu pore abar chap din',true); return; }
         const email=window.__pfAuthEmail||localStorage.getItem('pf_drive_email');
         requestToken('manual',email);
       }
@@ -9662,7 +9687,7 @@
       async function driveFetch(url,opts,retry){
         opts=opts||{}; opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token});
         let r=await fetch(url,opts);
-        if(r.status===401 && !retry){ token=null; tokenExp=0; clearCachedToken();
+        if(r.status===401 && !retry){ onTokenChange(null); token=null; tokenExp=0; clearCachedToken();
           if(await refreshTokenSilent()){ opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token}); r=await fetch(url,opts); }
           else { refreshBtns(); status('🔄 Drive session shesh — Reconnect Drive (same Gmail) ek tap chap din.'); throw new Error('Drive session expired — tap Reconnect Drive'); } }
         if(!r.ok){ let msg=''; try{ const j=await r.json(); msg=(j.error&&j.error.message)||''; }catch(e){} throw new Error('Drive error '+r.status+(msg?': '+msg:'')); }
@@ -9692,7 +9717,56 @@
         return {url:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size',
           opts:{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body:body}};
       }
+      /* Verify the Drive token belongs to the signed-in Gmail before upload.
+         drive.file scope may not expose the email on every endpoint; a
+         definite mismatch disconnects, an unreadable email does not block. */
+      async function verifyDriveAccount(){
+        const want=(window.__pfAuthEmail||tokenEmail||'').toLowerCase();
+        if(!want || !token) return true;
+        const key=tokenExp+'|'+want;
+        if(verifiedTokenKey===key) return true;
+        let email=null;
+        try{ const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+          {headers:{Authorization:'Bearer '+token}});
+          if(r.ok){ const j=await r.json(); email=j&&j.user&&j.user.emailAddress; } }catch(e){}
+        if(!email){ try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(token));
+          if(r.ok){ const j=await r.json(); email=j&&j.email; } }catch(e){} }
+        if(email && String(email).toLowerCase()!==want){
+          clearPendingDrive();
+          try{ if(window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){}
+          token=null; tokenExp=0; onTokenChange(null); tokenEmail=null; clearCachedToken();
+          status('⚠️ Drive account mismatch ('+escapeHtml(String(email))+') — disconnect kora hoyeche. Same Gmail ('+escapeHtml(window.__pfAuthEmail||want)+') diye Reconnect korun.');
+          showToast('⚠️ Drive account mismatch — disconnected. Same Gmail diye reconnect korun',true);
+          refreshBtns();
+          throw new Error('Drive account mismatch — reconnect with same Gmail');
+        }
+        verifiedTokenKey=key;
+        return true;
+      }
+      /* Trash Drive copies + tombstone metadata for receipt docs of a tx.
+         exceptId keeps the just-uploaded replacement. When Drive is not
+         connected the metadata is still tombstoned (counts stay right);
+         the Drive file itself then remains until manually cleaned. */
+      async function deleteReceiptDocs(txId,exceptId){
+        const targets=docs().filter(d=>d&&!d.deleted&&d.txId===txId&&d.id!==exceptId);
+        if(!targets.length) return 0;
+        let failed=0;
+        if(connected()){
+          for(const rec of targets){
+            try{ await driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(rec.driveFileId),
+              {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})}); }
+            catch(e){ if(!/404/.test(e.message)) failed++; }
+          }
+        }
+        const ids=targets.map(d=>d.id);
+        saveDocs(docs().map(x=>ids.indexOf(x.id)>=0?Object.assign({},x,{deleted:true,updatedAt:Date.now()}):x));
+        render();
+        if(failed) showToast('Receipt Drive copy delete hoy nai ('+failed+') — Drive theke manually delete korun',true);
+        return targets.length;
+      }
+      window.__pfDriveDeleteReceipt=(txId)=>{ try{ return deleteReceiptDocs(txId,null); }catch(e){ return Promise.resolve(0); } };
       async function uploadFile(file,type,dateStr,name,amountEur,amountBdt,txId,groupId){
+        await verifyDriveAccount();
         const folderId=await ensurePath(folderPath(type,dateStr));
         const ext=(file.name&&file.name.includes('.'))?file.name.slice(file.name.lastIndexOf('.')):(file.type==='application/pdf'?'.pdf':'.jpg');
         const base=(name||file.name||type).replace(/[\\/:*?"<>|]/g,' ').trim()||type;
@@ -9728,14 +9802,16 @@
       function needDrive(pendingFn){
         if(connected()||restoreCachedToken()){ refreshBtns(); return true; }
         if(window.__pfAuthEmail){
-          if(pendingFn) window.__pfDrivePending=pendingFn;
+          if(pendingFn) setPendingDrive(pendingFn);
           /* Called from tap handlers (Upload/View/Download/Delete): use the
              gesture now, then run the queued action when token arrives. */
           if(window.__pfDriveGesture(window.__pfAuthEmail)){ status('🔄 Drive auto-connect hocche — hoye gelei kajta hobe.'); }
-          else if(!gestureLatched()) status('🔄 Drive auto-connect hocche — ektu pore abar try korun.');
-          else status('⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':''));
+          else { clearPendingDrive();
+            if(!gestureLatched()) status('🔄 Drive auto-connect hocche — ektu pore abar try korun.');
+            else status('⚠️ Drive auto-connect hoy nai — Reconnect Drive (same Gmail) ek tap chap din.'+(lastDriveError?' ('+escapeHtml(lastDriveError)+')':'')); }
           refreshBtns(); return false;
         }
+        clearPendingDrive();
         status('Drive connect korun — same Gmail diye sign in korlei auto-connect hobe.');
         showToast('Drive connect korun',true); return false;
       }
@@ -9766,13 +9842,14 @@
         refreshBtns();
       }
       window.__pfDocRender=render;
-      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,hasEur,hasBdt,typeMode,customTypes,liveCustomTypes,allTypeNames,createCustomType,updateAmountFields,uploadRequest,TYPES,AMOUNT_TYPES};
+      window.__pfDriveTest={folderPath,totals,totalsHtml,hasAmount,hasEur,hasBdt,typeMode,customTypes,liveCustomTypes,allTypeNames,createCustomType,updateAmountFields,uploadRequest,verifyDriveAccount,deleteReceiptDocs,clearPendingDrive,TYPES,AMOUNT_TYPES};
       window.__pfDriveUploadReceipt=async(txId,dataUrl)=>{
         if(!connected()) return; // local fallback already saved
         try{
           const blob=await (await fetch(dataUrl)).blob();
           const file=new File([blob],'receipt-'+txId+'.jpg',{type:'image/jpeg'});
-          await uploadFile(file,'Receipts',new Date().toISOString().slice(0,10),'receipt-'+txId,0,0,txId);
+          const rec=await uploadFile(file,'Receipts',new Date().toISOString().slice(0,10),'receipt-'+txId,0,0,txId);
+          await deleteReceiptDocs(txId,rec&&rec.id); /* replace: old Drive copy trashed */
           showToast('🧾 Receipt uploaded to Drive ✓');
         }catch(e){ showToast('Receipt phone-e ache, Drive upload hoy nai: '+e.message,true); }
       };
@@ -9780,7 +9857,7 @@
       const bind=()=>{
         const c=$('pfDriveConnectBtn'); if(!c||c.__pfBound) return; c.__pfBound=true;
         c.onclick=()=>connect(false);
-        const d=$('pfDriveDisconnectBtn'); if(d) d.onclick=()=>{ try{ if(token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=null; tokenExp=0; folderCache={}; clearCachedToken(); status('Drive disconnected. Abar lagle Connect chap din.'); refreshBtns(); };
+        const d=$('pfDriveDisconnectBtn'); if(d) d.onclick=()=>{ try{ if(token&&window.google) google.accounts.oauth2.revoke(token,()=>{}); }catch(e){} token=null; tokenExp=0; folderCache={}; clearPendingDrive(); onTokenChange(null); tokenEmail=null; clearCachedToken(); status('Drive disconnected. Abar lagle Connect chap din.'); refreshBtns(); };
         const up=$('pfDocUploadBtn'), fi=$('pfDocFileInput'), choose=$('pfDocChooseBtn');
         if(choose&&fi) choose.onclick=()=>fi.click();
         if(fi) fi.onchange=()=>{ const files=Array.from(fi.files||[]);
@@ -9790,17 +9867,24 @@
           chosenFiles=files; refreshUploadBtn();
           showToast('📎 '+files.length+' file chosen — ekhon Upload chap din');
         };
-        const doUpload=()=>window.__pfGateEntry(async()=>{ if(uploading||!chosenFiles.length) return; if(!needDrive(doUpload)){ refreshUploadBtn(); return; }
-          const files=chosenFiles.slice();
-          const type=$('pfDocType').value, date=$('pfDocDate').value||new Date().toISOString().slice(0,10);
-          const baseName=$('pfDocName').value.trim();
+        const doUpload=()=>window.__pfGateEntry(async()=>{
+          if(uploading||!chosenFiles.length) return;
+          /* Snapshot fields NOW: if Drive connect is needed first, the queued
+             run must upload what was chosen at tap time, not later edits. */
+          const snap={files:chosenFiles.slice(),type:$('pfDocType').value,
+            date:$('pfDocDate').value||new Date().toISOString().slice(0,10),
+            baseName:$('pfDocName').value.trim(),
+            eur:$('pfDocAmountEur').value,bdt:$('pfDocAmountBdt').value};
+          const runUpload=async()=>{
+          if(uploading) return;
+          const files=snap.files, type=snap.type, date=snap.date, baseName=snap.baseName;
           const groupId=files.length>1?('grp'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)):null;
           uploading=true; refreshUploadBtn();
           showToast('📤 Uploading '+files.length+' file(s) to Drive…');
           let ok=0; const errs=[], failed=[];
           for(let i=0;i<files.length;i++){
             const nm=baseName?(files.length>1?baseName+' ('+(i+1)+')':baseName):'';
-            try{ await uploadFile(files[i],type,date,nm,ok===0?$('pfDocAmountEur').value:0,ok===0?$('pfDocAmountBdt').value:0,null,groupId); ok++;
+            try{ await uploadFile(files[i],type,date,nm,ok===0?snap.eur:0,ok===0?snap.bdt:0,null,groupId); ok++;
               if(ok===1){ $('pfDocAmountEur').value=''; $('pfDocAmountBdt').value=''; } }
             catch(e){ errs.push(files[i].name+': '+e.message); failed.push(files[i]); }
           }
@@ -9810,6 +9894,9 @@
           refreshUploadBtn();
           if(ok) showToast('✅ Uploaded '+ok+'/'+files.length+' file(s) to Drive: '+type+(files.length>1?' (amount ekbar hisab hobe)':''));
           if(errs.length) showToast('Upload hoy nai, file selected ache — abar try korun: '+errs.join('; '),true);
+          };
+          if(!needDrive(runUpload)){ refreshUploadBtn(); return; }
+          await runUpload();
         });
         if(up) up.onclick=doUpload;
         refreshUploadBtn();
@@ -9916,10 +10003,35 @@ function pfTxCount(data){
   try { const w = JSON.parse((data||{})['pocketflow_wallet_v16']||'{}');
     return Array.isArray(w.transactions) ? w.transactions.length : 0; } catch(e){ return 0; }
 }
+function pfDataCounts(data){
+  data=data||{}; const out={tx:0,goals:0,budgets:0,debts:0,docs:0,reminders:0,total:0};
+  try { const w=JSON.parse(data['pocketflow_wallet_v16']||'{}');
+    out.tx=Array.isArray(w.transactions)?w.transactions.length:0;
+    out.goals=Array.isArray(w.goals)?w.goals.length:0;
+    out.budgets=Array.isArray(w.budgets)?w.budgets.length:0; } catch(e){}
+  try { const d=JSON.parse(data['pocketflow_debts']||'[]'); out.debts=Array.isArray(d)?d.length:0; } catch(e){}
+  try { const d=JSON.parse(data['pocketflow_documents_v1']||'[]');
+    out.docs=Array.isArray(d)?d.filter(x=>x&&!x.deleted).length:0; } catch(e){}
+  try { const d=JSON.parse(data['pocketflow_reminders']||'[]'); out.reminders=Array.isArray(d)?d.length:0; } catch(e){}
+  out.total=out.tx+out.goals+out.budgets+out.debts+out.docs+out.reminders;
+  return out;
+}
+/* Near-empty = no entries/debts/docs/etc. Default cards alone do not count,
+   so a reset/fresh phone can never look like real data. */
+function pfIsNearEmptyData(data){ return pfDataCounts(data).total===0; }
+function pfEmptyOverwriteRisk(local,cloudData){
+  return pfIsNearEmptyData(local) && !pfIsNearEmptyData(cloudData);
+}
+/* A snapshot queued under another account must never upload into this one.
+   Untagged snapshots are legacy (pre-separation) and stay usable. */
+function pfSnapshotsForUid(snaps,uid){
+  return (snaps||[]).filter(x=>x && (!x.uid || x.uid===uid));
+}
 // PF-SYNC-CORE-END
-window.__pfSyncTest = {pfHashData, pfSnapshotPayload, pfPruneSnapshots, pfDecideReconcile, pfEstBytes, pfTxCount};
+window.__pfSyncTest = {pfHashData, pfSnapshotPayload, pfPruneSnapshots, pfDecideReconcile, pfEstBytes, pfTxCount, pfDataCounts, pfIsNearEmptyData, pfEmptyOverwriteRisk, pfSnapshotsForUid};
 
 let user=null, timer=null, authReady=false, pushing=false, pushAgain=false;
+let reconciling=false, pushAfterReconcile=false, pfEmptyDeclinedKey=null;
 let lastSnapshots=[], historyOpen=false;
 const $id = id => document.getElementById(id);
 function status(t){ const el=$id('googleSyncStatus'); if(el) el.textContent=t; }
@@ -9951,6 +10063,7 @@ function makeSnapshot(data, reason, device){
   const payload=pfSnapshotPayload(data);
   return {id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
     at:Date.now(), reason:reason, device:device||deviceLabel,
+    uid:(user?user.uid:(loadMeta().lastUid||null)),
     hash:pfHashData(payload), data:payload};
 }
 function queueSnapshot(snap){
@@ -10002,7 +10115,8 @@ const REASON_LABELS={
   'before-restore':'Before restore','conflict-this-phone':'Conflict — this phone version',
   'conflict-other-phone':'Conflict — other phone version',
   'signed-out-entries':'Signed-out entries (not counted)',
-  'before-other-phone-update':'Before other-phone update','first-sync':'First sync'
+  'before-other-phone-update':'Before other-phone update','first-sync':'First sync',
+  'before-empty-overwrite':'Before empty-data overwrite','account-switch':'Before account switch'
 };
 function syncedStatus(version){
   status('Synced ✓ '+user.email+' • '+fmtTime(Date.now())+(version?' • v'+version:'')+' • '+deviceLabel);
@@ -10013,17 +10127,55 @@ function syncedStatus(version){
 async function pushNow(opts){
   opts=opts||{};
   if (!user) return 'skipped';
+  /* Account switch pending reload: never push the previous account's
+     in-memory/local data into the new account. */
+  const switchUid=lsGet('pf_switch_pull_uid');
+  if (switchUid && !opts.fromReconcile) return 'skipped';
+  if (reconciling && !opts.fromReconcile){ pushAfterReconcile=true; return 'skipped'; }
   if (pushing){ pushAgain=true; return 'skipped'; }
+  pushing=true; /* lock taken synchronously, before any await */
+  const myUid=user.uid, myEmail=user.email;
+  try {
   let local=collectData();
-  try{ const pre=await getDoc(doc(db,'users',user.uid)); if(pre.exists()){ const pd=pre.data().data||{};
-    ['pocketflow_documents_v1','pocketflow_doc_types_v1'].forEach(k=>{ const merged=pfMergeDocs(local[k],pd[k]); if(merged!==local[k]){ local[k]=merged; lsSet(k,merged); } });
+  const base=baseFor(myUid);
+  const localHash0=pfHashData(local);
+  let preCloud=null;
+  try{ const pre=await getDoc(doc(db,'users',myUid)); if(pre.exists()){ preCloud=pre.data(); const pd=preCloud.data||{};
+    const preCloudHash=preCloud.hash||pfHashData(pd);
+    /* Stale phone (cloud moved, local unchanged): do NOT merge cloud docs
+       into local here — that would make this phone look "changed" and let
+       its old wallet overwrite the other phone's newer data. Pull instead. */
+    const stalePre=!!(base.baseHash && preCloudHash!==base.baseHash && localHash0===base.baseHash);
+    if (!stalePre) ['pocketflow_documents_v1','pocketflow_doc_types_v1'].forEach(k=>{ const merged=pfMergeDocs(local[k],pd[k]); if(merged!==local[k]){ local[k]=merged; lsSet(k,merged); } });
+    /* Cloud moved and this phone also changed: latest save wins, but keep a
+       phone-local copy of the cloud version before overwriting it. */
+    if (base.baseHash && preCloudHash!==base.baseHash && localHash0!==base.baseHash && preCloudHash!==localHash0){
+      saveLocalBackup(pd,'before-other-phone-update');
+    }
   } }catch(e){}
   const localHash=pfHashData(local);
-  const base=baseFor(user.uid), queue=pendingSnapshots();
-  if (localHash===base.baseHash && !opts.force && queue.length===0){ syncedStatus(base.baseVersion); return 'same'; }
-  pushing=true;
-  try {
-    const ref=doc(db,'users',user.uid);
+  let queue=pfSnapshotsForUid(pendingSnapshots(),myUid);
+  /* Empty-data guard: near-empty local must not overwrite a non-empty cloud
+     without a History copy + explicit confirm. Declining blocks the push. */
+  if (preCloud && preCloud.data && pfEmptyOverwriteRisk(local,preCloud.data) && !opts.allowEmptyOverwrite){
+    const preHash=preCloud.hash||pfHashData(preCloud.data);
+    if (preHash!==localHash){
+      const declineKey=localHash+'|'+preHash;
+      if (pfEmptyDeclinedKey===declineKey){ status('⚠️ Empty data — cloud overwrite blocked. Tap Sync Now to load cloud data.'); return 'blocked-empty'; }
+      const ok=confirm('⚠️ This phone has almost no data ('+pfDataCounts(local).total+' entries), but Google cloud has '+pfDataCounts(preCloud.data).total+' entries.\n\nOK = overwrite cloud with this empty data (cloud copy saved in History first).\nCancel = do NOT overwrite; tap Sync Now to load cloud data.');
+      if (!ok){ pfEmptyDeclinedKey=declineKey; status('⚠️ Empty data — cloud overwrite blocked. Tap Sync Now to load cloud data.'); return 'blocked-empty'; }
+      queueSnapshot(makeSnapshot(preCloud.data,'before-empty-overwrite',preCloud.deviceLabel));
+      saveLocalBackup(preCloud.data,'before-empty-overwrite');
+      queue=pfSnapshotsForUid(pendingSnapshots(),myUid);
+    }
+  }
+  if (localHash===base.baseHash && !opts.force && queue.length===0){
+    if (preCloud && base.baseHash && (preCloud.hash||pfHashData(preCloud.data||{}))!==base.baseHash){
+      status('☁️ New data from other phone — tap Sync Now to load it.'); return 'stale';
+    }
+    syncedStatus(base.baseVersion); return 'same';
+  }
+    const ref=doc(db,'users',myUid);
     const result=await runTransaction(db, async tx=>{
       const snap=await tx.get(ref);
       const cloud=snap.exists()?snap.data():null;
@@ -10033,8 +10185,11 @@ async function pushNow(opts){
       if (cloud && cloudHash===localHash && !opts.force && queue.length===0 && cloud.version){
         return {action:'same', version:cloud.version, snapshots:cloud.snapshots||[]};
       }
-      // S2: cloud moved, this phone did not change -> never revert other phone.
-      if (cloud && base.baseHash && cloudHash!==base.baseHash && localHash===base.baseHash && queue.length===0){
+      // S2: cloud moved, this phone did not change -> never revert other
+      // phone. A queued/manual snapshot must NOT skip this guard: the
+      // snapshot stays queued and uploads after the pull, into History.
+      if (cloud && base.baseHash && localHash===base.baseHash &&
+          (cloudHash!==base.baseHash || (cloud.version||0)>(base.baseVersion||0))){
         return {action:'stale', version:cloud.version||base.baseVersion, snapshots:cloud.snapshots||[]};
       }
       // S1: never-synced phone must pull first, never push over existing cloud.
@@ -10042,7 +10197,7 @@ async function pushNow(opts){
         return {action:'pull-needed', version:cloud.version||0, snapshots:cloud.snapshots||[]};
       }
       let snaps=(cloud&&cloud.snapshots?cloud.snapshots:[])
-        .concat(lsJson('pf_snapshots_cache_v1',[])).concat(queue);
+        .concat(pfSnapshotsForUid(lsJson('pf_snapshots_cache_v1',[]),myUid)).concat(queue);
       // One automatic snapshot per day of the previous cloud state.
       if (cloud && cloud.data){
         const today=new Date().toDateString();
@@ -10068,9 +10223,9 @@ async function pushNow(opts){
       status('☁️ Cloud data found — tap Sync Now to load it first.'); return 'pull-needed'; }
     clearPending(queue.map(s=>s.id));
     cacheSnapshots(result.snapshots||[]);
-    setBase(user.uid, result.version, localHash);
+    setBase(myUid, result.version, localHash);
     if (pfEstBytes({data:local})>PF_DOC_BUDGET || (result.snapshots||[]).length===0){
-      status('⚠️ Data boro — History snapshot jayga nao pete pare. Backup file niye rakhun. Synced ✓ '+user.email);
+      status('⚠️ Data boro — History snapshot jayga nao pete pare. Backup file niye rakhun. Synced ✓ '+myEmail);
     } else syncedStatus(result.version);
     if (historyOpen) renderHistory();
     return result.action;
@@ -10086,12 +10241,63 @@ async function pushNow(opts){
 
 async function reconcile(){
   if (!user) return;
+  if (reconciling) return; /* one reconcile at a time */
+  reconciling=true;
+  try { await reconcileInner(); }
+  finally { reconciling=false;
+    if (pushAfterReconcile){ pushAfterReconcile=false; setTimeout(()=>pushNow(),300); } }
+}
+async function reconcileInner(){
+  if (!user) return;
+  const myUid=user.uid;
   status('Signed in: '+user.email+' — checking sync…');
   let cloud=null;
   try {
     const snap=await getDoc(doc(db,'users',user.uid));
     cloud=snap.exists()?snap.data():null;
   } catch(e){ status('Load error: '+e.message); return; }
+  if (!user || user.uid!==myUid) return; /* account changed mid-check */
+  /* Account-switch pull: local was stashed+cleared for the previous account.
+     This account's cloud (or its own stash) becomes main; anything else
+     found locally belongs to the previous account and is stashed, never
+     pushed into this account. */
+  if (lsGet('pf_switch_pull_uid')===myUid){
+    const fromUid=lsGet('pf_switch_from_uid');
+    let localNow=collectData();
+    const stashRaw=lsGet('pf_stash_'+myUid);
+    let stash=null; try{ stash=stashRaw?JSON.parse(stashRaw):null; }catch(e){}
+    const stashHash=(stash&&stash.data)?pfHashData(stash.data):null;
+    if (!pfIsNearEmptyData(localNow) && pfHashData(localNow)!==stashHash && fromUid && fromUid!==myUid){
+      try{ lsSet('pf_stash_'+fromUid, JSON.stringify({at:Date.now(),data:localNow,pending:pendingSnapshots()})); }catch(e){}
+      Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')&&k!=='pocketflow_language')
+        .forEach(k=>{ try{localStorage.removeItem(k);}catch(e){} });
+      localNow=collectData();
+    }
+    try{ localStorage.removeItem('pf_switch_pull_uid'); localStorage.removeItem('pf_switch_from_uid'); }catch(e){}
+    if (cloud && cloud.data){
+      if (cloud.snapshots) cacheSnapshots(cloud.snapshots);
+      applyData(cloud.data||{});
+      setBase(myUid, cloud.version||0, cloud.hash||pfHashData(cloud.data||{}));
+      /* This account's own queued snapshots (stashed at switch) go to History. */
+      if (stash && Array.isArray(stash.pending)) stash.pending.forEach(sn=>{ if(sn&&(!sn.uid||sn.uid===myUid)) queueSnapshot(sn); });
+      if (pendingSnapshots().length) await pushNow({force:true,fromReconcile:true});
+      status('Cloud data loaded ✓ (previous account data kept separate on this phone)');
+      reloadOnce('switchpull-'+(cloud.version||cloud.updatedAt||Date.now()));
+      return;
+    }
+    if (stash && stash.data && !pfIsNearEmptyData(stash.data)){
+      applyData(stash.data);
+      if (Array.isArray(stash.pending)) stash.pending.forEach(sn=>{ if(sn&&(!sn.uid||sn.uid===myUid)) queueSnapshot(sn); });
+      status('This account\'s saved phone data restored — syncing…');
+      await pushNow({force:true,fromReconcile:true,allowFirstPush:true});
+      reloadOnce('switchstash-'+Date.now());
+      return;
+    }
+    status('New account — starting fresh, previous account data kept separate.');
+    await pushNow({force:true,fromReconcile:true,allowFirstPush:true,allowEmptyOverwrite:true});
+    reloadOnce('switchfresh-'+Date.now());
+    return;
+  }
   const local=collectData(), localHash=pfHashData(local);
   const meta=loadMeta(), base=baseFor(user.uid);
   const cloudHash=cloud?(cloud.hash||pfHashData(cloud.data||{})):null;
@@ -10099,10 +10305,10 @@ async function reconcile(){
   const action=pfDecideReconcile({cloudExists:!!cloud, localHash:localHash, cloudHash:cloudHash,
     baseHash:base.baseHash, signedOutDirty:signedOutDirty});
   if (cloud && cloud.snapshots) cacheSnapshots(cloud.snapshots);
-  if (action==='push-first'){ await pushNow({force:true}); return; }
+  if (action==='push-first'){ await pushNow({force:true,fromReconcile:true}); return; }
   if (action==='synced'){
     setBase(user.uid, cloud.version||base.baseVersion, localHash);
-    if (!cloud.version){ await pushNow({force:true}); } // upgrade old-format doc, keeps data identical
+    if (!cloud.version){ await pushNow({force:true,fromReconcile:true}); } // upgrade old-format doc, keeps data identical
     else syncedStatus(cloud.version);
     if (historyOpen) renderHistory();
     return;
@@ -10115,7 +10321,7 @@ async function reconcile(){
     applyData(cloud.data||{});
     setBase(user.uid, cloud.version||0, cloudHash);
     status('Cloud data loaded — signed-out entries saved in History, not counted.');
-    await pushNow({force:true});
+    await pushNow({force:true,fromReconcile:true});
     reloadOnce('signedout-'+(cloud.version||cloud.updatedAt||''));
     return;
   }
@@ -10125,7 +10331,7 @@ async function reconcile(){
     applyData(cloud.data||{});
     setBase(user.uid, cloud.version||0, cloudHash);
     status('Cloud data loaded ✓ (this phone version saved in History)');
-    await pushNow({force:true});
+    await pushNow({force:true,fromReconcile:true});
     reloadOnce('pullfirst-'+(cloud.version||cloud.updatedAt||''));
     return;
   }
@@ -10137,14 +10343,14 @@ async function reconcile(){
     applyData(cloud.data||{});
     setBase(user.uid, cloud.version||0, cloudHash);
     status('Loaded ✓ newer data from '+(cloud.deviceLabel||'other phone'));
-    if (pendingSnapshots().length) await pushNow({force:true});
+    if (pendingSnapshots().length) await pushNow({force:true,fromReconcile:true});
     reloadOnce('pull-'+(cloud.version||cloud.updatedAt||''));
     return;
   }
-  if (action==='push'){ await pushNow(); return; }
+  if (action==='push'){ await pushNow({fromReconcile:true}); return; }
   // Both sides changed: latest signed-in save (this phone) wins silently;
   // pushNow snapshots the cloud version into History first.
-  await pushNow({force:true}); return;
+  await pushNow({force:true,fromReconcile:true}); return;
 }
 
 async function restoreSnapshot(snap, sourceLabel){
@@ -10152,12 +10358,16 @@ async function restoreSnapshot(snap, sourceLabel){
   const when=fmtTime(snap.at), label=REASON_LABELS[snap.reason]||snap.reason;
   if (!confirm('Restore this version?\n'+when+' — '+label+' ('+sourceLabel+')\n'+
     pfTxCount(snap.data)+' entries.\n\nCurrent data will be saved in History first, so this can be undone.')) return;
+  if (reconciling){ alert('Sync cholche — ektu pore abar restore try korun.'); return; }
+  reconciling=true;
+  try {
   const local=collectData();
   queueSnapshot(makeSnapshot(local,'before-restore'));
   saveLocalBackup(local,'before-restore');
   applyData(snap.data||{});
-  const r=await pushNow({force:true});
+  const r=await pushNow({force:true,fromReconcile:true,allowEmptyOverwrite:true});
   if (r==='wrote'||r==='same') reloadOnce('restore-'+Date.now());
+  } finally { reconciling=false; }
 }
 function renderHistory(){
   const box=$id('pfHistoryBox'); if(!box) return;
@@ -10251,6 +10461,33 @@ onAuthStateChanged(auth,async u=>{
     }catch(e){}
     status('Not signed in — app asks before saving on this phone only. Sign in to sync to Google.'); return; }
   window.__pfExplicitSignOut=false;
+  /* Account separation: a different account signing in on this phone must
+     not inherit/merge the previous account's local data or snapshots.
+     Stash previous local data under its uid, clear data keys, then reload
+     so in-memory state cannot leak; reconcile then pulls this account's
+     cloud (or its own stash). Same-account sign-in is untouched, so the
+     signed-out phone-only rule keeps working exactly as before. */
+  try{
+    const meta0=loadMeta(), prevUid=meta0.lastUid||null;
+    if (prevUid && prevUid!==u.uid && lsGet('pf_switch_pull_uid')!==u.uid){
+      const prevLocal=collectData();
+      try{ lsSet('pf_stash_'+prevUid, JSON.stringify({at:Date.now(),data:prevLocal,pending:pendingSnapshots()})); }catch(e){}
+      saveLocalBackup(prevLocal,'account-switch');
+      lsSet('pf_pending_snapshots_v1','[]');
+      lsSet('pf_snapshots_cache_v1','[]');
+      lastSnapshots=[];
+      Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')&&k!=='pocketflow_language')
+        .forEach(k=>{ try{localStorage.removeItem(k);}catch(e){} });
+      const m1=loadMeta(); m1.lastUid=u.uid; saveMeta(m1);
+      lsSet('pf_switch_from_uid',prevUid);
+      lsSet('pf_switch_pull_uid',u.uid);
+      try{ if(window.__pfDriveClear) window.__pfDriveClear(false); }catch(e){}
+      status('Account changed — loading this account\'s data…');
+      setTimeout(()=>location.reload(),300);
+      return;
+    }
+    const m2=loadMeta(); if (m2.lastUid!==u.uid){ m2.lastUid=u.uid; saveMeta(m2); }
+  }catch(e){}
   try{ lsSet('pf_drive_email',u.email);
     if(window.__pfDriveSilent) setTimeout(()=>window.__pfDriveSilent(u.email),300);
   }catch(e){}
