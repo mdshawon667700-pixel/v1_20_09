@@ -5452,6 +5452,7 @@
           state.budgets = (state.budgets || []).filter(item => item.id !== bid);
           saveState();
           renderBudgetsList();
+          renderHomeBudgetAlert();
           showToast('Budget removed');
         });
       });
@@ -5682,6 +5683,9 @@
         chargeMode: 'deduct_from_amount',
         totalDeducted: cardAdded,
         type: 'add',
+        goalRelease: true,
+        goalCustody: normalized.custody,
+        balanceAdded: normalized.custody === 'vault' ? 0 : cardAdded,
         categoryId: 'goal_use',
         categoryName: `Released Vault: ${goal.name}`,
         icon: '🔓',
@@ -5831,6 +5835,8 @@
       saveState();
       updateEyeButtonsVisual();
       updateTotalBalancesHero();
+      renderAnalyticsChartsAndComparison();
+      renderDebtGrocery();
     }
 
     function toggleActivityBalanceEye() {
@@ -5840,6 +5846,8 @@
       updateEyeButtonsVisual();
       renderCards();
       renderTransactions(false);
+      renderAnalyticsChartsAndComparison();
+      renderDebtGrocery();
     }
 
     function setDecryptedJsonState(parsedObj) {
@@ -5982,22 +5990,47 @@
       }, 650);
     }
 
+    // Shared PIN lockout (5 tries / 60s) for unlock, goal-unlock,
+    // recovery, change-PIN, PIN-off and recovery-save PIN check.
+    function pfPinIsLocked() {
+      return Date.now() < Number(localStorage.getItem('pf_pin_lock_until') || 0);
+    }
+    function pfPinRegisterFail() {
+      const fails = Number(localStorage.getItem('pf_pin_fails') || 0) + 1;
+      if (fails >= 5) {
+        localStorage.setItem('pf_pin_lock_until', String(Date.now() + 60000));
+        localStorage.setItem('pf_pin_fails', '0');
+      } else {
+        localStorage.setItem('pf_pin_fails', String(fails));
+      }
+    }
+    function pfPinRegisterSuccess() {
+      localStorage.removeItem('pf_pin_fails');
+      localStorage.removeItem('pf_pin_lock_until');
+    }
+    function pfPinLockedMsg() {
+      return 'Onekbar bhul PIN — 1 minute pore try korun';
+    }
+    function pfRecoveryMatches(entered) {
+      return Boolean(state.recoveryHash && !verifySecret('0000', state.recoveryHash) &&
+        verifySecret(String(entered || '').trim(), state.recoveryHash));
+    }
+
     function handlePinComplete() {
       if (pinFlowMode === 'unlock') {
-        const lockUntil = Number(localStorage.getItem('pf_pin_lock_until')||0);
-        if (Date.now() < lockUntil) { flashPinError('Onekbar bhul PIN — 1 minute pore try korun'); pinBuffer=''; updatePinDotsVisual(true); return; }
+        if (pfPinIsLocked()) { flashPinError(pfPinLockedMsg()); pinBuffer=''; updatePinDotsVisual(true); return; }
         if (verifySecret(pinBuffer, state.pinHash)) {
-          localStorage.removeItem('pf_pin_fails'); localStorage.removeItem('pf_pin_lock_until');
+          pfPinRegisterSuccess();
           triggerHaptic();
           hidePinOverlay();
         } else {
-          const fails = Number(localStorage.getItem('pf_pin_fails')||0)+1;
-          localStorage.setItem('pf_pin_fails', String(fails));
-          if (fails>=5) { localStorage.setItem('pf_pin_lock_until', String(Date.now()+60000)); localStorage.setItem('pf_pin_fails','0'); }
+          pfPinRegisterFail();
           flashPinError(t('pinWrong'));
         }
       } else if (pinFlowMode === 'goal_unlock') {
+        if (pfPinIsLocked()) { flashPinError(pfPinLockedMsg()); pinBuffer=''; updatePinDotsVisual(true); return; }
         if (verifySecret(pinBuffer, state.pinHash)) {
+          pfPinRegisterSuccess();
           const req = pendingGoalWithdraw;
           triggerHaptic();
           hidePinOverlay();
@@ -6015,6 +6048,7 @@
             }
           }
         } else {
+          pfPinRegisterFail();
           flashPinError(t('pinWrong'));
         }
       } else if (pinFlowMode === 'setup_new') {
@@ -6387,6 +6421,7 @@
       const catTotals = {};
 
       periodTxs.forEach(tx => {
+        if (pfIsGoalRelease(tx)) return;
         const amt = getTxAmountInCurrency(tx, displayCurrency, selectedCard);
         if (amt === null) return;
 
@@ -6409,9 +6444,9 @@
       const anaAddEl = document.getElementById('anaKpiAdd');
       const anaExpEl = document.getElementById('anaKpiExpense');
       const anaTrEl = document.getElementById('anaKpiTransfer');
-      if (anaAddEl) anaAddEl.textContent = `+${formatMoney(sumAdd, displayCurrency, true)}`;
-      if (anaExpEl) anaExpEl.textContent = `−${formatMoney(sumExpense, displayCurrency, true)}`;
-      if (anaTrEl) anaTrEl.textContent = `⇄ ${formatMoney(sumTransfer, displayCurrency, true)}`;
+      if (anaAddEl) anaAddEl.textContent = `+${pfMaskedMoney(sumAdd, displayCurrency)}`;
+      if (anaExpEl) anaExpEl.textContent = `−${pfMaskedMoney(sumExpense, displayCurrency)}`;
+      if (anaTrEl) anaTrEl.textContent = `⇄ ${pfMaskedMoney(sumTransfer, displayCurrency)}`;
 
       const rankedCats = Object.values(catTotals).sort((a, b) => b.amount - a.amount);
       const flowTotal = rankedCats.reduce((acc, item) => acc + item.amount, 0);
@@ -6467,7 +6502,7 @@
               <div class="donut-ring-wrap" style="background: conic-gradient(${gradientStops});">
                 <div class="donut-hole">
                   <span class="donut-hole-lbl">${flowLabelMap[analyticsFlow]}</span>
-                  <span class="donut-hole-val">${formatMoney(flowTotal, displayCurrency, true)}</span>
+                  <span class="donut-hole-val">${pfMaskedMoney(flowTotal, displayCurrency)}</span>
                 </div>
               </div>
               <div class="donut-legend">${legendHtml}</div>
@@ -6495,7 +6530,7 @@
               <div class="bar-row-item">
                 <div class="bar-row-top">
                   <span>${item.icon} ${escapeHtml(item.name)} <span style="color:var(--text-secondary);font-weight:600;">(${sharePct}%)</span></span>
-                  <span style="font-variant-numeric:tabular-nums;">${formatMoney(item.amount, displayCurrency, true)}</span>
+                  <span style="font-variant-numeric:tabular-nums;">${pfMaskedMoney(item.amount, displayCurrency)}</span>
                 </div>
                 <div class="bar-track">
                   <div class="bar-fill" style="width:${widthPct}%;background:${barColor};"></div>
@@ -6528,6 +6563,7 @@
       let currTotal = 0;
 
       scopedTxs.forEach(tx => {
+        if (pfIsGoalRelease(tx)) return;
         if (tx.type !== targetFlow) return;
         const amt = getTxAmountInCurrency(tx, currency, selectedCard);
         if (amt === null) return;
@@ -6558,13 +6594,13 @@
         summaryEl.innerHTML = `
           <div class="compare-stat-box">
             <div style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">${formatMonthLabel(prevMonthKey)} (${flowLabelName(targetFlow)})</div>
-            <div style="font-size:14px;font-weight:800;margin-top:2px;">${formatMoney(prevTotal, currency, true)}</div>
+            <div style="font-size:14px;font-weight:800;margin-top:2px;">${pfMaskedMoney(prevTotal, currency)}</div>
           </div>
           <div class="compare-stat-box">
             <div style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">${formatMonthLabel(currMonthKey)} (${flowLabelName(targetFlow)})</div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;">
-              <span style="font-size:14px;font-weight:800;">${formatMoney(currTotal, currency, true)}</span>
-              <span class="compare-delta-badge ${totalBadgeClass}">${totalDiffPrefix}${formatMoney(Math.abs(totalDiff), currency, true)}</span>
+              <span style="font-size:14px;font-weight:800;">${pfMaskedMoney(currTotal, currency)}</span>
+              <span class="compare-delta-badge ${totalBadgeClass}">${totalDiffPrefix}${pfMaskedMoney(Math.abs(totalDiff), currency)}</span>
             </div>
           </div>
         `;
@@ -6609,11 +6645,11 @@
             <div style="min-width:0;">
               <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.icon} ${escapeHtml(r.name)}</div>
               <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">
-                ${t('prevWord')}: ${formatMoney(r.prevAmt, currency, true)} • ${t('currWord')}: ${formatMoney(r.currAmt, currency, true)}
+                ${t('prevWord')}: ${pfMaskedMoney(r.prevAmt, currency)} • ${t('currWord')}: ${pfMaskedMoney(r.currAmt, currency)}
               </div>
             </div>
             <div style="text-align:right;flex-shrink:0;">
-              <span class="compare-delta-badge ${badgeCls}">${sign}${formatMoney(r.absDiff, currency, true)}</span>
+              <span class="compare-delta-badge ${badgeCls}">${sign}${pfMaskedMoney(r.absDiff, currency)}</span>
               <div style="font-size:10px;color:var(--text-secondary);margin-top:2px;font-weight:600;">${statusNote}</div>
             </div>
           </div>
@@ -6638,6 +6674,32 @@
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals
       })}`;
+    }
+
+    // Audit batch1 (2026-12-24): goal release is own savings coming back,
+    // not new income. Old release txs are type 'add' + categoryId 'goal_use'.
+    function pfIsGoalRelease(tx) {
+      return !!tx && (tx.goalRelease === true || tx.categoryId === 'goal_use');
+    }
+    // Hide-balance eye (either eye) also masks Analytics/Debt/Grocery amounts.
+    function pfAmountsHidden() {
+      return Boolean(state.hideTotalBalance || state.hideActivityBalances);
+    }
+    function pfMaskedMoney(amount, currencyCode) {
+      const meta = CURRENCY_META[currencyCode] || CURRENCY_META.EUR;
+      if (pfAmountsHidden()) return `${meta.symbol}••••`;
+      return formatMoney(amount, currencyCode, true);
+    }
+    function pfMaskAmtText(text) {
+      return pfAmountsHidden() ? '••••' : String(text);
+    }
+    // Double-tap guard: armed only after a successful submit, ~1s window.
+    const pfLastSubmitAt = {};
+    function pfSubmitBlocked(key) {
+      return Date.now() - (pfLastSubmitAt[key] || 0) < 1000;
+    }
+    function pfArmSubmitGuard(key) {
+      pfLastSubmitAt[key] = Date.now();
     }
 
     function formatTotalCurrency(amount, currencyCode, hidden) {
@@ -6906,7 +6968,7 @@
         const d = new Date(tx.date);
         if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) {
           if (tx.cardId === activeCard.id) {
-            if (tx.type === 'add') monthIn += Number(tx.amount);
+            if (tx.type === 'add' && !pfIsGoalRelease(tx)) monthIn += Number(tx.amount);
             if (tx.type === 'expense' || tx.type === 'transfer') monthOut += Number(tx.totalDeducted ?? tx.amount);
           }
         }
@@ -7020,7 +7082,7 @@
       const card = state.cards.find(c => c.id === tx.cardId);
       if (!card) return;
       if (tx.type === 'add') {
-        card.balance = Number(card.balance) - Number(tx.amount);
+        card.balance = Number(card.balance) - (tx.goalRelease && tx.balanceAdded !== undefined ? (Number(tx.balanceAdded) || 0) : Number(tx.amount));
       } else if (tx.type === 'expense') {
         card.balance = Number(card.balance) + Number(tx.amount);
       } else if (tx.type === 'transfer') {
@@ -7261,6 +7323,7 @@
 
 
     function quickFixedEntry(kind) {
+      if (pfSubmitBlocked('quick_' + kind)) return;
       let card = state.cards[activeCardIndex] || state.cards[0];
       if (!card) return;
       if (card.currency !== 'EUR') card = state.cards.find(c=>c.currency==='EUR');
@@ -7294,6 +7357,7 @@
           amount:3, currency:card.currency, note:it.note, date:new Date().toISOString()
         });
       });
+      pfArmSubmitGuard('quick_' + kind);
       pfUndoCommit(undoSnap, kind === 'duty' ? 'Duty Day' : kind === 'coffee' ? 'Nasta −€3' : 'Incentive +€3');
       saveState(); refreshAll(false);
       showToast((kind === 'duty' ? (items.length===2 ? 'Duty day added: −€3 coffee, +€3 incentive' : 'Duty day: shudhu baki-ta add holo ('+(items[0].type==='expense'?'−€3 coffee':'+€3 incentive')+')') : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added') + ' — ' + card.name);
@@ -7301,6 +7365,7 @@
 
 
     function quickFixedAmount(kind) {
+      if (pfSubmitBlocked('quick_' + kind)) return;
       const conf = {
         rent:{type:'expense',cat:'bills',amount:150,currency:'EUR',note:'House rent',tag:'quick_rent'},
         salary:{type:'add',cat:'salary',amount:1100,currency:'EUR',note:'Monthly salary',tag:'quick_salary'},
@@ -7319,6 +7384,7 @@
       const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) + (conf.type==='add'?conf.amount:-conf.amount);
       state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,quickTag:conf.tag,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
+      pfArmSubmitGuard('quick_' + kind);
       pfUndoCommit(undoSnap, conf.note);
       saveState(); refreshAll(false);
       showToast(conf.note+' added — '+card.name);
@@ -7326,6 +7392,7 @@
 
 
     function quickServiceCharge() {
+      if (pfSubmitBlocked('quick_charge')) return;
       const card = state.cards[activeCardIndex] || state.cards[0];
       if (!card) return;
       const val = prompt('Bank service charge amount ('+card.currency+') — '+card.name+':');
@@ -7338,12 +7405,14 @@
       const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) - amount;
       state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type:'expense',categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:amount,currency:card.currency,note:'Bank service charge',quickTag:'quick_charge',date:new Date().toISOString()});
+      pfArmSubmitGuard('quick_charge');
       pfUndoCommit(undoSnap, 'service charge');
       saveState(); refreshAll(false);
       showToast('Service charge added, balance: '+formatMoney(card.balance, card.currency, true));
     }
 
     function handleTransactionSubmit() {
+      if (pfSubmitBlocked('entry')) return;
       ensureAudioContext();
       reconcileVaultReservesWithCards();
       const amount = parseFloat(document.getElementById('nativeAmountInput').value);
@@ -7470,6 +7539,7 @@
         state.transactions.unshift(txRecord);
       }
 
+      pfArmSubmitGuard('entry');
       pfUndoCommit(undoSnap, editingTxId ? 'edit' : entryMode === 'add' ? 'Add' : entryMode === 'expense' ? 'Expense' : 'Transfer');
       saveState();
       closeEntryOverlay();
@@ -7480,7 +7550,7 @@
       const card = state.cards.find(c => c.id === tx.cardId);
       if (!card) return;
       if (tx.type === 'add') {
-        card.balance = Number(card.balance) + Number(tx.amount);
+        card.balance = Number(card.balance) + (tx.goalRelease && tx.balanceAdded !== undefined ? (Number(tx.balanceAdded) || 0) : Number(tx.amount));
       } else if (tx.type === 'expense') {
         card.balance = Number(card.balance) - Number(tx.amount);
       } else if (tx.type === 'transfer') {
@@ -7576,7 +7646,7 @@
     function pfStmtTotals(txs, card) {
       let income = 0, expense = 0, transferIn = 0, transferOut = 0;
       (txs || []).forEach(tx => {
-        if (tx.type === 'add') income += Number(tx.amount) || 0;
+        if (tx.type === 'add' && !pfIsGoalRelease(tx)) income += Number(tx.amount) || 0;
         else if (tx.type === 'expense') expense += Number(tx.amount) || 0;
         else if (tx.type === 'transfer') {
           if (card && tx.toCardId === card.id) transferIn += Number(tx.convertedAmount) || 0;
@@ -7741,7 +7811,7 @@
       let income=0, expense=0; const byCat={};
       (txs||[]).forEach(tx=>{
         const incoming = tx.type==='transfer' && card && tx.toCardId===card.id && tx.cardId!==card.id;
-        if(tx.type==='add'){income+=Number(tx.amount)||0;}
+        if(tx.type==='add'&&!pfIsGoalRelease(tx)){income+=Number(tx.amount)||0;}
         else if(incoming){income+=Number(tx.convertedAmount)||0;}
         else if(tx.type==='expense'||tx.type==='transfer'){const v=Number(tx.totalDeducted ?? tx.amount)||0;expense+=v;const k=tx.categoryName||tx.categoryId||'Other';byCat[k]=(byCat[k]||0)+v;}
       });
@@ -8036,7 +8106,7 @@
         state.transactions.forEach(tx => {
           if (tx.cardId === c.id) {
             txCount++;
-            if (tx.type === 'add') cardAdded += Number(tx.amount) || 0;
+            if (tx.type === 'add' && !pfIsGoalRelease(tx)) cardAdded += Number(tx.amount) || 0;
             if (tx.type === 'expense') cardSpent += Number(tx.amount) || 0;
             if (tx.type === 'transfer') cardSpent += Number(tx.totalDeducted ?? tx.amount) || 0;
           } else if (tx.type === 'transfer' && tx.toCardId === c.id) {
@@ -8114,7 +8184,7 @@
 
           <h2>Income / Expense / Net (All Time, by Currency)</h2>
           <table><thead><tr><th>Currency</th><th>Income</th><th>Expense</th><th style="text-align:right;">Net</th></tr></thead><tbody>
-          ${Object.keys(totalsByCurrency).map(curr=>{let inc=0,exp=0;state.transactions.forEach(tx=>{const sc=state.cards.find(c=>c.id===tx.cardId);const tc=tx.currency||(sc&&sc.currency);if(tx.type==='add'&&tc===curr)inc+=Number(tx.amount)||0;if(tx.type==='expense'&&tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;if(tx.type==='transfer'){if(tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;const dc=state.cards.find(c=>c.id===tx.toCardId);if(dc&&dc.currency===curr)inc+=Number(tx.convertedAmount)||0;}});const net=inc-exp;return `<tr><td><strong>${escapeHtml(curr)}</strong></td><td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(inc,curr))}</td><td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(exp,curr))}</td><td style="text-align:right;font-weight:800;color:${net>=0?'#059669':'#dc2626'};">${net>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(net),curr))}</td></tr>`;}).join('')}
+          ${Object.keys(totalsByCurrency).map(curr=>{let inc=0,exp=0;state.transactions.forEach(tx=>{const sc=state.cards.find(c=>c.id===tx.cardId);const tc=tx.currency||(sc&&sc.currency);if(tx.type==='add'&&!pfIsGoalRelease(tx)&&tc===curr)inc+=Number(tx.amount)||0;if(tx.type==='expense'&&tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;if(tx.type==='transfer'){if(tc===curr)exp+=Number(tx.totalDeducted ?? tx.amount)||0;const dc=state.cards.find(c=>c.id===tx.toCardId);if(dc&&dc.currency===curr)inc+=Number(tx.convertedAmount)||0;}});const net=inc-exp;return `<tr><td><strong>${escapeHtml(curr)}</strong></td><td style="color:#059669;font-weight:700;">+${escapeHtml(formatReportAmount(inc,curr))}</td><td style="color:#dc2626;font-weight:700;">-${escapeHtml(formatReportAmount(exp,curr))}</td><td style="text-align:right;font-weight:800;color:${net>=0?'#059669':'#dc2626'};">${net>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(net),curr))}</td></tr>`;}).join('')}
           </tbody></table>
           <h2>Cards Overview</h2>
           <table>
@@ -8171,6 +8241,7 @@
     }
     function pfCloseSettings(scrollTop) {
       document.getElementById('settingsBackdrop').classList.remove('open');
+      renderHomeBudgetAlert();
       pfUnlockBodyScroll();
       if (scrollTop) window.scrollTo({top:0,behavior:'smooth'});
     }
@@ -8382,6 +8453,7 @@
       state.transactions.forEach(tx=>{
         if (getLocalYearMonth(new Date(tx.date)) !== month) return;
         if (tx.type==='transfer') return;
+        if (pfIsGoalRelease(tx)) return;
         const cur = tx.currency || 'EUR';
         sums[cur] = sums[cur] || {inc:0,exp:0};
         if (tx.type==='add') sums[cur].inc += Number(tx.amount)||0;
@@ -8485,7 +8557,7 @@
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
       const dirOf=d=>d.direction==='pawna'?'pawna':'dena';
-      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const rem=Math.max(0,(Number(d.amount)||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> <small>(${dirOf(d)==='pawna'?'Pawna':'Dena'})</small> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${dirOf(d)==='pawna'?'Receive':t('payBtn')}</button> `}<button class="pill-btn" onclick="editDebt(${i})" style="margin-top:6px;">✏️ Edit</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
+      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const rem=Math.max(0,(Number(d.amount)||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(pfMaskAmtText(String(x.amount)))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> <small>(${dirOf(d)==='pawna'?'Pawna':'Dena'})</small> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+pfMaskAmtText(rem.toFixed(2))+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(pfMaskAmtText(String(d.amount)))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${dirOf(d)==='pawna'?'Receive':t('payBtn')}</button> `}<button class="pill-btn" onclick="editDebt(${i})" style="margin-top:6px;">✏️ Edit</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
       const sb=document.getElementById('debtSummaryBox');
       if(sb){
         const curs=[...new Set(debts.map(d=>d.currency||'EUR'))];
@@ -8502,7 +8574,7 @@
             ['Pawna Baki',sum('pawna',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)))]
           ];
           const max=Math.max(1,...rows.map(r=>r[1]));
-          return '<div style="font-weight:800;font-size:13px;margin:8px 0 4px;">'+escapeHtml(cur)+'</div>'+rows.map(r=>'<div class="ms-row"><span>'+r[0]+'</span><span>'+escapeHtml(cur)+' '+r[1].toFixed(2)+'</span></div><div class="ms-bar" style="margin:2px 0 6px;"><div class="ms-bar-fill" style="width:'+Math.round(r[1]/max*100)+'%"></div></div>').join('');
+          return '<div style="font-weight:800;font-size:13px;margin:8px 0 4px;">'+escapeHtml(cur)+'</div>'+rows.map(r=>'<div class="ms-row"><span>'+r[0]+'</span><span>'+escapeHtml(cur)+' '+pfMaskAmtText(r[1].toFixed(2))+'</span></div><div class="ms-bar" style="margin:2px 0 6px;"><div class="ms-bar-fill" style="width:'+Math.round(r[1]/max*100)+'%"></div></div>').join('');
         }).join('');
       }
       const lbl={bn:['📒 দেনা','📗 পাওনা'],rb:['📒 Dena','📗 Pawna'],en:['📒 I Owe','📗 Owed to Me'],it:['📒 Debiti','📗 Crediti'],es:['📒 Debo','📗 Me deben']}[state.lang]||['📒 Dena','📗 Pawna'];
@@ -8520,25 +8592,25 @@
       const diff=(mine-room)/2;
       const gb=document.getElementById('grocerySplitBox');
       const pfPeopleData=pfGroceryPeopleData();
-      if(gb && !pfPeopleData.people.length) gb.innerHTML=`<div class="ms-row"><span>${t('meSharedGrocery')}</span><span>€${mine.toFixed(2)}</span></div><div class="ms-row"><span>${t('roommateMonthlyTotal')}</span><span>€${room.toFixed(2)}</span></div><div class="ms-row"><span>${t('settleWord')}</span><span>${diff>0?t('roommateGivesMe')+' €'+diff.toFixed(2):diff<0?t('iGiveRoommate')+' €'+Math.abs(diff).toFixed(2):t('equalWord')}</span></div>`;
+      if(gb && !pfPeopleData.people.length) gb.innerHTML=`<div class="ms-row"><span>${t('meSharedGrocery')}</span><span>€${pfMaskAmtText(mine.toFixed(2))}</span></div><div class="ms-row"><span>${t('roommateMonthlyTotal')}</span><span>€${pfMaskAmtText(room.toFixed(2))}</span></div><div class="ms-row"><span>${t('settleWord')}</span><span>${diff>0?t('roommateGivesMe')+' €'+pfMaskAmtText(diff.toFixed(2)):diff<0?t('iGiveRoommate')+' €'+pfMaskAmtText(Math.abs(diff).toFixed(2)):t('equalWord')}</span></div>`;
       else if(gb) {
         const monthTotals=(pfPeopleData.totals && pfPeopleData.totals[ym]) || {};
         const splitPeople=[{name:t('meWord'),paid:mine},{name:t('roommateWord'),paid:room}].concat(pfPeopleData.people.map(function(p){return {name:p.name,paid:Number(monthTotals[p.id]||0)};}));
         const split=pfGrocerySplit(splitPeople);
-        let html='<div class="ms-row"><span>'+t('meSharedGrocery')+'</span><span>€'+mine.toFixed(2)+'</span></div>'
-          +'<div class="ms-row"><span>'+t('roommateMonthlyTotal')+'</span><span>€'+room.toFixed(2)+'</span></div>';
+        let html='<div class="ms-row"><span>'+t('meSharedGrocery')+'</span><span>€'+pfMaskAmtText(mine.toFixed(2))+'</span></div>'
+          +'<div class="ms-row"><span>'+t('roommateMonthlyTotal')+'</span><span>€'+pfMaskAmtText(room.toFixed(2))+'</span></div>';
         pfPeopleData.people.forEach(function(p){
-          html+='<div class="ms-row"><span>'+escapeHtml(p.name)+' '+t('monthlyTotalSuffix')+' <button class="pill-btn" style="padding:2px 8px;font-size:11px;" onclick="removeGroceryPerson(\''+escapeHtml(p.id)+'\')">'+t('removeWord')+'</button></span><span>€'+Number(monthTotals[p.id]||0).toFixed(2)+'</span></div>';
+          html+='<div class="ms-row"><span>'+escapeHtml(p.name)+' '+t('monthlyTotalSuffix')+' <button class="pill-btn" style="padding:2px 8px;font-size:11px;" onclick="removeGroceryPerson(\''+escapeHtml(p.id)+'\')">'+t('removeWord')+'</button></span><span>€'+pfMaskAmtText(Number(monthTotals[p.id]||0).toFixed(2))+'</span></div>';
         });
-        html+='<div class="ms-row"><span>'+t('totalWord')+' ('+split.count+' '+t('peopleWord')+')</span><span>€'+split.total.toFixed(2)+'</span></div>'
-          +'<div class="ms-row"><span>'+t('sharePerPerson')+'</span><span>€'+split.share.toFixed(2)+'</span></div>';
+        html+='<div class="ms-row"><span>'+t('totalWord')+' ('+split.count+' '+t('peopleWord')+')</span><span>€'+pfMaskAmtText(split.total.toFixed(2))+'</span></div>'
+          +'<div class="ms-row"><span>'+t('sharePerPerson')+'</span><span>€'+pfMaskAmtText(split.share.toFixed(2))+'</span></div>';
         split.balances.forEach(function(b){
-          const label=b.balance>0.004?t('overpaidWord')+' €'+b.balance.toFixed(2)+' '+t('shouldGetBack'):b.balance<-0.004?t('underpaidWord')+' €'+Math.abs(b.balance).toFixed(2)+' '+t('shouldGive'):t('settledWord');
+          const label=b.balance>0.004?t('overpaidWord')+' €'+pfMaskAmtText(b.balance.toFixed(2))+' '+t('shouldGetBack'):b.balance<-0.004?t('underpaidWord')+' €'+pfMaskAmtText(Math.abs(b.balance).toFixed(2))+' '+t('shouldGive'):t('settledWord');
           html+='<div class="ms-row"><span>'+escapeHtml(b.name)+'</span><span>'+label+'</span></div>';
         });
         if(split.settlements.length){
           html+='<div style="margin-top:6px;font-weight:800;">'+t('settleWord')+':</div>';
-          split.settlements.forEach(function(s){ html+='<div class="ms-row"><span>'+escapeHtml(s.from)+' '+t('givesWord')+' '+escapeHtml(s.to)+'</span><span>€'+s.amount.toFixed(2)+'</span></div>'; });
+          split.settlements.forEach(function(s){ html+='<div class="ms-row"><span>'+escapeHtml(s.from)+' '+t('givesWord')+' '+escapeHtml(s.to)+'</span><span>€'+pfMaskAmtText(s.amount.toFixed(2))+'</span></div>'; });
         } else {
           html+='<div class="ms-row"><span>'+t('settleWord')+'</span><span>'+t('equalWord')+'</span></div>';
         }
@@ -8774,7 +8846,7 @@
 
       document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
       const setNavActive = (id) => document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active', b.id===id));
-      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); pfCloseSettings(true); });
+      document.getElementById('navHomeBtn').addEventListener('click', () => { setNavActive('navHomeBtn'); pfCloseSettings(true); renderHomeBudgetAlert(); });
       document.getElementById('navAnalyticsBtn').addEventListener('click', () => { setNavActive('navAnalyticsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('analyticsTab'); });
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('cardsTab'); });
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
@@ -8860,6 +8932,7 @@
         saveState();
         document.getElementById('budgetLimitInput').value = '';
         renderBudgetsList();
+        renderHomeBudgetAlert();
         updateLiveExpenseBudgetBanner();
         updateSettingsMenuSubtitles();
         showToast('Category budget saved!');
@@ -8999,9 +9072,11 @@
             return;
           }
           e.target.checked = true;
-          const enteredKey = prompt(t('recoveryPromptMsg'));
+          if (pfPinIsLocked()) { showToast(pfPinLockedMsg(), true); return; }
+          const enteredKey = prompt('Current PIN ba recovery code din:');
           if (enteredKey === null) return;
-          if (state.recoveryHash && !verifySecret('0000', state.recoveryHash) && verifySecret(enteredKey.trim(), state.recoveryHash)) {
+          if (verifySecret(enteredKey.trim(), state.pinHash) || pfRecoveryMatches(enteredKey)) {
+            pfPinRegisterSuccess();
             state.pinEnabled = false;
             state.pinHash = '';
             saveState();
@@ -9009,7 +9084,8 @@
             updateSettingsMenuSubtitles();
             showToast(t('pinOffSuccess'));
           } else {
-            showToast(t('recoveryWrongMsg'), true);
+            pfPinRegisterFail();
+            showToast(t('pinWrong'), true);
           }
         }
       });
@@ -9021,6 +9097,23 @@
           showToast('Recovery code 0000 hobe na, 4+ character-er onno code din', true);
           return;
         }
+        if (state.pinHash) {
+          if (pfPinIsLocked()) { showToast(pfPinLockedMsg(), true); return; }
+          const cur = prompt('Current PIN din:');
+          if (cur === null) return;
+          if (!verifySecret(cur.trim(), state.pinHash)) {
+            pfPinRegisterFail();
+            showToast(t('pinWrong'), true);
+            return;
+          }
+          pfPinRegisterSuccess();
+        }
+        const confirmVal = prompt('Recovery code abar likhun (confirm):');
+        if (confirmVal === null) return;
+        if (confirmVal.trim() !== val) {
+          showToast('Recovery code mile nai — abar try korun', true);
+          return;
+        }
         state.recoveryHash = hashSecret(val);
         saveState();
         keyInput.value = '';
@@ -9028,9 +9121,13 @@
       });
 
       document.getElementById('changePinBtn').addEventListener('click', () => {
-        if (state.pinHash) { const cur = prompt('Current PIN din:');
+        if (state.pinHash) {
+          if (pfPinIsLocked()) { showToast(pfPinLockedMsg(), true); return; }
+          const cur = prompt('Current PIN din:');
           if (cur===null) return;
-          if (!verifySecret(cur.trim(), state.pinHash)) { showToast(t('pinWrong'), true); return; } }
+          if (!verifySecret(cur.trim(), state.pinHash)) { pfPinRegisterFail(); showToast(t('pinWrong'), true); return; }
+          pfPinRegisterSuccess();
+        }
         showPinOverlay('setup_new');
       });
 
@@ -9055,9 +9152,11 @@
         renderSecurityTab();
       });
       document.getElementById('pinUnlockWithRecoveryBtn').addEventListener('click', () => {
+        if (pfPinIsLocked()) { flashPinError(pfPinLockedMsg()); return; }
         const enteredKey = prompt(t('recoveryPromptMsg'));
         if (enteredKey === null) return;
-        if (state.recoveryHash && !verifySecret('0000', state.recoveryHash) && verifySecret(enteredKey.trim(), state.recoveryHash)) {
+        if (pfRecoveryMatches(enteredKey)) {
+          pfPinRegisterSuccess();
           state.pinEnabled = false;
           state.pinHash = '';
           pendingGoalWithdraw = null;
@@ -9067,6 +9166,7 @@
           hidePinOverlay();
           showToast(t('pinOffSuccess'));
         } else {
+          pfPinRegisterFail();
           flashPinError(t('recoveryWrongMsg'));
         }
       });
