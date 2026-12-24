@@ -556,6 +556,48 @@
     .ms-bar { height:8px; border-radius:999px; background:var(--bg-subtle); overflow:hidden; margin-top:8px; }
     .ms-bar-fill { height:100%; background:linear-gradient(90deg,#059669,#2563eb); border-radius:999px; }
 
+    /* Debt tab redesign 2026-12-24: clean card sections, compact summary */
+    .pf-section{background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow-sm);}
+    .pf-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+    .pf-section-title{font-size:16px;font-weight:800;margin:0;}
+    .pf-add-btn{flex:0 0 auto;padding:9px 16px;font-size:13px;}
+    .pf-cur-label{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--text-secondary);margin:14px 0 8px;}
+    .pf-cur-label:first-child{margin-top:0;}
+    .pf-sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .pf-sum-grid.single{grid-template-columns:1fr;}
+    .pf-sum-tile{background:var(--bg-subtle);border-radius:16px;padding:12px 14px;min-width:0;}
+    .pf-sum-tile .lbl{font-size:12px;font-weight:700;color:var(--text-secondary);}
+    .pf-sum-tile .amt{font-size:19px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .pf-sum-tile .sub{font-size:11.5px;color:var(--text-secondary);margin-top:3px;line-height:1.5;}
+    .pf-prog{height:7px;border-radius:999px;background:var(--bg-card);overflow:hidden;margin-top:9px;}
+    .pf-prog-fill{height:100%;background:var(--accent-dark);border-radius:999px;}
+    details.pf-section{padding:0;overflow:hidden;}
+    details.pf-section>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 16px;font-size:15px;font-weight:800;cursor:pointer;}
+    details.pf-section>summary::-webkit-details-marker{display:none;}
+    .pf-count{background:var(--bg-subtle);color:var(--text-secondary);font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;flex:0 0 auto;}
+    .pf-details-body{padding:0 16px 14px;}
+    .pf-empty{font-size:13px;color:var(--text-secondary);text-align:center;padding:8px 0 4px;margin:0;}
+    .pf-debt-item{background:var(--bg-subtle);border-radius:16px;padding:12px 14px;margin-bottom:10px;}
+    .pf-debt-item:last-child{margin-bottom:2px;}
+    .pf-debt-item.arch{opacity:.7;}
+    .pf-debt-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+    .pf-debt-name{font-weight:800;font-size:14.5px;}
+    .pf-chip{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg-card);color:var(--text-secondary);vertical-align:1px;margin-left:4px;}
+    .pf-debt-meta{font-size:12px;color:var(--text-secondary);margin-top:2px;line-height:1.5;}
+    .pf-debt-rem{text-align:right;font-weight:800;font-size:15px;white-space:nowrap;}
+    .pf-debt-rem small{display:block;font-weight:600;color:var(--text-secondary);font-size:11.5px;margin-top:1px;}
+    .pf-debt-hist{font-size:12px;color:var(--text-secondary);margin-top:7px;line-height:1.6;}
+    .pf-debt-actions{display:flex;gap:8px;margin-top:11px;}
+    .pf-debt-actions .pill-btn{flex:1;padding:8px 6px;font-size:12.5px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color);box-shadow:none;}
+    .pf-debt-actions .pill-btn:first-child{background:var(--accent-dark);color:var(--accent-dark-text);border:none;}
+    .pf-groc-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-color);font-size:13.5px;}
+    .pf-groc-row span:first-child{color:var(--text-secondary);font-weight:600;}
+    .pf-groc-row span:last-child{font-weight:800;text-align:right;}
+    .pf-settle{margin-top:12px;background:var(--bg-subtle);border-radius:14px;padding:11px 14px;display:flex;justify-content:space-between;gap:12px;font-size:13.5px;font-weight:800;}
+    .pf-groc-subhead{font-weight:800;font-size:13px;margin:14px 0 2px;}
+    #toggleGroceryBtn{width:100%;margin-top:14px;padding:13px;}
+    #addGroceryPersonBtn{width:100%;margin-top:8px;padding:11px;background:transparent;color:var(--text-secondary);border:1px solid var(--border-color);box-shadow:none;}
+
 
 
     /* Settings/tab panels (Analytics/Cards/Debt/Documents share this sheet):
@@ -3392,9 +3434,10 @@
         </div>
 
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
-          <h4 style="font-weight:800;margin-bottom:10px;" data-i18n="debtTrackerTitle">📒 Debt Tracker</h4>
-          <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;" data-i18n="addDebtBtn">+ Add Debt</button>
-          <div id="debtSummaryBox" style="margin-top:14px;"></div>
+          <section class="pf-section">
+          <div class="pf-section-head"><h4 class="pf-section-title" data-i18n="debtTrackerTitle">📒 Debt Tracker</h4>
+          <button class="pill-btn pill-add pf-add-btn" id="toggleDebtFormBtn" data-i18n="addDebtBtn">+ Add Debt</button></div>
+          <div id="debtSummaryBox"></div>
           <div id="addDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addDebtModal">✕</button><div id="addDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b data-i18n="addNewDebt">Add New Debt</b>
             <label>Dena / Pawna</label><select id="debtDirection"><option value="dena">Dena — ami dibo</option><option value="pawna">Pawna — ami pabo</option></select>
@@ -3411,24 +3454,27 @@
             <label data-i18n="paymentDateLabel">Payment date</label><input id="payDate" type="date">
             <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;" data-i18n="savePaymentBtn">Save Payment</button>
           </div></div></div>
-          <details open style="margin-top:14px;"><summary style="font-weight:800;cursor:pointer;" data-i18n="myDebtsSummary">My Debts (tap to open/close)</summary><div id="debtList"></div></details>
-          <details style="margin-top:10px;"><summary style="font-weight:800;cursor:pointer;" data-i18n="archiveSummary">📦 Archive — cleared debts (tap to open/close)</summary><div id="archiveList"></div></details>
-          <h4 style="font-weight:800;margin:20px 0 10px;" data-i18n="grocerySplitTitle">🛒 Grocery Split (Roommate)</h4>
+          </section>
+          <details class="pf-section" open><summary><span data-i18n="myDebtsSummary">My Debts</span><span class="pf-count" id="debtActiveCount">0</span></summary><div class="pf-details-body"><div id="debtList"></div></div></details>
+          <details class="pf-section"><summary><span data-i18n="archiveSummary">📦 Archive</span><span class="pf-count" id="debtArchiveCount">0</span></summary><div class="pf-details-body"><div id="archiveList"></div></div></details>
+          <section class="pf-section">
+          <div class="pf-section-head"><h4 class="pf-section-title" data-i18n="grocerySplitTitle">🛒 Grocery Split</h4></div>
           <div id="grocerySplitBox"></div>
-          <button class="pill-btn pill-add" id="toggleGroceryBtn" style="width:100%;margin-top:12px;" data-i18n="addGroceryEntryBtn">+ Add Grocery Entry</button>
+          <button class="pill-btn pill-add" id="toggleGroceryBtn" data-i18n="addGroceryEntryBtn">+ Add Grocery Entry</button>
           <div id="groceryModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="groceryModal">✕</button>
             <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="groceryEntryTitle">Grocery Entry</b>
             <label data-i18n="whoseEntryLabel">Whose entry?</label><select id="groceryWho"><option value="roommate" data-i18n="roommateTotalOption">Roommate total this month</option><option value="me" data-i18n="mySharedGroceryOption">My shared grocery (manual)</option></select>
             <label data-i18n="amountEurLabel">Amount (€)</label><input id="groceryAmount" type="number" step="0.01" placeholder="0.00">
             <button class="pill-btn pill-add" id="saveGroceryBtn" style="width:100%;margin-top:14px;" data-i18n="saveBtn">Save</button></div>
           </div></div>
-          <button class="pill-btn" id="addGroceryPersonBtn" style="width:100%;margin-top:8px;" data-i18n="addGroceryPersonBtn">+ Add Person to Grocery Split</button>
+          <button class="pill-btn" id="addGroceryPersonBtn" data-i18n="addGroceryPersonBtn">+ Add Person to Grocery Split</button>
           <div id="addGroceryPersonModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addGroceryPersonModal">✕</button>
             <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="addGroceryPersonTitle">Add Grocery Person</b>
             <label data-i18n="nameLabel">Name</label><input id="groceryPersonName" placeholder="Name" data-i18n-placeholder="namePlaceholder">
             <p style="font-size:12px;opacity:.75;margin:8px 0 0;" data-i18n="groceryPersonHelp">For 3 or more people sharing grocery. Then use Add Grocery Entry to set each person's total for this month. Personal grocery stays out of the split.</p>
             <button class="pill-btn pill-add" id="saveGroceryPersonBtn" style="width:100%;margin-top:14px;" data-i18n="savePersonBtn">Save Person</button></div>
           </div></div>
+          </section>
         </div>
       </div>
     </div>
@@ -3725,9 +3771,9 @@
         paidFromLabel: "Paid from",
         paymentDateLabel: "Payment date",
         savePaymentBtn: "Save Payment",
-        myDebtsSummary: "My Debts (tap to open/close)",
-        archiveSummary: "📦 Archive — cleared debts (tap to open/close)",
-        grocerySplitTitle: "🛒 Grocery Split (Roommate)",
+        myDebtsSummary: "My Debts",
+        archiveSummary: "📦 Archive",
+        grocerySplitTitle: "🛒 Grocery Split",
         addGroceryEntryBtn: "+ Add Grocery Entry",
         groceryEntryTitle: "Grocery Entry",
         whoseEntryLabel: "Whose entry?",
@@ -4365,9 +4411,9 @@
         paidFromLabel: "Kotha theke dile",
         paymentDateLabel: "Taka deoyar tarikh",
         savePaymentBtn: "Payment Save Koro",
-        myDebtsSummary: "Amar Dhar (khulte/bondho korte chap dao)",
-        archiveSummary: "📦 Archive — shodh hoye jawa dhar (chap dao)",
-        grocerySplitTitle: "🛒 Grocery Bhag (Roommate)",
+        myDebtsSummary: "Amar Dhar",
+        archiveSummary: "📦 Archive",
+        grocerySplitTitle: "🛒 Grocery Bhag",
         addGroceryEntryBtn: "+ Grocery Entry Jog Koro",
         groceryEntryTitle: "Grocery Entry",
         whoseEntryLabel: "Kar entry?",
@@ -8573,7 +8619,7 @@
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
       const dirOf=d=>d.direction==='pawna'?'pawna':'dena';
-      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const rem=Math.max(0,(Number(d.amount)||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(pfMaskAmtText(String(x.amount)))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> <small>(${dirOf(d)==='pawna'?'Pawna':'Dena'})</small> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+pfMaskAmtText(rem.toFixed(2))+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(pfMaskAmtText(String(d.amount)))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${dirOf(d)==='pawna'?'Receive':t('payBtn')}</button> `}<button class="pill-btn" onclick="editDebt(${i})" style="margin-top:6px;">✏️ Edit</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
+      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const total=Number(d.amount)||0;const rem=Math.max(0,total-paid);const pct=total>0?Math.min(100,Math.round(paid/total*100)):100;const hist=(d.payments||[]).map(x=>`<div>${escapeHtml(x.date||'')} — ${escapeHtml(pfMaskAmtText(String(x.amount)))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div class="pf-debt-item${arch?' arch':''}"><div class="pf-debt-top"><div><span class="pf-debt-name">${escapeHtml(d.name)}</span><span class="pf-chip">${dirOf(d)==='pawna'?'Pawna':'Dena'}</span><div class="pf-debt-meta">${d.reason?escapeHtml(d.reason)+' · ':''}${escapeHtml(d.date||'')}</div></div><div class="pf-debt-rem">${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+pfMaskAmtText(rem.toFixed(2))+' '+t('leftSuffix')}<small>${t('ofWord')} ${escapeHtml(pfMaskAmtText(String(d.amount)))} ${escapeHtml(d.currency||'')}</small></div></div><div class="pf-prog"><div class="pf-prog-fill" style="width:${pct}%"></div></div>${hist?`<div class="pf-debt-hist">${hist}</div>`:''}<div class="pf-debt-actions">${arch?'':`<button class="pill-btn" onclick="payDebt(${i})">${dirOf(d)==='pawna'?'Receive':t('payBtn')}</button>`}<button class="pill-btn" onclick="editDebt(${i})">✏️ Edit</button><button class="pill-btn" onclick="deleteDebt(${i})">${t('deleteBtn')}</button></div></div>`;};
       const sb=document.getElementById('debtSummaryBox');
       if(sb){
         const curs=[...new Set(debts.map(d=>d.currency||'EUR'))];
@@ -8581,24 +8627,25 @@
         else sb.innerHTML=curs.map(cur=>{
           const sum=(dir,fn)=>debts.filter(d=>(d.currency||'EUR')===cur&&dirOf(d)===dir).reduce((a,d)=>a+fn(d),0);
           const paidOf=d=>(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);
-          const rows=[
-            ['Total Dena',sum('dena',d=>Number(d.amount)||0)],
-            ['Total Sodh',sum('dena',paidOf)],
-            ['Dena Baki',sum('dena',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)))],
-            ['Total Pawna',sum('pawna',d=>Number(d.amount)||0)],
-            ['Pawna Peyechi',sum('pawna',paidOf)],
-            ['Pawna Baki',sum('pawna',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)))]
-          ];
-          const max=Math.max(1,...rows.map(r=>r[1]));
-          return '<div style="font-weight:800;font-size:13px;margin:8px 0 4px;">'+escapeHtml(cur)+'</div>'+rows.map(r=>'<div class="ms-row"><span>'+r[0]+'</span><span>'+escapeHtml(cur)+' '+pfMaskAmtText(r[1].toFixed(2))+'</span></div><div class="ms-bar" style="margin:2px 0 6px;"><div class="ms-bar-fill" style="width:'+Math.round(r[1]/max*100)+'%"></div></div>').join('');
+          const dTot=sum('dena',d=>Number(d.amount)||0), dPaid=sum('dena',paidOf), dBaki=sum('dena',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)));
+          const pTot=sum('pawna',d=>Number(d.amount)||0), pPaid=sum('pawna',paidOf), pBaki=sum('pawna',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)));
+          const amt=v=>escapeHtml(cur)+' '+pfMaskAmtText(v.toFixed(2));
+          const tile=(lbl,baki,sub,tot,paid)=>'<div class="pf-sum-tile"><div class="lbl">'+lbl+'</div><div class="amt">'+amt(baki)+'</div><div class="sub">'+sub+'</div><div class="pf-prog"><div class="pf-prog-fill" style="width:'+(tot>0?Math.min(100,Math.round(paid/tot*100)):0)+'%"></div></div></div>';
+          const tiles=[];
+          if(dTot>0||pTot<=0) tiles.push(tile('Dena Baki',dBaki,'Total Dena '+amt(dTot)+'<br>Total Sodh '+amt(dPaid),dTot,dPaid));
+          if(pTot>0) tiles.push(tile('Pawna Baki',pBaki,'Total Pawna '+amt(pTot)+'<br>Pawna Peyechi '+amt(pPaid),pTot,pPaid));
+          return (curs.length>1?'<div class="pf-cur-label">'+escapeHtml(cur)+'</div>':'')+'<div class="pf-sum-grid'+(tiles.length===1?' single':'')+'">'+tiles.join('')+'</div>';
         }).join('');
       }
       const lbl={bn:['📒 দেনা','📗 পাওনা'],rb:['📒 Dena','📗 Pawna'],en:['📒 I Owe','📗 Owed to Me'],it:['📒 Debiti','📗 Crediti'],es:['📒 Debo','📗 Me deben']}[state.lang]||['📒 Dena','📗 Pawna'];
       const hb1=document.getElementById('homeDenaBtn'),hb2=document.getElementById('homePawnaBtn');
       if(hb1)hb1.textContent=lbl[0]; if(hb2)hb2.textContent=lbl[1];
       const wi=debts.map((d,i)=>({d,i,left:(d.amount||0)-(d.payments||[]).reduce((a,x)=>a+x.amount,0)}));
-      if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>'+t('noActiveDebt')+'</p>';}
-      const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>'+t('nothingCleared')+'</p>';}
+      const act=wi.filter(x=>x.left>0.004), cl=wi.filter(x=>x.left<=0.004);
+      if(dl)dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p class="pf-empty">'+t('noActiveDebt')+'</p>';
+      const al=document.getElementById('archiveList');if(al)al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p class="pf-empty">'+t('nothingCleared')+'</p>';
+      const acEl=document.getElementById('debtActiveCount');if(acEl)acEl.textContent=act.length;
+      const arEl=document.getElementById('debtArchiveCount');if(arEl)arEl.textContent=cl.length;
       const now=new Date(); const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
       const mineTx=state.transactions.filter(t=>t.type==='expense'&&t.categoryId==='shared_grocery'&&(t.currency||'EUR')==='EUR'&&getLocalYearMonth(new Date(t.date))===ym).reduce((a,t)=>a+Number(t.amount||0),0);
       const g = JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');
@@ -8608,27 +8655,27 @@
       const diff=(mine-room)/2;
       const gb=document.getElementById('grocerySplitBox');
       const pfPeopleData=pfGroceryPeopleData();
-      if(gb && !pfPeopleData.people.length) gb.innerHTML=`<div class="ms-row"><span>${t('meSharedGrocery')}</span><span>€${pfMaskAmtText(mine.toFixed(2))}</span></div><div class="ms-row"><span>${t('roommateMonthlyTotal')}</span><span>€${pfMaskAmtText(room.toFixed(2))}</span></div><div class="ms-row"><span>${t('settleWord')}</span><span>${diff>0?t('roommateGivesMe')+' €'+pfMaskAmtText(diff.toFixed(2)):diff<0?t('iGiveRoommate')+' €'+pfMaskAmtText(Math.abs(diff).toFixed(2)):t('equalWord')}</span></div>`;
+      if(gb && !pfPeopleData.people.length) gb.innerHTML=`<div class="pf-groc-row"><span>${t('meSharedGrocery')}</span><span>€${pfMaskAmtText(mine.toFixed(2))}</span></div><div class="pf-groc-row"><span>${t('roommateMonthlyTotal')}</span><span>€${pfMaskAmtText(room.toFixed(2))}</span></div><div class="pf-settle"><span>${t('settleWord')}</span><span>${diff>0?t('roommateGivesMe')+' €'+pfMaskAmtText(diff.toFixed(2)):diff<0?t('iGiveRoommate')+' €'+pfMaskAmtText(Math.abs(diff).toFixed(2)):t('equalWord')}</span></div>`;
       else if(gb) {
         const monthTotals=(pfPeopleData.totals && pfPeopleData.totals[ym]) || {};
         const splitPeople=[{name:t('meWord'),paid:mine},{name:t('roommateWord'),paid:room}].concat(pfPeopleData.people.map(function(p){return {name:p.name,paid:Number(monthTotals[p.id]||0)};}));
         const split=pfGrocerySplit(splitPeople);
-        let html='<div class="ms-row"><span>'+t('meSharedGrocery')+'</span><span>€'+pfMaskAmtText(mine.toFixed(2))+'</span></div>'
-          +'<div class="ms-row"><span>'+t('roommateMonthlyTotal')+'</span><span>€'+pfMaskAmtText(room.toFixed(2))+'</span></div>';
+        let html='<div class="pf-groc-row"><span>'+t('meSharedGrocery')+'</span><span>€'+pfMaskAmtText(mine.toFixed(2))+'</span></div>'
+          +'<div class="pf-groc-row"><span>'+t('roommateMonthlyTotal')+'</span><span>€'+pfMaskAmtText(room.toFixed(2))+'</span></div>';
         pfPeopleData.people.forEach(function(p){
-          html+='<div class="ms-row"><span>'+escapeHtml(p.name)+' '+t('monthlyTotalSuffix')+' <button class="pill-btn" style="padding:2px 8px;font-size:11px;" onclick="removeGroceryPerson(\''+escapeHtml(p.id)+'\')">'+t('removeWord')+'</button></span><span>€'+pfMaskAmtText(Number(monthTotals[p.id]||0).toFixed(2))+'</span></div>';
+          html+='<div class="pf-groc-row"><span>'+escapeHtml(p.name)+' '+t('monthlyTotalSuffix')+' <button class="pill-btn" style="padding:2px 8px;font-size:11px;" onclick="removeGroceryPerson(\''+escapeHtml(p.id)+'\')">'+t('removeWord')+'</button></span><span>€'+pfMaskAmtText(Number(monthTotals[p.id]||0).toFixed(2))+'</span></div>';
         });
-        html+='<div class="ms-row"><span>'+t('totalWord')+' ('+split.count+' '+t('peopleWord')+')</span><span>€'+pfMaskAmtText(split.total.toFixed(2))+'</span></div>'
-          +'<div class="ms-row"><span>'+t('sharePerPerson')+'</span><span>€'+pfMaskAmtText(split.share.toFixed(2))+'</span></div>';
+        html+='<div class="pf-groc-row"><span>'+t('totalWord')+' ('+split.count+' '+t('peopleWord')+')</span><span>€'+pfMaskAmtText(split.total.toFixed(2))+'</span></div>'
+          +'<div class="pf-groc-row"><span>'+t('sharePerPerson')+'</span><span>€'+pfMaskAmtText(split.share.toFixed(2))+'</span></div>';
         split.balances.forEach(function(b){
           const label=b.balance>0.004?t('overpaidWord')+' €'+pfMaskAmtText(b.balance.toFixed(2))+' '+t('shouldGetBack'):b.balance<-0.004?t('underpaidWord')+' €'+pfMaskAmtText(Math.abs(b.balance).toFixed(2))+' '+t('shouldGive'):t('settledWord');
-          html+='<div class="ms-row"><span>'+escapeHtml(b.name)+'</span><span>'+label+'</span></div>';
+          html+='<div class="pf-groc-row"><span>'+escapeHtml(b.name)+'</span><span>'+label+'</span></div>';
         });
         if(split.settlements.length){
-          html+='<div style="margin-top:6px;font-weight:800;">'+t('settleWord')+':</div>';
-          split.settlements.forEach(function(s){ html+='<div class="ms-row"><span>'+escapeHtml(s.from)+' '+t('givesWord')+' '+escapeHtml(s.to)+'</span><span>€'+pfMaskAmtText(s.amount.toFixed(2))+'</span></div>'; });
+          html+='<div class="pf-groc-subhead">'+t('settleWord')+'</div>';
+          split.settlements.forEach(function(s){ html+='<div class="pf-groc-row"><span>'+escapeHtml(s.from)+' '+t('givesWord')+' '+escapeHtml(s.to)+'</span><span>€'+pfMaskAmtText(s.amount.toFixed(2))+'</span></div>'; });
         } else {
-          html+='<div class="ms-row"><span>'+t('settleWord')+'</span><span>'+t('equalWord')+'</span></div>';
+          html+='<div class="pf-settle"><span>'+t('settleWord')+'</span><span>'+t('equalWord')+'</span></div>';
         }
         gb.innerHTML=html;
       }
