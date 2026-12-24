@@ -194,6 +194,23 @@
     .pin-lock-screen.visible { display: flex; animation: pinIn 0.4s var(--ease-spring) both; }
     @keyframes pinIn { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .pin-lock-screen.unlocking { opacity: 0; transform: scale(1.05); pointer-events: none; }
+    /* Unlock success: lock pops open, ring bursts, dots glow, glass card floats away (~0.64s) */
+    .pin-lock-screen.unlock-success{pointer-events:none;animation:pinScreenOut .64s ease both}
+    @keyframes pinScreenOut{0%,38%{opacity:1}100%{opacity:0}}
+    .pin-lock-screen.unlock-success .pin-glass{animation:pinGlassOut .64s var(--ease-spring) both}
+    @keyframes pinGlassOut{0%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}42%{opacity:1;transform:scale(1.025) translateY(-3px);filter:blur(0)}100%{opacity:0;transform:scale(1.07) translateY(-18px);filter:blur(7px)}}
+    .pin-lock-screen.unlock-success .pin-brand{animation:pinBrandOut .64s ease both}
+    @keyframes pinBrandOut{0%,30%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-16px) scale(.96)}}
+    .pin-lock-screen.unlock-success .pin-lock-badge{animation:pinUnlockPop .58s var(--ease-spring) both}
+    @keyframes pinUnlockPop{0%{transform:scale(1) rotate(0);filter:brightness(1)}30%{transform:scale(.86) rotate(-7deg);filter:brightness(1.12)}58%{transform:scale(1.2) rotate(5deg);filter:brightness(1.28) saturate(1.3)}100%{transform:scale(1.06) rotate(0);filter:brightness(1.18)}}
+    .pin-lock-screen.unlock-success .pin-lock-badge::after{content:"";position:absolute;inset:-2px;border-radius:26px;border:2px solid color-mix(in srgb,var(--emerald) 78%,#fff);pointer-events:none;animation:pinUnlockRing .62s ease-out both}
+    @keyframes pinUnlockRing{0%{opacity:.95;transform:scale(.92)}100%{opacity:0;transform:scale(1.72)}}
+    .pin-lock-screen.unlock-success .pin-dot.filled{animation:pinDotSuccess .52s var(--ease-spring) both}
+    .pin-lock-screen.unlock-success .pin-dot:nth-child(2){animation-delay:.05s}
+    .pin-lock-screen.unlock-success .pin-dot:nth-child(3){animation-delay:.1s}
+    .pin-lock-screen.unlock-success .pin-dot:nth-child(4){animation-delay:.15s}
+    @keyframes pinDotSuccess{0%{transform:scale(1.28)}45%{transform:scale(1.75);box-shadow:0 0 0 9px color-mix(in srgb,var(--emerald) 26%,transparent),0 6px 20px color-mix(in srgb,var(--emerald) 62%,transparent)}100%{transform:scale(1.35)}}
+    @media (prefers-reduced-motion:reduce){.pin-lock-screen.unlock-success,.pin-lock-screen.unlock-success .pin-glass,.pin-lock-screen.unlock-success .pin-brand,.pin-lock-screen.unlock-success .pin-lock-badge,.pin-lock-screen.unlock-success .pin-lock-badge::after,.pin-lock-screen.unlock-success .pin-dot.filled{animation:none}}
     .pin-brand {
       position:relative; display:flex; align-items:center; gap:13px;
       padding:9px 22px 9px 9px; border-radius:999px;
@@ -5992,26 +6009,38 @@
       pfBlurActiveInput();
       document.body.classList.add('app-locked');
       screen.classList.remove('unlocking');
+      screen.classList.remove('unlock-success');
       screen.classList.add('visible');
       requestAnimationFrame(pfBlurActiveInput);
       setTimeout(pfBlurActiveInput, 80);
     }
 
-    function hidePinOverlay() {
+    function hidePinOverlay(unlocked = false) {
       pinErrorToken++;
       pinCompletePending = false;
-      pinTransitionLock = false;
+      pinTransitionLock = Boolean(unlocked);
       pfBlurActiveInput();
       const screen = document.getElementById('pinLockScreen');
-      screen.classList.add('unlocking');
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (unlocked) {
+        const iconEl = document.getElementById('pinLockIcon');
+        if (iconEl) iconEl.textContent = '🔓';
+        screen.classList.remove('unlocking');
+        screen.classList.add('unlock-success');
+      } else {
+        screen.classList.add('unlocking');
+      }
       document.body.classList.remove('app-locked');
       setTimeout(() => {
+        if (!screen.classList.contains('unlock-success') && !screen.classList.contains('unlocking')) return;
         screen.classList.remove('visible');
         screen.classList.remove('unlocking');
+        screen.classList.remove('unlock-success');
+        pinTransitionLock = false;
         pinBuffer = '';
         pendingNewPin = '';
         updatePinDotsVisual(false);
-      }, 260);
+      }, unlocked ? (reducedMotion ? 90 : 640) : 260);
     }
 
     function flashPinError(message) {
@@ -6071,7 +6100,7 @@
         if (verifySecret(pinBuffer, state.pinHash)) {
           pfPinRegisterSuccess();
           triggerHaptic();
-          hidePinOverlay();
+          hidePinOverlay(true);
         } else {
           pfPinRegisterFail();
           flashPinError(t('pinWrong'));
@@ -6082,7 +6111,7 @@
           pfPinRegisterSuccess();
           const req = pendingGoalWithdraw;
           triggerHaptic();
-          hidePinOverlay();
+          hidePinOverlay(true);
           if (req) {
             const gObj = (state.goals || []).find(g => g.id === req.goalId);
             const cObj = (state.cards || []).find(c => c.id === req.cardId);
@@ -9241,7 +9270,7 @@
           saveState();
           renderSecurityTab();
           updateSettingsMenuSubtitles();
-          hidePinOverlay();
+          hidePinOverlay(true);
           showToast(t('pinOffSuccess'));
         } else {
           pfPinRegisterFail();
