@@ -4751,6 +4751,9 @@
     let pinBuffer = '';
     let pinFlowMode = 'unlock';
     let pendingNewPin = '';
+    let pinErrorToken = 0;
+    let pinCompletePending = false;
+    let pinTransitionLock = false;
 
     function t(key) {
       const langDict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
@@ -5945,6 +5948,9 @@
     function showPinOverlay(mode, customSubText = '') {
       pinFlowMode = mode;
       pinBuffer = '';
+      pinErrorToken++;
+      pinCompletePending = false;
+      pinTransitionLock = false;
       if (mode === 'setup_new') pendingNewPin = '';
 
       const screen = document.getElementById('pinLockScreen');
@@ -5992,6 +5998,9 @@
     }
 
     function hidePinOverlay() {
+      pinErrorToken++;
+      pinCompletePending = false;
+      pinTransitionLock = false;
       pfBlurActiveInput();
       const screen = document.getElementById('pinLockScreen');
       screen.classList.add('unlocking');
@@ -6009,6 +6018,8 @@
       triggerHaptic();
       const dotsRow = document.getElementById('pinDotsRow');
       const subEl = document.getElementById('pinScreenSub');
+      pinBuffer = '';
+      const token = ++pinErrorToken;
       updatePinDotsVisual(true);
       subEl.textContent = message;
       subEl.classList.add('error');
@@ -6017,7 +6028,7 @@
       dotsRow.classList.add('shake');
 
       setTimeout(() => {
-        pinBuffer = '';
+        if (token !== pinErrorToken || pinBuffer.length > 0) return;
         updatePinDotsVisual(false);
         subEl.classList.remove('error');
         if (pinFlowMode === 'unlock') subEl.textContent = t('pinEnterSub');
@@ -6054,6 +6065,7 @@
     }
 
     function handlePinComplete() {
+      pinCompletePending = false;
       if (pinFlowMode === 'unlock') {
         if (pfPinIsLocked()) { flashPinError(pfPinLockedMsg()); pinBuffer=''; updatePinDotsVisual(true); return; }
         if (verifySecret(pinBuffer, state.pinHash)) {
@@ -6109,6 +6121,7 @@
             }, 300);
           }
         } else {
+          pinTransitionLock = true;
           flashPinError(t('pinMismatch'));
           setTimeout(() => {
             showPinOverlay('setup_new', t('pinMismatch'));
@@ -6118,17 +6131,29 @@
     }
 
     function handlePinDigit(digit) {
-      if (pinBuffer.length >= 4) return;
+      if (pinCompletePending || pinTransitionLock || pinBuffer.length >= 4) return;
       triggerHaptic();
+      if (pinBuffer.length === 0) {
+        pinErrorToken++;
+        const subEl = document.getElementById('pinScreenSub');
+        if (subEl && subEl.classList.contains('error')) {
+          subEl.classList.remove('error');
+          if (pinFlowMode === 'unlock') subEl.textContent = t('pinEnterSub');
+          else if (pinFlowMode === 'goal_unlock') subEl.textContent = t('pinGoalSub');
+          else if (pinFlowMode === 'setup_new') subEl.textContent = t('pinCreateSub');
+          else if (pinFlowMode === 'setup_confirm') subEl.textContent = t('pinConfirmSub');
+        }
+      }
       pinBuffer += String(digit);
       updatePinDotsVisual(false);
       if (pinBuffer.length === 4) {
+        pinCompletePending = true;
         setTimeout(handlePinComplete, 110);
       }
     }
 
     function handlePinBackspace() {
-      if (pinBuffer.length === 0) return;
+      if (pinCompletePending || pinTransitionLock || pinBuffer.length === 0) return;
       triggerHaptic();
       pinBuffer = pinBuffer.slice(0, -1);
       updatePinDotsVisual(false);
