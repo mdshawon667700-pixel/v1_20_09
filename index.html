@@ -2719,21 +2719,22 @@
     .pf-cards-totals{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
     .pf-cards-total-chip{padding:8px 13px;border-radius:999px;background:color-mix(in srgb,var(--home-ink) 16%,transparent);border:1px solid color-mix(in srgb,var(--home-ink) 32%,transparent);font-size:13px;font-weight:900;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .pf-cards-total-chip small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--home-subink)}
-    #cardsTab .mini-cards{display:flex;gap:14px;margin:0 -4px 6px;padding:8px 7% 18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 7%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+    #cardsTab{container-type:inline-size}
+    #cardsTab .mini-cards{display:flex;gap:14px;margin:0 -4px 6px;height:222px;box-sizing:border-box;align-items:stretch;padding:10px 9cqw 20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:0 9cqw;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;perspective:900px}
     #cardsTab .mini-cards::-webkit-scrollbar{display:none}
-    #cardsTab .mini-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;opacity:.62;transform:scale(.93) translateY(5px);filter:saturate(.82);transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .32s ease,filter .32s ease,box-shadow .38s ease;will-change:transform,opacity}
-    #cardsTab .mini-card.is-current{opacity:1;transform:scale(1) translateY(0);filter:saturate(1);box-shadow:0 22px 44px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.38)}
-    .pf-cards-dots{display:flex;justify-content:center;align-items:center;gap:7px;margin:0 0 16px;min-height:18px}
+    #cardsTab .mini-card{flex:0 0 82cqw;scroll-snap-align:center;opacity:.68;transform:scale(.94) translateY(4px);transform-origin:center center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:box-shadow .35s ease;will-change:transform,opacity}
+    #cardsTab .mini-card.is-current{box-shadow:0 22px 44px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.38)}
+    .pf-cards-dots{display:flex;justify-content:center;align-items:center;gap:7px;margin:0 0 16px;height:18px;min-height:18px}
     .pf-cards-dot{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--text-secondary) 38%,transparent);cursor:pointer;transition:width .32s cubic-bezier(.22,1,.36,1),background .25s ease,transform .25s ease}
     .pf-cards-dot.is-active{width:24px;background:linear-gradient(90deg,var(--home-grad-1),var(--home-grad-2));transform:scale(1.08)}
-    #cardsTab .mini-card{position:relative;overflow:hidden;aspect-ratio:auto;min-height:168px;border-radius:24px;padding:18px;box-shadow:0 16px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.28)}
+    #cardsTab .mini-card{position:relative;overflow:hidden;aspect-ratio:auto;height:192px;min-height:192px;box-sizing:border-box;border-radius:24px;padding:18px;box-shadow:0 16px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.28)}
     #cardsTab .mini-card::before{content:"";position:absolute;right:-42px;top:-52px;width:150px;height:150px;border-radius:50%;border:24px solid rgba(255,255,255,.13);pointer-events:none}
     #cardsTab .mini-card::after{content:"";position:absolute;left:-30px;bottom:-70px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
     #cardsTab .mini-card.is-default{outline:2px solid color-mix(in srgb,var(--home-grad-2) 75%,#fff);outline-offset:2px}
     .mc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:1}
     #cardsTab .mini-card .mc-name{font-size:16px;letter-spacing:.01em}
     #cardsTab .mini-card .mc-sub{font-size:12px;letter-spacing:.14em;margin-top:3px}
-    .mc-badges{display:flex;gap:6px;flex-shrink:0}
+    .mc-badges{display:flex;gap:6px;flex-shrink:0}.mc-active-badge.is-hidden{visibility:hidden}
     .mc-badge{padding:4px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.04em;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
     .mc-badge.mc-default{background:rgba(255,255,255,.92);color:#14171f}
     .mc-chip-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;position:relative;z-index:1}
@@ -2744,7 +2745,7 @@
     .mc-actions{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1}
     .mc-act{flex:1;min-width:0;padding:9px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:900;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mc-act:active{transform:scale(.96)}
-    #cardsTab .blank-card{min-height:104px;border:2px dashed color-mix(in srgb,var(--home-grad-2) 48%,var(--border-color));background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 92%,transparent),color-mix(in srgb,var(--bg-card) 70%,var(--home-grad-2) 10%));color:var(--text-primary);box-shadow:var(--shadow-sm)}
+    #cardsTab .blank-card{height:192px;min-height:192px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed color-mix(in srgb,var(--home-grad-2) 48%,var(--border-color));background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 92%,transparent),color-mix(in srgb,var(--bg-card) 70%,var(--home-grad-2) 10%));color:var(--text-primary);box-shadow:var(--shadow-sm)}
     #cardsTab .blank-card::before,#cardsTab .blank-card::after{display:none}
     .pf-cards-list-title{font-size:14px;font-weight:900;margin:2px 2px 10px;color:var(--text-primary)}
     #cardsTab .settings-card-row{border-radius:20px;padding:13px 14px;background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 94%,transparent),color-mix(in srgb,var(--bg-card) 78%,var(--home-grad-2) 7%));border:1px solid color-mix(in srgb,var(--bg-card) 58%,var(--home-grad-2) 26%);box-shadow:var(--shadow-sm)}
@@ -8737,22 +8738,41 @@
     function pfCardsCarouselSelect(idx) {
       if (idx < 0 || idx >= state.cards.length || idx === activeCardIndex) return;
       activeCardIndex = idx;
-      document.querySelectorAll('#miniCardsGrid .mc-active-badge').forEach(el => el.remove());
-      const slide = document.getElementById('miniCardsGrid').children[idx];
-      const badges = slide && slide.querySelector('.mc-badges');
-      if (badges) {
-        const b = document.createElement('span');
-        b.className = 'mc-badge mc-active-badge';
-        b.textContent = 'Active';
-        badges.insertBefore(b, badges.lastElementChild);
-      }
+      /* Badge slot always exists; only visibility flips, so card layout
+         (and everything below the carousel) never shifts while swiping. */
+      document.querySelectorAll('#miniCardsGrid .mini-card').forEach((slide, i) => {
+        const b = slide.querySelector('.mc-active-badge');
+        if (b) b.classList.toggle('is-hidden', i !== idx);
+      });
       syncActiveCardIndicator();
       renderTransactions(false);
       updateLiveExpenseBudgetBanner();
     }
+    function pfCardsCarouselPaint() {
+      /* Continuous, finger-following animation: each card's scale / lift /
+         tilt / opacity is interpolated from its live distance to centre,
+         so there is no discrete class-flip jump mid-swipe. */
+      const grid = document.getElementById('miniCardsGrid');
+      if (!grid || !grid.children.length || !grid.clientWidth) return;
+      const center = grid.scrollLeft + grid.clientWidth / 2;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      [...grid.children].forEach(el => {
+        if (reduce) { el.style.transform = ''; el.style.opacity = ''; return; }
+        const span = el.offsetWidth + 14;
+        const rel = span ? ((el.offsetLeft + el.offsetWidth / 2) - center) / span : 0;
+        const a = Math.min(1, Math.abs(rel));
+        const e = a * a * (3 - 2 * a);
+        const scale = 1 - 0.065 * e;
+        const lift = 5 * e;
+        const tilt = Math.max(-1, Math.min(1, rel)) * -5 * (1 - a * 0.35);
+        el.style.transform = 'translateY(' + lift.toFixed(2) + 'px) scale(' + scale.toFixed(4) + ') rotateY(' + tilt.toFixed(2) + 'deg)';
+        el.style.opacity = (1 - 0.34 * e).toFixed(3);
+      });
+    }
     function pfCardsCarouselUpdate() {
       const grid = document.getElementById('miniCardsGrid');
       if (!grid || !grid.children.length || !grid.clientWidth) return;
+      pfCardsCarouselPaint();
       const center = grid.scrollLeft + grid.clientWidth / 2;
       let best = 0, bestDist = Infinity;
       [...grid.children].forEach((el, i) => {
@@ -8788,7 +8808,7 @@
       if(listTitle)listTitle.textContent=t('tabCards');
       const grid=document.getElementById('miniCardsGrid');
       if(grid){const defaultId=localStorage.getItem('pocketflow_default_card');
-        grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card${c.id===defaultId?' is-default':''}${idx===(pfCardsSlideIndex===null?activeCardIndex:pfCardsSlideIndex)?' is-current':''}" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2))'}"><div class="mc-top"><div style="min-width:0"><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')}</div></div><div class="mc-badges">${c.id===defaultId?'<span class="mc-badge mc-default">⭐ Default</span>':''}${idx===activeCardIndex?'<span class="mc-badge mc-active-badge">Active</span>':''}<span class="mc-badge">${escapeHtml(c.currency)}</span></div></div><div class="mc-chip-row"><div class="mc-chip"></div><div class="mc-network">${escapeHtml(c.network||'')}</div></div><div class="mc-bal-label">${escapeHtml(t('currentBalance'))}</div><div class="mc-bal">${pfMaskedMoney(c.balance,c.currency)}</div><div class="mc-actions"><button type="button" class="mc-act" data-mc-act="add" data-mc-idx="${idx}">${escapeHtml(t('btnAdd'))}</button><button type="button" class="mc-act" data-mc-act="expense" data-mc-idx="${idx}">${escapeHtml(t('btnExpense'))}</button><button type="button" class="mc-act" data-mc-act="transfer" data-mc-idx="${idx}">${escapeHtml(t('btnTransfer'))}</button><button type="button" class="mc-act" data-mc-act="summary" data-mc-idx="${idx}">📄</button></div></div>`).join('')+`<div class="mini-card blank-card${pfCardsSlideIndex===state.cards.length?' is-current':''}" id="blankCardBtn"><div style="font-size:30px;line-height:1;">+</div><div style="font-weight:900;">`+t('addNewCardPlain')+'</div></div>';
+        grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card${c.id===defaultId?' is-default':''}${idx===(pfCardsSlideIndex===null?activeCardIndex:pfCardsSlideIndex)?' is-current':''}" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2))'}"><div class="mc-top"><div style="min-width:0"><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')}</div></div><div class="mc-badges">${c.id===defaultId?'<span class="mc-badge mc-default">⭐ Default</span>':''}<span class="mc-badge mc-active-badge${idx===activeCardIndex?'':' is-hidden'}">Active</span><span class="mc-badge">${escapeHtml(c.currency)}</span></div></div><div class="mc-chip-row"><div class="mc-chip"></div><div class="mc-network">${escapeHtml(c.network||'')}</div></div><div class="mc-bal-label">${escapeHtml(t('currentBalance'))}</div><div class="mc-bal">${pfMaskedMoney(c.balance,c.currency)}</div><div class="mc-actions"><button type="button" class="mc-act" data-mc-act="add" data-mc-idx="${idx}">${escapeHtml(t('btnAdd'))}</button><button type="button" class="mc-act" data-mc-act="expense" data-mc-idx="${idx}">${escapeHtml(t('btnExpense'))}</button><button type="button" class="mc-act" data-mc-act="transfer" data-mc-idx="${idx}">${escapeHtml(t('btnTransfer'))}</button><button type="button" class="mc-act" data-mc-act="summary" data-mc-idx="${idx}">📄</button></div></div>`).join('')+`<div class="mini-card blank-card${pfCardsSlideIndex===state.cards.length?' is-current':''}" id="blankCardBtn"><div style="font-size:30px;line-height:1;">+</div><div style="font-weight:900;">`+t('addNewCardPlain')+'</div></div>';
       grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);document.getElementById('cardActionTitle').textContent=state.cards[activeCardIndex].name;document.getElementById('cardActionModal').classList.add('open');showToast(state.cards[activeCardIndex].name+' selected');}));
       grid.querySelectorAll('[data-mc-act]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();activeCardIndex=Number(btn.dataset.mcIdx);refreshAll(false);const act=btn.dataset.mcAct;if(act==='summary'){const c=state.cards[activeCardIndex];if(c)openStatementModal(c.id);}else if(act==='transfer'){document.getElementById('openTransferBtn').click();}else{openEntryOverlay(act);}}));
       const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});
@@ -8803,7 +8823,7 @@
       if(pfCardsSlideIndex===null)pfCardsSlideIndex=activeCardIndex;
       pfCardsSlideIndex=Math.max(0,Math.min(pfCardsSlideIndex,grid.children.length-1));
       pfCardsCarouselMark(pfCardsSlideIndex);
-      requestAnimationFrame(()=>pfCardsCarouselGo(pfCardsSlideIndex,false));}
+      requestAnimationFrame(()=>{pfCardsCarouselGo(pfCardsSlideIndex,false);pfCardsCarouselPaint();});}
       state.cards.forEach((c, idx) => {
         const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
         const designLabel = designObj ? designObj.name : 'Custom Design';
