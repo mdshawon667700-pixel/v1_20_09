@@ -2029,6 +2029,43 @@
       line-height: 1.35;
     }
 
+
+    /* Budget & Goals premium (2026-12-24) */
+    .pf-bg-hero{position:relative;overflow:hidden;padding:18px;border-radius:26px;margin-bottom:12px;color:var(--home-ink);background:radial-gradient(90% 130% at 92% -20%,rgba(255,255,255,.32),transparent 55%),radial-gradient(70% 110% at -8% 115%,color-mix(in srgb,var(--home-grad-2) 60%,transparent),transparent 60%),linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2) 130%);box-shadow:0 18px 38px color-mix(in srgb,var(--home-grad-1) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid color-mix(in srgb,var(--home-grad-2) 50%,transparent)}
+    .pf-bg-hero-top{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+    .pf-bg-ring{position:relative;width:104px;height:104px;flex:0 0 104px}
+    .pf-bg-ring svg{width:104px;height:104px;transform:rotate(-90deg)}
+    .pf-bg-ring-bg{fill:none;stroke:rgba(255,255,255,.28);stroke-width:10}
+    .pf-bg-ring-fg{fill:none;stroke:var(--home-ink);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .7s var(--ease-spring)}
+    .pf-bg-ring.over .pf-bg-ring-fg{stroke:#fecaca}
+    .pf-bg-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .pf-bg-ring-pct{font-size:24px;font-weight:900;line-height:1}
+    .pf-bg-ring-lbl{font-size:10px;font-weight:800;opacity:.82;margin-top:3px}
+    .pf-bg-hero-main{min-width:0;flex:1}
+    .pf-bg-hero-title{font-size:13px;font-weight:900;opacity:.9}
+    .pf-bg-hero-amt{font-size:29px;font-weight:900;line-height:1.12;margin:4px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .pf-bg-hero-sub{font-size:12px;font-weight:700;color:var(--home-subink);line-height:1.45}
+    .pf-bg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;position:relative;z-index:1}
+    .pf-bg-tile{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px 8px;text-align:center;min-width:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .pf-bg-tile-lbl{font-size:10px;font-weight:900;opacity:.85;text-transform:uppercase;letter-spacing:.02em}
+    .pf-bg-tile-val{font-size:15px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .pf-bg-tile-sub{font-size:10.5px;font-weight:700;opacity:.82;margin-top:2px}
+    .pf-budget-card,.pf-goal-tile{border-radius:22px;padding:15px;background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 94%,transparent),color-mix(in srgb,var(--bg-card) 78%,var(--home-grad-2) 7%));border:1px solid color-mix(in srgb,var(--bg-card) 58%,var(--home-grad-2) 26%);box-shadow:var(--shadow-sm)}
+    .pf-cat-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 44px;background:linear-gradient(145deg,color-mix(in srgb,var(--home-grad-2) 22%,var(--bg-subtle)),var(--bg-subtle));border:1px solid color-mix(in srgb,var(--home-grad-2) 30%,transparent)}
+    .pf-pct-chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:900;background:color-mix(in srgb,var(--home-grad-2) 15%,var(--bg-subtle));color:var(--text-primary);white-space:nowrap}
+    .pf-pct-chip.warn{background:#fef3c7;color:#92400e}
+    .pf-pct-chip.over{background:var(--danger-bg);color:var(--danger)}
+    .pf-bg-bar{height:11px;border-radius:999px;background:var(--bg-input);border:1px solid var(--border-color);overflow:hidden}
+    .pf-bg-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--home-grad-1),var(--home-grad-2));transition:width .6s var(--ease-spring)}
+    .pf-bg-bar-fill.warn{background:linear-gradient(90deg,#d97706,#f59e0b)}
+    .pf-bg-bar-fill.over{background:linear-gradient(90deg,#dc2626,var(--danger))}
+    .pf-goal-ring{position:relative;width:72px;height:72px;flex:0 0 72px}
+    .pf-goal-ring svg{width:72px;height:72px;transform:rotate(-90deg)}
+    .pf-goal-ring .pf-bg-ring-bg{stroke:var(--bg-input)}
+    .pf-goal-ring .pf-bg-ring-fg{stroke:var(--home-grad-2)}
+    .pf-goal-ring .pf-bg-ring-pct{font-size:17px;color:var(--text-primary)}
+    @media (prefers-reduced-motion:reduce){.pf-bg-ring-fg,.pf-bg-bar-fill{transition:none}}
+
     /* Analytics, Charts & Month-over-Month Comparison Styles */
     .analytics-controls-card {
       background: var(--bg-subtle);
@@ -3247,6 +3284,7 @@
 
           <!-- Category Budgets Sub-Section (Strictly Per-Currency) -->
           <div id="budgetsSubPanel">
+            <div id="pfBudgetHero"></div>
             <div class="settings-builder-card">
               <div class="settings-builder-title" data-i18n="setBudgetTitle">Set Monthly Category Budget</div>
               <div class="aligned-grid-2">
@@ -3273,6 +3311,7 @@
 
           <!-- Savings Goals Sub-Section (Fixed Target/Vault Card + Warning + Reason + PIN on Release) -->
           <div id="goalsSubPanel" style="display:none;">
+            <div id="pfGoalsHero"></div>
             <div class="settings-builder-card">
               <div class="settings-builder-title" data-i18n="createGoalTitle">+ Create Savings Goal</div>
               <input type="text" class="form-input" id="newGoalNameInput" placeholder="Goal name (e.g., Dhaka Trip, Emergency...)" data-i18n-placeholder="goalNamePlaceholder" />
@@ -3921,6 +3960,16 @@
         noBudgetsSet: "No",
         budgetsSetFor: "budgets set for",
         leftWord: "Left",
+        dailyLimitWord: "Daily limit",
+        daysLeftWord: "Days left",
+        overBudgetWord: "over budget",
+        totalBudgetWord: "Total budget",
+        remainingWord: "Remaining",
+        goalsDoneWord: "Completed",
+        goalsActiveWord: "In progress",
+        avgProgressWord: "Avg progress",
+        stillNeedWord: "Still need",
+        perDayWord: "/day",
         overWord: "Over",
         spentWord: "Spent",
         goalNamePlaceholder: "Goal name (e.g., Dhaka Trip, Emergency...)",
@@ -4569,6 +4618,16 @@
         noBudgetsSet: "Kono",
         budgetsSetFor: "budget set kora nai, mash:",
         leftWord: "Baki",
+        dailyLimitWord: "Daily limit",
+        daysLeftWord: "Din baki",
+        overBudgetWord: "budget-er beshi",
+        totalBudgetWord: "Mot budget",
+        remainingWord: "Baki ache",
+        goalsDoneWord: "Shesh hoyeche",
+        goalsActiveWord: "Cholche",
+        avgProgressWord: "Gor progress",
+        stillNeedWord: "Aro lagbe",
+        perDayWord: "/din",
         overWord: "Beshi",
         spentWord: "Khoroch hoyeche",
         goalNamePlaceholder: "Goal-er naam (jemon: Dhaka Trip, Emergency...)",
@@ -5658,6 +5717,26 @@
       renderGoalsList();
     }
 
+    // Budget & Goals premium helpers (2026-12-24): display only, data/logic unchanged.
+    function pfBgRing(pct, label, over, small) {
+      const r = 42, c = 2 * Math.PI * r;
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const off = c * (1 - clamped / 100);
+      return `<div class="${small ? 'pf-goal-ring' : 'pf-bg-ring'}${over ? ' over' : ''}"><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="pf-bg-ring-bg" cx="52" cy="52" r="${r}"></circle><circle class="pf-bg-ring-fg" cx="52" cy="52" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle></svg><div class="pf-bg-ring-center"><div class="pf-bg-ring-pct">${Math.round(clamped)}%</div>${label ? `<div class="pf-bg-ring-lbl">${escapeHtml(label)}</div>` : ''}</div></div>`;
+    }
+    function pfBudgetMonthDays(monthKey) {
+      const parts = String(monthKey || '').split('-').map(Number);
+      const y = parts[0], m = parts[1];
+      if (!y || !m) return { daysInMonth: 30, remainingDays: 0 };
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const now = new Date();
+      const curKey = getLocalYearMonth(now);
+      let remainingDays = 0;
+      if (monthKey > curKey) remainingDays = daysInMonth;
+      else if (monthKey === curKey) remainingDays = Math.max(0, daysInMonth - now.getDate() + 1);
+      return { daysInMonth, remainingDays };
+    }
+
     function renderBudgetsList() {
       const listEl = document.getElementById('budgetsListContainer');
       const headingEl = document.getElementById('budgetListHeading');
@@ -5674,9 +5753,27 @@
         b => b.currency === selectedCurr && b.month === selectedMonth
       );
 
+      const heroEl = document.getElementById('pfBudgetHero');
+      const monthDays = pfBudgetMonthDays(selectedMonth);
       if (matchingBudgets.length === 0) {
+        if (heroEl) heroEl.innerHTML = `<div class="pf-bg-hero"><div class="pf-bg-hero-top">${pfBgRing(0, t('spentWord'), false, false)}<div class="pf-bg-hero-main"><div class="pf-bg-hero-title">🎯 ${escapeHtml(selectedCurr)} ${escapeHtml(t('budgetsWord'))} • ${escapeHtml(formatMonthLabel(selectedMonth))}</div><div class="pf-bg-hero-amt">${pfMaskedMoney(0, selectedCurr)}</div><div class="pf-bg-hero-sub">${escapeHtml(t('noBudgetsSet'))} ${escapeHtml(selectedCurr)} ${escapeHtml(t('budgetsSetFor'))} ${escapeHtml(formatMonthLabel(selectedMonth))}.</div></div></div><div class="pf-bg-tiles"><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('dailyLimitWord'))}</div><div class="pf-bg-tile-val">—</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('daysLeftWord'))}</div><div class="pf-bg-tile-val">${monthDays.remainingDays}</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('categoriesWord'))}</div><div class="pf-bg-tile-val">0</div></div></div></div>`;
         listEl.innerHTML = `<div style="text-align:center;padding:16px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">${t('noBudgetsSet')} ${selectedCurr} ${t('budgetsSetFor')} ${formatMonthLabel(selectedMonth)}.</div>`;
         return;
+      }
+
+      const budgetRows = matchingBudgets.map(b => ({
+        b,
+        limitAmt: Number(b.limit) || 0,
+        spentAmt: getExpenseSpentForBudget(b.categoryId, b.currency, b.month)
+      }));
+      const totalLimit = budgetRows.reduce((a, r) => a + r.limitAmt, 0);
+      const totalSpent = budgetRows.reduce((a, r) => a + r.spentAmt, 0);
+      const totalLeft = totalLimit - totalSpent;
+      const totalPct = totalLimit > 0 ? Math.round(totalSpent * 100 / totalLimit) : 0;
+      const overCount = budgetRows.filter(r => r.spentAmt > r.limitAmt).length;
+      const dailyLimit = monthDays.remainingDays > 0 ? Math.max(0, totalLeft) / monthDays.remainingDays : 0;
+      if (heroEl) {
+        heroEl.innerHTML = `<div class="pf-bg-hero"><div class="pf-bg-hero-top">${pfBgRing(totalPct, t('spentWord'), totalLeft < 0, false)}<div class="pf-bg-hero-main"><div class="pf-bg-hero-title">🎯 ${escapeHtml(selectedCurr)} ${escapeHtml(t('budgetsWord'))} • ${escapeHtml(formatMonthLabel(selectedMonth))}</div><div class="pf-bg-hero-amt">${totalLeft < 0 ? '−' : ''}${pfMaskedMoney(Math.abs(totalLeft), selectedCurr)}</div><div class="pf-bg-hero-sub">${escapeHtml(totalLeft < 0 ? t('overWord') : t('remainingWord'))} • ${escapeHtml(t('totalBudgetWord'))} ${pfMaskedMoney(totalLimit, selectedCurr)} • ${escapeHtml(t('spentWord'))} ${pfMaskedMoney(totalSpent, selectedCurr)}</div></div></div><div class="pf-bg-tiles"><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('dailyLimitWord'))}</div><div class="pf-bg-tile-val">${monthDays.remainingDays > 0 ? pfMaskedMoney(dailyLimit, selectedCurr) : '—'}</div><div class="pf-bg-tile-sub">${escapeHtml(t('perDayWord'))}</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('daysLeftWord'))}</div><div class="pf-bg-tile-val">${monthDays.remainingDays}</div><div class="pf-bg-tile-sub">/ ${monthDays.daysInMonth}</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('categoriesWord'))}</div><div class="pf-bg-tile-val">${matchingBudgets.length}</div><div class="pf-bg-tile-sub">${overCount ? overCount + ' ' + escapeHtml(t('overBudgetWord')) : '✓'}</div></div></div></div>`;
       }
 
       listEl.innerHTML = matchingBudgets.map(b => {
@@ -5687,29 +5784,31 @@
         const pct = limitAmt > 0 ? Math.min(100, Math.round((spentAmt / limitAmt) * 100)) : 0;
 
         let barColor = 'var(--emerald)';
-        let badgeHtml = `<span style="color:var(--emerald);font-weight:800;">${t('leftWord')} ${formatMoney(diffAmt, b.currency, true)}</span>`;
+        let badgeHtml = `<span style="color:var(--emerald);font-weight:800;">${t('leftWord')} ${pfMaskedMoney(diffAmt, b.currency)}</span>`;
         if (diffAmt < 0) {
           barColor = 'var(--danger)';
-          badgeHtml = `<span style="color:var(--danger);font-weight:800;">${t('overWord')} ${formatMoney(Math.abs(diffAmt), b.currency, true)}</span>`;
+          badgeHtml = `<span style="color:var(--danger);font-weight:800;">${t('overWord')} ${pfMaskedMoney(Math.abs(diffAmt), b.currency)}</span>`;
         } else if (pct >= 80) {
           barColor = '#f59e0b';
         }
 
+        const barCls = diffAmt < 0 ? 'over' : (pct >= 80 ? 'warn' : '');
+        const catDaily = monthDays.remainingDays > 0 && diffAmt > 0 ? diffAmt / monthDays.remainingDays : 0;
         return `
-          <div class="budget-item-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div style="font-size:13.5px;font-weight:800;">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)} <span style="font-size:11px;color:var(--text-secondary);">(${pct}%)</span></div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:12px;">${badgeHtml}</span>
-                <button type="button" class="order-btn" data-del-budget="${b.id}" title="Delete budget" style="color:var(--danger);">✕</button>
+          <div class="budget-item-card pf-budget-card">
+            <div style="display:flex;align-items:center;gap:11px;">
+              <div class="pf-cat-icon">${escapeHtml(cat.icon)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:14.5px;font-weight:900;overflow-wrap:anywhere;">${escapeHtml(cat.name)}</div>
+                <div style="font-size:12px;margin-top:2px;">${badgeHtml}${catDaily > 0 ? ` <span style="color:var(--text-secondary);font-weight:700;">• ${pfMaskedMoney(catDaily, b.currency)}${escapeHtml(t('perDayWord'))}</span>` : ''}</div>
               </div>
+              <span class="pf-pct-chip ${barCls}">${pct}%</span>
+              <button type="button" class="order-btn" data-del-budget="${b.id}" title="Delete budget" style="color:var(--danger);">✕</button>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);font-weight:700;font-variant-numeric:tabular-nums;">
-              <span>${t('budgetWord')}: ${formatMoney(limitAmt, b.currency, true)}</span>
-              <span>${t('spentWord')}: ${formatMoney(spentAmt, b.currency, true)}</span>
-            </div>
-            <div class="budget-progress-track">
-              <div class="budget-progress-fill" style="width:${pct}%;background:${barColor};"></div>
+            <div class="pf-bg-bar"><div class="pf-bg-bar-fill ${barCls}" style="width:${pct}%;"></div></div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary);font-weight:700;font-variant-numeric:tabular-nums;">
+              <span>${t('spentWord')}: ${pfMaskedMoney(spentAmt, b.currency)}</span>
+              <span>${t('budgetWord')}: ${pfMaskedMoney(limitAmt, b.currency)}</span>
             </div>
           </div>
         `;
@@ -5733,9 +5832,18 @@
 
       reconcileVaultReservesWithCards();
       const goals = state.goals || [];
+      const goalsHeroEl = document.getElementById('pfGoalsHero');
       if (goals.length === 0) {
+        if (goalsHeroEl) goalsHeroEl.innerHTML = `<div class="pf-bg-hero"><div class="pf-bg-hero-top">${pfBgRing(0, t('avgProgressWord'), false, false)}<div class="pf-bg-hero-main"><div class="pf-bg-hero-title">🎯 ${escapeHtml(t('subTabGoals'))}</div><div class="pf-bg-hero-amt">0</div><div class="pf-bg-hero-sub">${escapeHtml(t('noGoals'))}</div></div></div><div class="pf-bg-tiles"><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('goalsActiveWord'))}</div><div class="pf-bg-tile-val">0</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('goalsDoneWord'))}</div><div class="pf-bg-tile-val">0</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('avgProgressWord'))}</div><div class="pf-bg-tile-val">0%</div></div></div></div>`;
         listEl.innerHTML = `<div style="text-align:center;padding:18px;color:var(--text-secondary);font-size:12.5px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;">${t('noGoals')}</div>`;
         return;
+      }
+      {
+        const normGoals = goals.map(raw => normalizeGoalObject(raw));
+        const pcts = normGoals.map(g => Math.min(100, ((Number(g.saved) || 0) / Math.max(1, Number(g.target) || 1)) * 100));
+        const avgPct = pcts.length ? Math.round(pcts.reduce((a, x) => a + x, 0) / pcts.length) : 0;
+        const doneCount = normGoals.filter(g => (Number(g.saved) || 0) >= Math.max(1, Number(g.target) || 1)).length;
+        if (goalsHeroEl) goalsHeroEl.innerHTML = `<div class="pf-bg-hero"><div class="pf-bg-hero-top">${pfBgRing(avgPct, t('avgProgressWord'), false, false)}<div class="pf-bg-hero-main"><div class="pf-bg-hero-title">🎯 ${escapeHtml(t('subTabGoals'))}</div><div class="pf-bg-hero-amt">${goals.length} ${escapeHtml(t('goalsWord'))}</div><div class="pf-bg-hero-sub">${doneCount} ${escapeHtml(t('goalsDoneWord'))} • ${goals.length - doneCount} ${escapeHtml(t('goalsActiveWord'))}</div></div></div><div class="pf-bg-tiles"><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('goalsActiveWord'))}</div><div class="pf-bg-tile-val">${goals.length - doneCount}</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('goalsDoneWord'))}</div><div class="pf-bg-tile-val">${doneCount}</div></div><div class="pf-bg-tile"><div class="pf-bg-tile-lbl">${escapeHtml(t('avgProgressWord'))}</div><div class="pf-bg-tile-val">${avgPct}%</div></div></div></div>`;
       }
 
       listEl.innerHTML = goals.map(rawG => {
@@ -5757,25 +5865,25 @@
           return `<option value="${c.id}">${t('fromWord')}: ${escapeHtml(c.name)} (${c.currency}) • ${t('freeWord')} ${formatMoney(freeBal, c.currency, true)}</option>`;
         }).join('');
 
+        const stillNeed = Math.max(0, target - saved);
         return `
-          <div class="goal-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
+          <div class="goal-card pf-goal-tile">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${pfBgRing(pct, '', false, true)}
+              <div style="flex:1;min-width:0;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:14.5px;font-weight:800;">🎯 ${escapeHtml(g.name)}</span>
+                  <span style="font-size:15px;font-weight:900;overflow-wrap:anywhere;">🎯 ${escapeHtml(g.name)}</span>
                   <span class="card-currency-pill" style="background:var(--bg-input);color:var(--text-primary);">${g.currency}</span>
                   <span class="goal-custody-pill">${custodyLabel}</span>
                 </div>
-                <div style="font-size:12px;color:var(--text-secondary);font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;">
-                  ${t('savedWord')}: <span style="color:var(--emerald);">${formatMoney(saved, g.currency, true)}</span> / ${formatMoney(target, g.currency, true)} (${pct}%)
+                <div style="font-size:12.5px;color:var(--text-secondary);font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.5;">
+                  ${t('savedWord')}: <span style="color:var(--emerald);font-weight:900;">${pfMaskedMoney(saved, g.currency)}</span> / ${pfMaskedMoney(target, g.currency)}<br>${stillNeed > 0 ? `${escapeHtml(t('stillNeedWord'))}: <strong style="color:var(--text-primary);">${pfMaskedMoney(stillNeed, g.currency)}</strong>` : '✅ ' + escapeHtml(t('goalsDoneWord'))}
                 </div>
               </div>
-              <button type="button" class="order-btn" data-del-goal="${g.id}" title="Delete goal" style="color:var(--danger);">✕</button>
+              <button type="button" class="order-btn" data-del-goal="${g.id}" title="Delete goal" style="color:var(--danger);align-self:flex-start;">✕</button>
             </div>
 
-            <div class="budget-progress-track">
-              <div class="budget-progress-fill" style="width:${pct}%;background:var(--emerald);"></div>
-            </div>
+            <div class="pf-bg-bar"><div class="pf-bg-bar-fill" style="width:${pct}%;"></div></div>
 
             <div style="display:flex;gap:8px;">
               <button type="button" class="pill-btn pill-add" style="flex:1;min-height:38px;padding:8px 10px;font-size:12px;" data-goal-op="deposit" data-goal-id="${g.id}">${t('saveShortBtn')}</button>
