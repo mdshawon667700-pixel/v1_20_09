@@ -1513,6 +1513,9 @@
     }
     /* Card statement can open from Cards tab inside Settings sheet: keep it on top */
     #statementBackdrop { z-index: 700; }
+    /* Custom category opens from inside entry overlay (z-index:400): must sit above it, otherwise it stays hidden until entry closes */
+    #customCatBackdrop { z-index: 800; }
+    #confirmBackdrop { z-index: 790; }
 
     .bottom-sheet {
       width: 100%;
@@ -2845,7 +2848,7 @@
     <div class="bottom-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <h3 style="font-size:18px;font-weight:800;" data-i18n="newCatTitle">New Category</h3>
-        <button class="icon-btn" id="closeCustomCatBtn">✕</button>
+        <button type="button" class="icon-btn" id="closeCustomCatBtn">✕</button>
       </div>
       <div class="form-group">
         <label class="form-label" data-i18n="catNameLabel">Category Name</label>
@@ -2855,7 +2858,7 @@
         <label class="form-label" data-i18n="pickIconLabel">Pick an Icon</label>
         <div class="icon-grid" id="iconPickerGrid"></div>
       </div>
-      <button class="send-cta" style="width:100%;margin:10px 0 0;" id="saveCustomCatBtn" data-i18n="createCatBtn">Create Category</button>
+      <button type="button" class="send-cta" style="width:100%;margin:10px 0 0;" id="saveCustomCatBtn" data-i18n="createCatBtn">Create Category</button>
     </div>
   </div>
 
@@ -7169,6 +7172,11 @@
     }
 
     function closeEntryOverlay() {
+      // Never leave a pending custom-category sheet behind: it would surface later, after entry closes
+      const cc = document.getElementById('customCatBackdrop');
+      if (cc) cc.classList.remove('open');
+      const nc = document.getElementById('newCatName');
+      if (nc) nc.value = '';
       document.getElementById('entryOverlay').classList.remove('open');
       editingTxId = null;
       const banner = document.getElementById('liveBudgetBanner');
@@ -7190,7 +7198,9 @@
       `;
       addCustom.addEventListener('click', () => {
         renderIconPicker();
+        document.getElementById('newCatName').value = '';
         document.getElementById('customCatBackdrop').classList.add('open');
+        setTimeout(() => { try { document.getElementById('newCatName').focus({preventScroll:true}); } catch(e) {} }, 60);
       });
       strip.appendChild(addCustom);
 
@@ -8733,6 +8743,8 @@
       });
 
       document.getElementById('closeCustomCatBtn').addEventListener('click', () => {
+        // Cancel: discard typed name, save nothing
+        document.getElementById('newCatName').value = '';
         document.getElementById('customCatBackdrop').classList.remove('open');
       });
       document.getElementById('saveCustomCatBtn').addEventListener('click', () => {
@@ -9277,6 +9289,7 @@
           if (e.target.id === id) {
             if (id === 'settingsBackdrop') pfCloseSettings();
             else e.target.classList.remove('open');
+            if (id === 'customCatBackdrop') document.getElementById('newCatName').value = '';
             if (id === 'editCardDesignBackdrop') editingDesignCardId = null;
           }
         });
