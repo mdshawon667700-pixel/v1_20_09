@@ -186,7 +186,22 @@
     .pin-lock-screen.visible { display: flex; animation: pinIn 0.34s var(--ease-spring) both; }
     @keyframes pinIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     .pin-lock-screen.unlocking { opacity: 0; transform: scale(1.04); pointer-events: none; }
-    .pin-brand { font-size: 12px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-muted); }
+    .pin-brand {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 20px 8px 8px;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 999px; box-shadow: var(--shadow-sm);
+    }
+    .pin-brand-logo {
+      width: 42px; height: 42px; border-radius: 14px; flex: none;
+      background: linear-gradient(145deg, var(--accent-dark), var(--emerald));
+      color: var(--accent-dark-text);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .pin-brand-logo svg { width: 26px; height: 26px; display: block; }
+    .pin-brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); line-height: 1; }
+    .pin-brand-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 3px; }
     .pin-header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .pin-lock-badge {
       width: 64px; height: 64px; border-radius: 22px;
@@ -247,6 +262,10 @@
     .pin-link-btn:active { transform: scale(0.95); opacity: 0.8; }
     @media (max-height: 720px) {
       .pin-lock-screen { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .pin-brand { padding: 6px 16px 6px 6px; gap: 10px; }
+      .pin-brand-logo { width: 34px; height: 34px; border-radius: 11px; }
+      .pin-brand-logo svg { width: 21px; height: 21px; }
+      .pin-brand-name { font-size: 19px; }
       .pin-lock-badge { width: 50px; height: 50px; border-radius: 17px; font-size: 22px; margin-bottom: 2px; }
       .pin-title { font-size: 21px; }
       .pin-dots-row { margin-top: 8px; padding: 9px 17px; }
@@ -2540,7 +2559,10 @@
 <body>
   <!-- iPhone-style 4-Digit PIN Lock Screen -->
   <div class="pin-lock-screen" id="pinLockScreen" aria-live="polite">
-    <div class="pin-brand">PocketFlow</div>
+    <div class="pin-brand" aria-label="Wallet">
+      <span class="pin-brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+      <span><span class="pin-brand-name">Wallet</span><div class="pin-brand-tag">Card &amp; Expense</div></span>
+    </div>
     <div class="pin-header">
       <div class="pin-lock-badge" id="pinLockIcon">🔒</div>
       <div class="pin-title" id="pinScreenTitle">Enter Passcode</div>
