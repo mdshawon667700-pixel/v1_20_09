@@ -2708,6 +2708,42 @@
     .pf-doc-actions .pill-btn:first-child{background:color-mix(in srgb,#14b8a6 14%,var(--bg-subtle));border-color:transparent;font-weight:900}
     @media(max-width:360px){.pf-doc-tiles{gap:8px}.pf-doc-tile{padding:12px}.pf-drive-title{font-size:17px}}
     .pf-doc-empty{padding:22px 16px;text-align:center;border-radius:20px;border:1.5px dashed color-mix(in srgb,var(--home-grad-2) 38%,var(--border-color));color:var(--text-secondary);font-size:13px;font-weight:700;line-height:1.55;background:color-mix(in srgb,var(--bg-subtle) 65%,transparent)}
+
+    /* Cards premium balanced 2026-12-24: theme-matched via vars, card gradient kept */
+    .pf-cards-hero{position:relative;overflow:hidden;padding:18px;border-radius:26px;margin-bottom:14px;color:var(--home-ink);background:radial-gradient(90% 130% at 92% -20%,rgba(255,255,255,.32),transparent 55%),radial-gradient(70% 110% at -8% 115%,color-mix(in srgb,var(--home-grad-2) 60%,transparent),transparent 60%),linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2) 130%);box-shadow:0 18px 38px color-mix(in srgb,var(--home-grad-1) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid color-mix(in srgb,var(--home-grad-2) 50%,transparent)}
+    .pf-cards-hero::after{content:"";position:absolute;right:-36px;top:-46px;width:132px;height:132px;border-radius:50%;border:22px solid rgba(255,255,255,.13);pointer-events:none}
+    .pf-cards-hero-top{display:flex;align-items:center;gap:11px;position:relative;z-index:1}
+    .pf-cards-hero-icon{width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;background:color-mix(in srgb,var(--home-ink) 18%,transparent);border:1px solid color-mix(in srgb,var(--home-ink) 35%,transparent);flex-shrink:0}
+    .pf-cards-hero-title{font-size:17px;font-weight:900;line-height:1.2}
+    .pf-cards-hero-sub{font-size:11.5px;font-weight:700;color:var(--home-subink)}
+    .pf-cards-totals{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+    .pf-cards-total-chip{padding:8px 13px;border-radius:999px;background:color-mix(in srgb,var(--home-ink) 16%,transparent);border:1px solid color-mix(in srgb,var(--home-ink) 32%,transparent);font-size:13px;font-weight:900;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .pf-cards-total-chip small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--home-subink)}
+    #cardsTab .mini-cards{grid-template-columns:1fr;gap:14px;margin-bottom:16px}
+    #cardsTab .mini-card{position:relative;overflow:hidden;aspect-ratio:auto;min-height:168px;border-radius:24px;padding:18px;box-shadow:0 16px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.28)}
+    #cardsTab .mini-card::before{content:"";position:absolute;right:-42px;top:-52px;width:150px;height:150px;border-radius:50%;border:24px solid rgba(255,255,255,.13);pointer-events:none}
+    #cardsTab .mini-card::after{content:"";position:absolute;left:-30px;bottom:-70px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+    #cardsTab .mini-card.is-default{outline:2px solid color-mix(in srgb,var(--home-grad-2) 75%,#fff);outline-offset:2px}
+    .mc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:1}
+    #cardsTab .mini-card .mc-name{font-size:16px;letter-spacing:.01em}
+    #cardsTab .mini-card .mc-sub{font-size:12px;letter-spacing:.14em;margin-top:3px}
+    .mc-badges{display:flex;gap:6px;flex-shrink:0}
+    .mc-badge{padding:4px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.04em;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+    .mc-badge.mc-default{background:rgba(255,255,255,.92);color:#14171f}
+    .mc-chip-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;position:relative;z-index:1}
+    .mc-chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(145deg,#f6d365,#d4a017);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.22),inset 0 -8px 0 rgba(0,0,0,.10)}
+    .mc-network{font-size:13px;font-weight:900;font-style:italic;letter-spacing:.06em;opacity:.95}
+    .mc-bal-label{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-top:12px;position:relative;z-index:1}
+    #cardsTab .mini-card .mc-bal{font-size:27px;letter-spacing:-.01em;line-height:1.15;position:relative;z-index:1;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+    .mc-actions{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1}
+    .mc-act{flex:1;min-width:0;padding:9px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:900;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mc-act:active{transform:scale(.96)}
+    #cardsTab .blank-card{min-height:104px;border:2px dashed color-mix(in srgb,var(--home-grad-2) 48%,var(--border-color));background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 92%,transparent),color-mix(in srgb,var(--bg-card) 70%,var(--home-grad-2) 10%));color:var(--text-primary);box-shadow:var(--shadow-sm)}
+    #cardsTab .blank-card::before,#cardsTab .blank-card::after{display:none}
+    .pf-cards-list-title{font-size:14px;font-weight:900;margin:2px 2px 10px;color:var(--text-primary)}
+    #cardsTab .settings-card-row{border-radius:20px;padding:13px 14px;background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 94%,transparent),color-mix(in srgb,var(--bg-card) 78%,var(--home-grad-2) 7%));border:1px solid color-mix(in srgb,var(--bg-card) 58%,var(--home-grad-2) 26%);box-shadow:var(--shadow-sm)}
+    #cardsTab .order-btn{border-radius:12px}
+    @media (prefers-reduced-motion:reduce){.mc-act{transition:none}}
   </style>
 </head>
 <body>
@@ -3236,7 +3272,8 @@
 
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardSummaryBtn" data-i18n="cardSummaryBtn">📄 Card Summary</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="pfCardsHero"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardSummaryBtn" data-i18n="cardSummaryBtn">📄 Card Summary</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div class="pf-cards-list-title" id="pfCardsListTitle"></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
@@ -8684,9 +8721,16 @@
     function renderSettingsCardsList() {
       const list = document.getElementById('settingsCardsList');
       list.innerHTML = '';
+      const hero=document.getElementById('pfCardsHero');
+      if(hero){const totals={};state.cards.forEach(c=>{totals[c.currency]=(totals[c.currency]||0)+(Number(c.balance)||0);});
+        hero.innerHTML=`<div class="pf-cards-hero"><div class="pf-cards-hero-top"><div class="pf-cards-hero-icon">💳</div><div><div class="pf-cards-hero-title">${escapeHtml(t('tabCards'))}</div><div class="pf-cards-hero-sub">${state.cards.length} ${state.cards.length===1?'card':'cards'}</div></div></div><div class="pf-cards-totals">${Object.keys(totals).map(cur=>`<div class="pf-cards-total-chip"><small>${escapeHtml(cur)}</small>${pfMaskedMoney(totals[cur],cur)}</div>`).join('')}</div></div>`;}
+      const listTitle=document.getElementById('pfCardsListTitle');
+      if(listTitle)listTitle.textContent=t('tabCards');
       const grid=document.getElementById('miniCardsGrid');
-      if(grid){grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,#334155,#0f172a)'}"><div><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')} • ${escapeHtml(c.currency)}</div></div><div class="mc-bal">${formatMoney(c.balance,c.currency,true)}</div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;">+</div><div style="font-weight:800;">'+t('addNewCardPlain')+'</div></div>';
+      if(grid){const defaultId=localStorage.getItem('pocketflow_default_card');
+        grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card${c.id===defaultId?' is-default':''}" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2))'}"><div class="mc-top"><div style="min-width:0"><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')}</div></div><div class="mc-badges">${c.id===defaultId?'<span class="mc-badge mc-default">⭐ Default</span>':''}${idx===activeCardIndex?'<span class="mc-badge">Active</span>':''}<span class="mc-badge">${escapeHtml(c.currency)}</span></div></div><div class="mc-chip-row"><div class="mc-chip"></div><div class="mc-network">${escapeHtml(c.network||'')}</div></div><div class="mc-bal-label">${escapeHtml(t('currentBalance'))}</div><div class="mc-bal">${pfMaskedMoney(c.balance,c.currency)}</div><div class="mc-actions"><button type="button" class="mc-act" data-mc-act="add" data-mc-idx="${idx}">${escapeHtml(t('btnAdd'))}</button><button type="button" class="mc-act" data-mc-act="expense" data-mc-idx="${idx}">${escapeHtml(t('btnExpense'))}</button><button type="button" class="mc-act" data-mc-act="transfer" data-mc-idx="${idx}">${escapeHtml(t('btnTransfer'))}</button><button type="button" class="mc-act" data-mc-act="summary" data-mc-idx="${idx}">📄</button></div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;line-height:1;">+</div><div style="font-weight:900;">'+t('addNewCardPlain')+'</div></div>';
       grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);document.getElementById('cardActionTitle').textContent=state.cards[activeCardIndex].name;document.getElementById('cardActionModal').classList.add('open');showToast(state.cards[activeCardIndex].name+' selected');}));
+      grid.querySelectorAll('[data-mc-act]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();activeCardIndex=Number(btn.dataset.mcIdx);refreshAll(false);const act=btn.dataset.mcAct;if(act==='summary'){const c=state.cards[activeCardIndex];if(c)openStatementModal(c.id);}else if(act==='transfer'){document.getElementById('openTransferBtn').click();}else{openEntryOverlay(act);}}));
       const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});}
       state.cards.forEach((c, idx) => {
         const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
@@ -8699,7 +8743,7 @@
         row.innerHTML = `
           <div class="settings-card-info">
             <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)} •••• ${c.digits || '4568'}</div>
-            <div style="font-size:11.5px;color:var(--text-secondary);">${c.currency} • ${formatMoney(c.balance, c.currency, true)} • ${designLabel}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${c.currency} • ${pfMaskedMoney(c.balance, c.currency)} • ${designLabel}</div>
           </div>
           <div class="settings-card-actions">
             <button type="button" class="order-btn" data-move-up="${c.id}" ${isFirst ? 'disabled' : ''} title="Move Up">↑</button>
