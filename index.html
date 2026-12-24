@@ -2043,21 +2043,28 @@
 
     .seg-pill-group {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 5px;
       background: var(--bg-input);
       padding: 4px;
       border-radius: 14px;
       border: 1px solid var(--border-color);
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .seg-pill-group.three-col {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .seg-pill-btn {
       min-height: 36px;
-      padding: 7px 8px;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
       border-radius: 10px;
       border: none;
       background: transparent;
@@ -3201,8 +3208,8 @@
               </div>
             </div>
 
-            <div class="form-row" style="gap:8px;">
-              <div style="flex:1;min-width:0;">
+            <div class="form-row" style="gap:10px;flex-direction:column;align-items:stretch;">
+              <div style="width:100%;min-width:0;">
                 <label class="form-label" data-i18n="analyticsPeriodLabel">Time View</label>
                 <div class="seg-pill-group three-col" id="analyticsPeriodGroup">
                   <button type="button" class="seg-pill-btn active" data-period="monthly" data-i18n="periodMonthly">Monthly</button>
@@ -3210,11 +3217,11 @@
                   <button type="button" class="seg-pill-btn" data-period="custom" data-i18n="periodCustom">Custom</button>
                 </div>
               </div>
-              <div id="analyticsMonthPickerRow" style="flex:1;min-width:0;">
+              <div id="analyticsMonthPickerRow" style="width:100%;min-width:0;">
                 <label class="form-label" data-i18n="selectMonthLabel">Month</label>
                 <input type="month" class="form-input" id="analyticsMonthInput" />
               </div>
-              <div id="analyticsDayPickerRow" style="display:none;flex:1;min-width:0;">
+              <div id="analyticsDayPickerRow" style="display:none;width:100%;min-width:0;">
                 <label class="form-label" data-i18n="selectDateLabel">Date</label>
                 <input type="date" class="form-input" id="analyticsDateInput" />
               </div>
