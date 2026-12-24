@@ -2719,7 +2719,13 @@
     .pf-cards-totals{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
     .pf-cards-total-chip{padding:8px 13px;border-radius:999px;background:color-mix(in srgb,var(--home-ink) 16%,transparent);border:1px solid color-mix(in srgb,var(--home-ink) 32%,transparent);font-size:13px;font-weight:900;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .pf-cards-total-chip small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--home-subink)}
-    #cardsTab .mini-cards{grid-template-columns:1fr;gap:14px;margin-bottom:16px}
+    #cardsTab .mini-cards{display:flex;gap:14px;margin:0 -4px 6px;padding:8px 7% 18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 7%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+    #cardsTab .mini-cards::-webkit-scrollbar{display:none}
+    #cardsTab .mini-card{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;opacity:.62;transform:scale(.93) translateY(5px);filter:saturate(.82);transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .32s ease,filter .32s ease,box-shadow .38s ease;will-change:transform,opacity}
+    #cardsTab .mini-card.is-current{opacity:1;transform:scale(1) translateY(0);filter:saturate(1);box-shadow:0 22px 44px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.38)}
+    .pf-cards-dots{display:flex;justify-content:center;align-items:center;gap:7px;margin:0 0 16px;min-height:18px}
+    .pf-cards-dot{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--text-secondary) 38%,transparent);cursor:pointer;transition:width .32s cubic-bezier(.22,1,.36,1),background .25s ease,transform .25s ease}
+    .pf-cards-dot.is-active{width:24px;background:linear-gradient(90deg,var(--home-grad-1),var(--home-grad-2));transform:scale(1.08)}
     #cardsTab .mini-card{position:relative;overflow:hidden;aspect-ratio:auto;min-height:168px;border-radius:24px;padding:18px;box-shadow:0 16px 34px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.28)}
     #cardsTab .mini-card::before{content:"";position:absolute;right:-42px;top:-52px;width:150px;height:150px;border-radius:50%;border:24px solid rgba(255,255,255,.13);pointer-events:none}
     #cardsTab .mini-card::after{content:"";position:absolute;left:-30px;bottom:-70px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
@@ -2743,7 +2749,7 @@
     .pf-cards-list-title{font-size:14px;font-weight:900;margin:2px 2px 10px;color:var(--text-primary)}
     #cardsTab .settings-card-row{border-radius:20px;padding:13px 14px;background:linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 94%,transparent),color-mix(in srgb,var(--bg-card) 78%,var(--home-grad-2) 7%));border:1px solid color-mix(in srgb,var(--bg-card) 58%,var(--home-grad-2) 26%);box-shadow:var(--shadow-sm)}
     #cardsTab .order-btn{border-radius:12px}
-    @media (prefers-reduced-motion:reduce){.mc-act{transition:none}}
+    @media (prefers-reduced-motion:reduce){.mc-act,#cardsTab .mini-card,.pf-cards-dot{transition:none}}
   </style>
 </head>
 <body>
@@ -3273,7 +3279,7 @@
         <!-- 1. My Cards Panel -->
         <div id="cardsTab" class="settings-tab-panel" style="display:none;">
           <div id="pfCardsHero"></div>
-          <div id="miniCardsGrid" class="mini-cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardSummaryBtn" data-i18n="cardSummaryBtn">📄 Card Summary</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div class="pf-cards-list-title" id="pfCardsListTitle"></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+          <div id="miniCardsGrid" class="mini-cards"></div><div id="pfCardsDots" class="pf-cards-dots" aria-label="Cards"></div><div id="cardActionModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="cardActionModal">✕</button><b id="cardActionTitle">Card</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"><button class="pill-btn pill-add" id="cardAddBtn" data-i18n="btnAdd">+ Add</button><button class="pill-btn pill-expense" id="cardExpenseBtn" data-i18n="btnExpense">− Expense</button><button class="pill-btn pill-transfer" id="cardTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button><button class="pill-btn" id="cardSummaryBtn" data-i18n="cardSummaryBtn">📄 Card Summary</button><button class="pill-btn" id="cardDefaultBtn" data-i18n="setDefaultBtn">⭐ Set as Default</button></div></div></div><div class="pf-cards-list-title" id="pfCardsListTitle"></div><div id="settingsCardsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
 
           <div id="addCardModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addCardModal">✕</button><div class="settings-builder-card" style="border:none;padding:0;">
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
@@ -6523,7 +6529,9 @@
         }
       });
 
-      if (panelId === 'budgetGoalsTab') {
+      if (panelId === 'cardsTab') {
+        requestAnimationFrame(() => { if (window.__pfCardsCarouselGo) window.__pfCardsCarouselGo(null, false); });
+      } else if (panelId === 'budgetGoalsTab') {
         initAndRenderBudgetAndGoals();
       } else if (panelId === 'analyticsTab') {
         initAndRenderAnalytics();
@@ -8718,6 +8726,58 @@
       document.getElementById('editCardDesignBackdrop').classList.add('open');
     }
 
+
+    let pfCardsSlideIndex = null;
+    function pfCardsCarouselMark(idx) {
+      const grid = document.getElementById('miniCardsGrid');
+      if (!grid) return;
+      [...grid.children].forEach((el, i) => el.classList.toggle('is-current', i === idx));
+      document.querySelectorAll('#pfCardsDots .pf-cards-dot').forEach((el, i) => el.classList.toggle('is-active', i === idx));
+    }
+    function pfCardsCarouselSelect(idx) {
+      if (idx < 0 || idx >= state.cards.length || idx === activeCardIndex) return;
+      activeCardIndex = idx;
+      document.querySelectorAll('#miniCardsGrid .mc-active-badge').forEach(el => el.remove());
+      const slide = document.getElementById('miniCardsGrid').children[idx];
+      const badges = slide && slide.querySelector('.mc-badges');
+      if (badges) {
+        const b = document.createElement('span');
+        b.className = 'mc-badge mc-active-badge';
+        b.textContent = 'Active';
+        badges.insertBefore(b, badges.lastElementChild);
+      }
+      syncActiveCardIndicator();
+      renderTransactions(false);
+      updateLiveExpenseBudgetBanner();
+    }
+    function pfCardsCarouselUpdate() {
+      const grid = document.getElementById('miniCardsGrid');
+      if (!grid || !grid.children.length || !grid.clientWidth) return;
+      const center = grid.scrollLeft + grid.clientWidth / 2;
+      let best = 0, bestDist = Infinity;
+      [...grid.children].forEach((el, i) => {
+        const d = Math.abs((el.offsetLeft + el.offsetWidth / 2) - center);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      pfCardsSlideIndex = best;
+      pfCardsCarouselMark(best);
+      pfCardsCarouselSelect(best);
+    }
+    function pfCardsCarouselGo(idx, smooth) {
+      const grid = document.getElementById('miniCardsGrid');
+      if (!grid || !grid.children.length) return;
+      let target = (idx === null || idx === undefined) ? (pfCardsSlideIndex === null ? activeCardIndex : pfCardsSlideIndex) : idx;
+      target = Math.max(0, Math.min(target, grid.children.length - 1));
+      pfCardsSlideIndex = target;
+      pfCardsCarouselMark(target);
+      const slide = grid.children[target];
+      if (grid.clientWidth && slide.offsetWidth) {
+        grid.scrollTo({ left: slide.offsetLeft - (grid.clientWidth - slide.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+      }
+      pfCardsCarouselSelect(target);
+    }
+    window.__pfCardsCarouselGo = pfCardsCarouselGo;
+
     function renderSettingsCardsList() {
       const list = document.getElementById('settingsCardsList');
       list.innerHTML = '';
@@ -8728,10 +8788,22 @@
       if(listTitle)listTitle.textContent=t('tabCards');
       const grid=document.getElementById('miniCardsGrid');
       if(grid){const defaultId=localStorage.getItem('pocketflow_default_card');
-        grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card${c.id===defaultId?' is-default':''}" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2))'}"><div class="mc-top"><div style="min-width:0"><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')}</div></div><div class="mc-badges">${c.id===defaultId?'<span class="mc-badge mc-default">⭐ Default</span>':''}${idx===activeCardIndex?'<span class="mc-badge">Active</span>':''}<span class="mc-badge">${escapeHtml(c.currency)}</span></div></div><div class="mc-chip-row"><div class="mc-chip"></div><div class="mc-network">${escapeHtml(c.network||'')}</div></div><div class="mc-bal-label">${escapeHtml(t('currentBalance'))}</div><div class="mc-bal">${pfMaskedMoney(c.balance,c.currency)}</div><div class="mc-actions"><button type="button" class="mc-act" data-mc-act="add" data-mc-idx="${idx}">${escapeHtml(t('btnAdd'))}</button><button type="button" class="mc-act" data-mc-act="expense" data-mc-idx="${idx}">${escapeHtml(t('btnExpense'))}</button><button type="button" class="mc-act" data-mc-act="transfer" data-mc-idx="${idx}">${escapeHtml(t('btnTransfer'))}</button><button type="button" class="mc-act" data-mc-act="summary" data-mc-idx="${idx}">📄</button></div></div>`).join('')+'<div class="mini-card blank-card" id="blankCardBtn"><div style="font-size:30px;line-height:1;">+</div><div style="font-weight:900;">'+t('addNewCardPlain')+'</div></div>';
+        grid.innerHTML=state.cards.map((c,idx)=>`<div class="mini-card${c.id===defaultId?' is-default':''}${idx===(pfCardsSlideIndex===null?activeCardIndex:pfCardsSlideIndex)?' is-current':''}" data-mini="${idx}" style="background:${c.gradient||'linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2))'}"><div class="mc-top"><div style="min-width:0"><div class="mc-name">${escapeHtml(c.name)}</div><div class="mc-sub">•••• ${escapeHtml(c.digits||'0000')}</div></div><div class="mc-badges">${c.id===defaultId?'<span class="mc-badge mc-default">⭐ Default</span>':''}${idx===activeCardIndex?'<span class="mc-badge mc-active-badge">Active</span>':''}<span class="mc-badge">${escapeHtml(c.currency)}</span></div></div><div class="mc-chip-row"><div class="mc-chip"></div><div class="mc-network">${escapeHtml(c.network||'')}</div></div><div class="mc-bal-label">${escapeHtml(t('currentBalance'))}</div><div class="mc-bal">${pfMaskedMoney(c.balance,c.currency)}</div><div class="mc-actions"><button type="button" class="mc-act" data-mc-act="add" data-mc-idx="${idx}">${escapeHtml(t('btnAdd'))}</button><button type="button" class="mc-act" data-mc-act="expense" data-mc-idx="${idx}">${escapeHtml(t('btnExpense'))}</button><button type="button" class="mc-act" data-mc-act="transfer" data-mc-idx="${idx}">${escapeHtml(t('btnTransfer'))}</button><button type="button" class="mc-act" data-mc-act="summary" data-mc-idx="${idx}">📄</button></div></div>`).join('')+`<div class="mini-card blank-card${pfCardsSlideIndex===state.cards.length?' is-current':''}" id="blankCardBtn"><div style="font-size:30px;line-height:1;">+</div><div style="font-weight:900;">`+t('addNewCardPlain')+'</div></div>';
       grid.querySelectorAll('[data-mini]').forEach(el=>el.addEventListener('click',()=>{activeCardIndex=Number(el.dataset.mini);refreshAll(false);document.getElementById('cardActionTitle').textContent=state.cards[activeCardIndex].name;document.getElementById('cardActionModal').classList.add('open');showToast(state.cards[activeCardIndex].name+' selected');}));
       grid.querySelectorAll('[data-mc-act]').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation();activeCardIndex=Number(btn.dataset.mcIdx);refreshAll(false);const act=btn.dataset.mcAct;if(act==='summary'){const c=state.cards[activeCardIndex];if(c)openStatementModal(c.id);}else if(act==='transfer'){document.getElementById('openTransferBtn').click();}else{openEntryOverlay(act);}}));
-      const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});}
+      const bb=document.getElementById('blankCardBtn');if(bb)bb.addEventListener('click',()=>{['newCardName','newCardDigits','newCardBalance'].forEach(id=>document.getElementById(id).value='');document.getElementById('addCardModal').classList.add('open');});
+      const dots=document.getElementById('pfCardsDots');
+      if(dots){dots.innerHTML=[...grid.children].map((_,i)=>`<button type="button" class="pf-cards-dot" data-pf-dot="${i}" aria-label="Card ${i+1}"></button>`).join('');
+        dots.querySelectorAll('[data-pf-dot]').forEach(d=>d.addEventListener('click',()=>pfCardsCarouselGo(Number(d.dataset.pfDot),true)));}
+      grid.onscroll=()=>{if(grid.__pfRaf)return;grid.__pfRaf=requestAnimationFrame(()=>{grid.__pfRaf=0;pfCardsCarouselUpdate();});};
+      if(!grid.__pfDragGuard){grid.__pfDragGuard=true;let sx=0,moved=false;
+        grid.addEventListener('pointerdown',e=>{sx=e.clientX;moved=false;},{passive:true});
+        grid.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)>12)moved=true;},{passive:true});
+        grid.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);}
+      if(pfCardsSlideIndex===null)pfCardsSlideIndex=activeCardIndex;
+      pfCardsSlideIndex=Math.max(0,Math.min(pfCardsSlideIndex,grid.children.length-1));
+      pfCardsCarouselMark(pfCardsSlideIndex);
+      requestAnimationFrame(()=>pfCardsCarouselGo(pfCardsSlideIndex,false));}
       state.cards.forEach((c, idx) => {
         const designObj = CARD_DESIGNS.find(d => d.grad === c.gradient);
         const designLabel = designObj ? designObj.name : 'Custom Design';
