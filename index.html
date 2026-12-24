@@ -561,16 +561,16 @@
     /* Settings/tab panels (Analytics/Cards/Debt/Documents share this sheet):
        opaque full-screen page, own scroll container, no scroll chaining to Home behind it.
        --bg-main never existed, so the backdrop was transparent and Home showed/moved behind. */
-    #settingsBackdrop { align-items:stretch; background:var(--bg-app); backdrop-filter:none; -webkit-backdrop-filter:none; overscroll-behavior:contain; }
+    #settingsBackdrop { padding:0; align-items:stretch; background:var(--bg-app); backdrop-filter:none; -webkit-backdrop-filter:none; overscroll-behavior:contain; }
     #settingsBackdrop .bottom-sheet { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0; border:none; background:var(--bg-app); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; animation:none; padding-top:calc(22px + env(safe-area-inset-top)); padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
     body.pf-scroll-locked { position:fixed; left:0; right:0; width:100%; overflow:hidden; overscroll-behavior:none; }
     .pf-form{margin-top:14px;padding:16px;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-card);}
 .pf-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:var(--text-secondary);}
 .pf-form input,.pf-form select{width:100%;height:48px;-webkit-appearance:none;appearance:none;text-align:left;min-width:0;box-sizing:border-box;padding:0 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-subtle);color:var(--text-primary);font-size:15px;}
 .pf-row{display:flex;gap:10px}.pf-row>div{flex:1;min-width:0}input[type=date]{font-family:inherit;}
-.pf-modal{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));box-sizing:border-box;}
+.pf-modal{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));box-sizing:border-box;}
 .pf-modal.open{display:flex}
-.pf-modal-card{width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
+.pf-modal-card{width:100%;max-width:420px;max-height:calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;margin:auto;background:var(--bg-card);border-radius:20px;padding:18px;box-sizing:border-box;position:relative;}
 .pf-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:var(--bg-subtle);color:var(--text-primary);font-size:18px;cursor:pointer;}
 .mini-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
 .mini-card{aspect-ratio:1.58;border-radius:16px;padding:14px;color:#fff;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:pointer;}
@@ -1497,6 +1497,8 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
+      box-sizing: border-box;
+      padding: calc(14px + env(safe-area-inset-top)) 10px calc(92px + env(safe-area-inset-bottom));
       opacity: 0;
       transition: opacity 0.25s var(--ease-smooth);
     }
@@ -1518,11 +1520,12 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-bottom: none;
-      border-radius: 28px 28px 0 0;
-      padding: 22px 20px calc(26px + env(safe-area-inset-bottom));
+      border-radius: 28px;
+      padding: 22px 20px 26px;
       box-shadow: var(--shadow-lg);
       animation: sheetRise 0.36s var(--ease-spring);
-      max-height: 88dvh;
+      max-height: calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      box-sizing: border-box;
       overflow-y: auto;
       scrollbar-width: none;
       transition: var(--theme-transition);
@@ -2467,7 +2470,7 @@
 
     .toast {
       position: fixed;
-      bottom: calc(88px + env(safe-area-inset-bottom));
+      bottom: calc(104px + env(safe-area-inset-bottom));
       max-width: calc(100vw - 24px);
       box-sizing: border-box;
       text-align: center;
@@ -2654,6 +2657,10 @@
           <button class="quick-btn" id="quickSalaryBtn" data-i18n="quickSalary">💶 Salary +€1100</button>
           <button class="quick-btn" id="quickDpsBtn" data-i18n="quickDps">🏦 DPS ৳6000</button>
           <button class="quick-btn" id="quickChargeBtn" data-i18n="quickCharge">🏦 Charge −</button>
+        </div>
+        <div class="quick-row">
+          <button class="quick-btn" id="homeDenaBtn">📒 Dena</button>
+          <button class="quick-btn" id="homePawnaBtn">📗 Pawna</button>
         </div>
 
 
@@ -3384,8 +3391,10 @@
         <div id="debtTab" class="settings-tab-panel" style="display:none;">
           <h4 style="font-weight:800;margin-bottom:10px;" data-i18n="debtTrackerTitle">📒 Debt Tracker</h4>
           <button class="pill-btn pill-add" id="toggleDebtFormBtn" style="width:100%;" data-i18n="addDebtBtn">+ Add Debt</button>
+          <div id="debtSummaryBox" style="margin-top:14px;"></div>
           <div id="addDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="addDebtModal">✕</button><div id="addDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b data-i18n="addNewDebt">Add New Debt</b>
+            <label>Dena / Pawna</label><select id="debtDirection"><option value="dena">Dena — ami dibo</option><option value="pawna">Pawna — ami pabo</option></select>
             <label data-i18n="fromWhom">From whom?</label><input id="debtName" placeholder="Name" data-i18n-placeholder="namePlaceholder">
             <div class="pf-row"><div><label data-i18n="amountLabel">Amount</label><input id="debtAmount" type="number" step="0.01" placeholder="0.00"></div><div><label data-i18n="currencyLabel">Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
             <label data-i18n="dateTakenLabel">Date taken</label><input id="debtDate" type="date">
@@ -5870,7 +5879,10 @@
       } else {
         parsed = decryptBackupPayload(cleaned);
       }
-      if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
+      const walletPart = (parsed && parsed.pfBackup === 3 && parsed.wallet) ? parsed.wallet : parsed;
+      if (!walletPart || !Array.isArray(walletPart.cards) || walletPart.cards.length === 0 ||
+          walletPart.cards.some(c => !c || typeof c !== 'object' || !c.id || !c.currency || !isFinite(Number(c.balance))) ||
+          (walletPart.transactions !== undefined && !Array.isArray(walletPart.transactions))) {
         throw new Error('Invalid backup payload');
       }
       setDecryptedJsonState(parsed);
@@ -7170,6 +7182,18 @@
       const strip = document.getElementById('catStrip');
       strip.innerHTML = '';
 
+      const addCustom = document.createElement('div');
+      addCustom.className = 'cat-item';
+      addCustom.innerHTML = `
+        <div class="cat-circle" style="border:1.5px dashed var(--text-muted);font-size:20px;">+</div>
+        <span class="cat-label">${t('customLabel')}</span>
+      `;
+      addCustom.addEventListener('click', () => {
+        renderIconPicker();
+        document.getElementById('customCatBackdrop').classList.add('open');
+      });
+      strip.appendChild(addCustom);
+
       state.categories.forEach(cat => {
         const div = document.createElement('div');
         div.className = 'cat-item' + (selectedCatId === cat.id ? ' selected' : '');
@@ -7186,17 +7210,6 @@
         strip.appendChild(div);
       });
 
-      const addCustom = document.createElement('div');
-      addCustom.className = 'cat-item';
-      addCustom.innerHTML = `
-        <div class="cat-circle" style="border:1.5px dashed var(--text-muted);font-size:20px;">+</div>
-        <span class="cat-label">${t('customLabel')}</span>
-      `;
-      addCustom.addEventListener('click', () => {
-        renderIconPicker();
-        document.getElementById('customCatBackdrop').classList.add('open');
-      });
-      strip.appendChild(addCustom);
     }
 
     function renderIconPicker() {
@@ -7238,18 +7251,27 @@
 
 
     function quickFixedEntry(kind) {
-      const card = state.cards[activeCardIndex] || state.cards[0];
+      let card = state.cards[activeCardIndex] || state.cards[0];
       if (!card) return;
-      if (card.currency !== 'EUR') { showToast('Select an EUR card first', true); return; }
+      if (card.currency !== 'EUR') card = state.cards.find(c=>c.currency==='EUR');
+      if (!card) { showToast('No EUR card found', true); return; }
+      if (card !== state.cards[activeCardIndex] && !confirm('EUR card: '+card.name+' — ei card-e add hobe. Thik ache?')) return;
       const today = getLocalYearMonthDay(new Date());
-      const items = kind === 'duty'
-        ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee'},{type:'add',cat:'salary',note:'Daily incentive'}]
+      const allItems = kind === 'duty'
+        ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee',tag:'quick_coffee'},{type:'add',cat:'salary',note:'Daily incentive',tag:'quick_incentive'}]
         : kind === 'coffee'
-          ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee'}]
-          : [{type:'add',cat:'salary',note:'Daily incentive'}];
-      const already = items.some(it => state.transactions.some(tx => tx.note === it.note && getLocalYearMonthDay(new Date(tx.date)) === today));
-      if (already && !confirm('Already added today. Add again?')) return;
-      if (kind!=='incentive' && Number(card.balance)<3 && !confirm('Balance €3-er kom, negative hobe. Tao add korben?')) return;
+          ? [{type:'expense',cat:'coffee',note:'Daily breakfast/coffee',tag:'quick_coffee'}]
+          : [{type:'add',cat:'salary',note:'Daily incentive',tag:'quick_incentive'}];
+      const isDone = it => state.transactions.some(tx => (tx.quickTag===it.tag || tx.note===it.note) && getLocalYearMonthDay(new Date(tx.date)) === today);
+      let items = allItems.filter(it => !isDone(it));
+      if (!items.length) {
+        if (!confirm('Already added today. Add again?')) return;
+        items = allItems;
+      } else if (kind !== 'duty' && items.length < allItems.length) {
+        if (!confirm('Already added today. Add again?')) return;
+        items = allItems;
+      }
+      if (items.some(it=>it.type==='expense') && Number(card.balance)<3 && !confirm('Balance €3-er kom, negative hobe. Tao add korben?')) return;
       const undoSnap = pfUndoCapture();
       items.forEach(it => {
         const catObj = state.categories.find(c => c.id === it.cat) || {id:it.cat,name:it.cat,icon:it.type==='add'?'💰':'☕'};
@@ -7258,50 +7280,54 @@
           id:'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,9),
           cardId:card.id, toCardId:null, sourceAmount:3, convertedAmount:3, transferFee:0,
           exchangeRate:1, chargeMode:'deduct_from_amount', totalDeducted:3,
-          type:it.type, categoryId:catObj.id, categoryName:catObj.name, icon:catObj.icon,
+          type:it.type, categoryId:catObj.id, categoryName:catObj.name, icon:catObj.icon, quickTag:it.tag,
           amount:3, currency:card.currency, note:it.note, date:new Date().toISOString()
         });
       });
       pfUndoCommit(undoSnap, kind === 'duty' ? 'Duty Day' : kind === 'coffee' ? 'Nasta −€3' : 'Incentive +€3');
       saveState(); refreshAll(false);
-      showToast(kind === 'duty' ? 'Duty day added: −€3 coffee, +€3 incentive' : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added');
+      showToast((kind === 'duty' ? (items.length===2 ? 'Duty day added: −€3 coffee, +€3 incentive' : 'Duty day: shudhu baki-ta add holo ('+(items[0].type==='expense'?'−€3 coffee':'+€3 incentive')+')') : kind === 'coffee' ? 'Breakfast/coffee −€3 added' : 'Incentive +€3 added') + ' — ' + card.name);
     }
 
 
     function quickFixedAmount(kind) {
       const conf = {
-        rent:{type:'expense',cat:'bills',amount:150,currency:'EUR',note:'House rent'},
-        salary:{type:'add',cat:'salary',amount:1100,currency:'EUR',note:'Monthly salary'},
-        dps:{type:'expense',cat:'bills',amount:6000,currency:'BDT',note:'EBL DPS'}
+        rent:{type:'expense',cat:'bills',amount:150,currency:'EUR',note:'House rent',tag:'quick_rent'},
+        salary:{type:'add',cat:'salary',amount:1100,currency:'EUR',note:'Monthly salary',tag:'quick_salary'},
+        dps:{type:'expense',cat:'bills',amount:6000,currency:'BDT',note:'EBL DPS',tag:'quick_dps'}
       }[kind];
       if (!conf) return;
       let card = state.cards[activeCardIndex];
       if (!card || card.currency !== conf.currency) card = state.cards.find(c=>c.currency===conf.currency);
       if (!card) { showToast('No '+conf.currency+' card found', true); return; }
+      if (card !== state.cards[activeCardIndex] && !confirm(conf.note+' → '+card.name+' ('+card.currency+') card-e add hobe. Thik ache?')) return;
       const month = getLocalYearMonth(new Date());
-      const already = state.transactions.some(tx=>tx.note===conf.note && getLocalYearMonth(new Date(tx.date))===month);
+      const already = state.transactions.some(tx=>(tx.quickTag===conf.tag || tx.note===conf.note) && getLocalYearMonth(new Date(tx.date))===month);
       if (already && !confirm(conf.note+' already added this month. Add again?')) return;
       if (conf.type==='expense' && Number(card.balance) < conf.amount && !confirm('Balance is less than amount. Add anyway?')) return;
       const catObj = state.categories.find(c=>c.id===conf.cat) || {id:conf.cat,name:conf.cat,icon:'💰'};
       const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) + (conf.type==='add'?conf.amount:-conf.amount);
-      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:conf.amount,convertedAmount:conf.amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:conf.amount,type:conf.type,categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,quickTag:conf.tag,amount:conf.amount,currency:card.currency,note:conf.note,date:new Date().toISOString()});
       pfUndoCommit(undoSnap, conf.note);
       saveState(); refreshAll(false);
-      showToast(conf.note+' added');
+      showToast(conf.note+' added — '+card.name);
     }
 
 
     function quickServiceCharge() {
       const card = state.cards[activeCardIndex] || state.cards[0];
       if (!card) return;
-      const val = prompt('Bank service charge amount ('+card.currency+'):');
-      const amount = parseFloat(String(val||'').replace(',','.'));
-      if (isNaN(amount) || amount <= 0) return;
+      const val = prompt('Bank service charge amount ('+card.currency+') — '+card.name+':');
+      const raw = String(val||'').trim();
+      if (!/^\d+([.,]\d{1,2})?$/.test(raw)) { if (raw) showToast('Charge amount thik na — shudhu number din (jemon 1.50)', true); return; }
+      const amount = Math.round(parseFloat(raw.replace(',','.'))*100)/100;
+      if (!(amount > 0)) return;
+      if (!confirm('Service charge '+formatMoney(amount, card.currency, true)+' — '+card.name+' theke katbe. Thik ache?')) return;
       const catObj = state.categories.find(c=>c.id==='bills') || {id:'bills',name:'Bills',icon:'⚡'};
       const undoSnap = pfUndoCapture();
       card.balance = Number(card.balance) - amount;
-      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type:'expense',categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:amount,currency:card.currency,note:'Bank service charge',date:new Date().toISOString()});
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type:'expense',categoryId:catObj.id,categoryName:catObj.name,icon:catObj.icon,amount:amount,currency:card.currency,note:'Bank service charge',quickTag:'quick_charge',date:new Date().toISOString()});
       pfUndoCommit(undoSnap, 'service charge');
       saveState(); refreshAll(false);
       showToast('Service charge added, balance: '+formatMoney(card.balance, card.currency, true));
@@ -8448,7 +8474,30 @@
     function renderDebtGrocery() {
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
       const dl=document.getElementById('debtList');
-      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+x.amount,0);const rem=Math.max(0,(d.amount||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${t('payBtn')}</button> `}<button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
+      const dirOf=d=>d.direction==='pawna'?'pawna':'dena';
+      const card=(d,i,arch)=>{const paid=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const rem=Math.max(0,(Number(d.amount)||0)-paid);const hist=(d.payments||[]).map(x=>`<div style="font-size:12px;opacity:.75;">${escapeHtml(x.date||'')} — ${escapeHtml(String(x.amount))} ${t('viaWord')} ${escapeHtml(x.source||'Cash')}</div>`).join('');return `<div style="padding:10px 0;border-bottom:1px solid var(--border-color);${arch?'opacity:.75;':''}"><div class="ms-row"><span><b>${escapeHtml(d.name)}</b> <small>(${dirOf(d)==='pawna'?'Pawna':'Dena'})</small> ${d.reason?'('+escapeHtml(d.reason)+')':''}<br><small>${escapeHtml(d.date||'')}</small></span><span>${arch?t('clearedWord'):escapeHtml(d.currency||'')+' '+rem.toFixed(2)+' '+t('leftSuffix')}<br><small>${t('ofWord')} ${escapeHtml(String(d.amount))} ${escapeHtml(d.currency||'')}</small></span></div>${hist}${arch?'':`<button class="pill-btn" onclick="payDebt(${i})" style="margin-top:6px;">${dirOf(d)==='pawna'?'Receive':t('payBtn')}</button> `}<button class="pill-btn" onclick="editDebt(${i})" style="margin-top:6px;">✏️ Edit</button> <button class="pill-btn" onclick="deleteDebt(${i})" style="margin-top:6px;">${t('deleteBtn')}</button></div>`;};
+      const sb=document.getElementById('debtSummaryBox');
+      if(sb){
+        const curs=[...new Set(debts.map(d=>d.currency||'EUR'))];
+        if(!curs.length) sb.innerHTML='';
+        else sb.innerHTML=curs.map(cur=>{
+          const sum=(dir,fn)=>debts.filter(d=>(d.currency||'EUR')===cur&&dirOf(d)===dir).reduce((a,d)=>a+fn(d),0);
+          const paidOf=d=>(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);
+          const rows=[
+            ['Total Dena',sum('dena',d=>Number(d.amount)||0)],
+            ['Total Sodh',sum('dena',paidOf)],
+            ['Dena Baki',sum('dena',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)))],
+            ['Total Pawna',sum('pawna',d=>Number(d.amount)||0)],
+            ['Pawna Peyechi',sum('pawna',paidOf)],
+            ['Pawna Baki',sum('pawna',d=>Math.max(0,(Number(d.amount)||0)-paidOf(d)))]
+          ];
+          const max=Math.max(1,...rows.map(r=>r[1]));
+          return '<div style="font-weight:800;font-size:13px;margin:8px 0 4px;">'+escapeHtml(cur)+'</div>'+rows.map(r=>'<div class="ms-row"><span>'+r[0]+'</span><span>'+escapeHtml(cur)+' '+r[1].toFixed(2)+'</span></div><div class="ms-bar" style="margin:2px 0 6px;"><div class="ms-bar-fill" style="width:'+Math.round(r[1]/max*100)+'%"></div></div>').join('');
+        }).join('');
+      }
+      const lbl={bn:['📒 দেনা','📗 পাওনা'],rb:['📒 Dena','📗 Pawna'],en:['📒 I Owe','📗 Owed to Me'],it:['📒 Debiti','📗 Crediti'],es:['📒 Debo','📗 Me deben']}[state.lang]||['📒 Dena','📗 Pawna'];
+      const hb1=document.getElementById('homeDenaBtn'),hb2=document.getElementById('homePawnaBtn');
+      if(hb1)hb1.textContent=lbl[0]; if(hb2)hb2.textContent=lbl[1];
       const wi=debts.map((d,i)=>({d,i,left:(d.amount||0)-(d.payments||[]).reduce((a,x)=>a+x.amount,0)}));
       if(dl){const act=wi.filter(x=>x.left>0.004);dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p>'+t('noActiveDebt')+'</p>';}
       const al=document.getElementById('archiveList');if(al){const cl=wi.filter(x=>x.left<=0.004);al.innerHTML=cl.length?cl.map(x=>card(x.d,x.i,true)).join(''):'<p>'+t('nothingCleared')+'</p>';}
@@ -8487,7 +8536,8 @@
       }
     }
     window.deleteDebt=function(i){window.__pfGateEntry(()=>deleteDebtInner(i));};window.deleteDebtInner=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
-    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent='Pay: '+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
+    window.editDebt=function(i){const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;window.__editDebtIndex=i;document.getElementById('debtDirection').value=d.direction==='pawna'?'pawna':'dena';document.getElementById('debtName').value=d.name||'';document.getElementById('debtAmount').value=d.amount||'';document.getElementById('debtCurrency').value=d.currency||'EUR';document.getElementById('debtDate').value=d.date||new Date().toISOString().slice(0,10);document.getElementById('debtReason').value=d.reason||'';document.getElementById('addDebtModal').classList.add('open');};
+    window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent=(debts[i]&&debts[i].direction==='pawna'?'Receive: ':'Pay: ')+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join('');}
 
     function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
@@ -8717,10 +8767,14 @@
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('cardsTab'); });
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
       document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
-      document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>{['debtName','debtAmount','debtReason'].forEach(id=>document.getElementById(id).value='');document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);document.getElementById('addDebtModal').classList.add('open');});
+      const openDebtForm=(dir)=>{window.__editDebtIndex=null;['debtName','debtAmount','debtReason'].forEach(id=>document.getElementById(id).value='');document.getElementById('debtDirection').value=dir||'dena';document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);document.getElementById('addDebtModal').classList.add('open');};
+      document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>openDebtForm('dena'));
+      const openDebtShortcut=(dir)=>{setNavActive('navDebtBtn');window.__pfFromNav=true;openSettingsModal();openSettingsPanel('debtTab');renderDebtGrocery();openDebtForm(dir);};
+      document.getElementById('homeDenaBtn').addEventListener('click',()=>openDebtShortcut('dena'));
+      document.getElementById('homePawnaBtn').addEventListener('click',()=>openDebtShortcut('pawna'));
       document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);
-      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)||amount<=0){showToast('Name ar 0-er beshi amount dao',true);return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
-      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);const card=src.startsWith('card:')?state.cards.find(c=>c.id===src.slice(5)):null;let cardAmount=v;if(card&&card.currency!==d.currency){const rate=parseFloat(prompt('Debt '+d.currency+', card '+card.currency+'. Rate din: 1 '+card.currency+' = koto '+d.currency+'? (jemon 1 EUR = 130 BDT hole 130)',''));if(!isFinite(rate)||rate<=0){showToast('Rate chara onno currency card theke pay hobe na',true);return;}cardAmount=Math.round((v/rate)*100)/100;if(!confirm(v+' '+d.currency+' = '+cardAmount+' '+card.currency+' card theke katbe. Thik ache?'))return;}if(card&&cardAmount>Number(card.balance)&&!confirm('Card balance kom ('+Number(card.balance).toFixed(2)+' '+card.currency+'), katbe '+cardAmount+'. Balance negative hobe. Tao save?'))return;d.payments=d.payments||[];d.payments.push({amount:v,source:card?card.name:'Cash',cardAmount:cardAmount,cardCurrency:card?card.currency:d.currency,date});if(card){card.balance=Number(card.balance)-cardAmount;state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:cardAmount,convertedAmount:cardAmount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:cardAmount,type:'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:cardAmount,currency:card.currency,note:'Debt payment: '+d.name+' ('+v+' '+d.currency+')',date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
+      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)||amount<=0){showToast('Name ar 0-er beshi amount dao',true);return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const dir=document.getElementById('debtDirection').value==='pawna'?'pawna':'dena';const ei=window.__editDebtIndex;if(ei!==null&&ei!==undefined&&debts[ei]){const paidSoFar=(debts[ei].payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);if(amount<paidSoFar-0.004){showToast('Amount paid-er cheye kom hobe na ('+paidSoFar.toFixed(2)+')',true);return;}Object.assign(debts[ei],{name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir});window.__editDebtIndex=null;}else debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir,payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
+      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);const card=src.startsWith('card:')?state.cards.find(c=>c.id===src.slice(5)):null;let cardAmount=v;if(card&&card.currency!==d.currency){const rate=parseFloat(prompt('Debt '+d.currency+', card '+card.currency+'. Rate din: 1 '+card.currency+' = koto '+d.currency+'? (jemon 1 EUR = 130 BDT hole 130)',''));if(!isFinite(rate)||rate<=0){showToast('Rate chara onno currency card theke pay hobe na',true);return;}cardAmount=Math.round((v/rate)*100)/100;if(!confirm(v+' '+d.currency+' = '+cardAmount+' '+card.currency+' card theke katbe. Thik ache?'))return;}const isPawna=d.direction==='pawna';if(card&&!isPawna&&cardAmount>Number(card.balance)&&!confirm('Card balance kom ('+Number(card.balance).toFixed(2)+' '+card.currency+'), katbe '+cardAmount+'. Balance negative hobe. Tao save?'))return;d.payments=d.payments||[];d.payments.push({amount:v,source:card?card.name:'Cash',cardAmount:cardAmount,cardCurrency:card?card.currency:d.currency,date});if(card){card.balance=Number(card.balance)+(isPawna?cardAmount:-cardAmount);state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:cardAmount,convertedAmount:cardAmount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:cardAmount,type:isPawna?'add':'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:cardAmount,currency:card.currency,note:(isPawna?'Pawna received: ':'Debt payment: ')+d.name+' ('+v+' '+d.currency+')',date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
       document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
       document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';const whoSel=document.getElementById('groceryWho');whoSel.innerHTML='<option value="roommate">'+t('roommateTotalOption')+'</option><option value="me">'+t('mySharedGroceryOption')+'</option>'+pfGroceryPeopleData().people.map(function(p){return '<option value="person:'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' '+t('totalThisMonthSuffix')+'</option>';}).join('');document.getElementById('groceryModal').classList.add('open');});
       document.getElementById('saveGroceryBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');}));
@@ -9168,7 +9222,10 @@
           }
           if (!confirm('Backup restore korben? Ekhonkar data History-te save hobe, tarpor backup-er data ashbe.'+(backupKeys?' (debts/grocery/reminders/documents shoho)':' (purano backup: shudhu wallet)'))) return;
           try{ if(window.__pfSaveLocalSnapshot) window.__pfSaveLocalSnapshot('before-restore'); }catch(e){}
-          if (backupKeys) { Object.entries(backupKeys).forEach(([k,v])=>{ if(k.startsWith('pocketflow')&&typeof v==='string') localStorage.setItem(k,v); }); }
+          if (backupKeys) {
+            Object.keys(localStorage).filter(k=>k.startsWith('pocketflow')&&k!=='pocketflow_last_backup'&&!(k in backupKeys)).forEach(k=>localStorage.removeItem(k));
+            Object.entries(backupKeys).forEach(([k,v])=>{ if(k.startsWith('pocketflow')&&k!=='pocketflow_last_backup'&&typeof v==='string') localStorage.setItem(k,v); });
+          }
 
           const prevSnapshot = JSON.parse(JSON.stringify(state));
           state = {
@@ -9229,7 +9286,9 @@
     setupEventListeners();
     refreshAll(false);
     const lastBackup = Number(localStorage.getItem('pocketflow_last_backup') || 0);
-    if (state.transactions.length > 0 && Date.now() - lastBackup > 14*24*60*60*1000) {
+    const lastBackupReminder = Number(localStorage.getItem('pocketflow_backup_reminder_at') || 0);
+    if (state.transactions.length > 0 && Date.now() - lastBackup > 14*24*60*60*1000 && Date.now() - lastBackupReminder > 14*24*60*60*1000) {
+      localStorage.setItem('pocketflow_backup_reminder_at', String(Date.now()));
       setTimeout(() => showToast('Backup nao: Settings > Backup & All PDF', true), 1500);
     }
     if (state.pinEnabled && state.pinHash) {
