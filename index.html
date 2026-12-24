@@ -2251,6 +2251,18 @@
       flex-shrink: 0;
     }
 
+    .ana-hero{background:linear-gradient(135deg,var(--home-grad-1),var(--home-grad-2));color:var(--home-ink);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow-md);position:relative;overflow:hidden}
+    .ana-hero::after{content:'';position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;border:22px solid color-mix(in srgb,var(--home-ink) 14%,transparent)}
+    .ana-hero-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--home-subink)}
+    .ana-hero-val{font-size:28px;font-weight:900;margin:3px 0 2px;font-variant-numeric:tabular-nums;position:relative;z-index:1}
+    .ana-hero-sub{font-size:12px;font-weight:700;color:var(--home-subink);position:relative;z-index:1}
+    .ana-report-btn{margin-top:12px;width:100%;min-height:46px;border:0;border-radius:14px;background:var(--home-ink);color:var(--home-grad-1);font-size:14px;font-weight:900;cursor:pointer;position:relative;z-index:1}
+    .ana-report-btn:active{transform:scale(.98)}
+    .ana-insight-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+    .ana-insight{background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:16px;padding:11px 12px;min-width:0}
+    .ana-insight-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary)}
+    .ana-insight-val{font-size:14px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+    .ana-insight-sub{font-size:11px;font-weight:600;color:var(--text-secondary);margin-top:2px}
     .compare-summary-banner {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -3192,9 +3204,10 @@
             <div class="form-row" style="gap:8px;">
               <div style="flex:1;min-width:0;">
                 <label class="form-label" data-i18n="analyticsPeriodLabel">Time View</label>
-                <div class="seg-pill-group" id="analyticsPeriodGroup">
+                <div class="seg-pill-group three-col" id="analyticsPeriodGroup">
                   <button type="button" class="seg-pill-btn active" data-period="monthly" data-i18n="periodMonthly">Monthly</button>
                   <button type="button" class="seg-pill-btn" data-period="daily" data-i18n="periodDaily">Daily</button>
+                  <button type="button" class="seg-pill-btn" data-period="custom" data-i18n="periodCustom">Custom</button>
                 </div>
               </div>
               <div id="analyticsMonthPickerRow" style="flex:1;min-width:0;">
@@ -3217,6 +3230,20 @@
             </div>
           </div>
 
+          <div class="analytics-controls-card" id="analyticsCustomRow" style="display:none;">
+            <div class="form-row" style="gap:8px;">
+              <div style="flex:1;min-width:0;"><label class="form-label" data-i18n="fromDateLabel">From</label><input type="date" class="form-input" id="analyticsFromInput" /></div>
+              <div style="flex:1;min-width:0;"><label class="form-label" data-i18n="toDateLabel">To</label><input type="date" class="form-input" id="analyticsToInput" /></div>
+            </div>
+          </div>
+
+          <div class="ana-hero">
+            <div class="ana-hero-lbl" id="anaHeroLabel">Month Summary</div>
+            <div class="ana-hero-val" id="anaHeroNet">€0</div>
+            <div class="ana-hero-sub" id="anaHeroSub"></div>
+            <button type="button" class="ana-report-btn" id="analyticsReportPdfBtn" data-i18n="analyticsReportBtn">📄 Report PDF / Print</button>
+          </div>
+
           <div class="analytics-kpi-grid" id="analyticsKpiGrid">
             <div class="analytics-kpi-card">
               <div class="analytics-kpi-lbl" data-i18n="filterAdded">Added</div>
@@ -3230,6 +3257,13 @@
               <div class="analytics-kpi-lbl" data-i18n="filterTransfer">Transfer</div>
               <div class="analytics-kpi-val" id="anaKpiTransfer" style="color:var(--blue);">⇄ €0</div>
             </div>
+          </div>
+
+          <div class="ana-insight-grid">
+            <div class="ana-insight"><div class="ana-insight-lbl" data-i18n="dailyAvgLabel">Daily Average Expense</div><div class="ana-insight-val" id="anaDailyAvg">€0</div><div class="ana-insight-sub" id="anaDailyAvgSub"></div></div>
+            <div class="ana-insight"><div class="ana-insight-lbl" data-i18n="topExpenseLabel">Top Expense</div><div class="ana-insight-val" id="anaTopExpense">—</div><div class="ana-insight-sub" id="anaTopExpenseSub"></div></div>
+            <div class="ana-insight"><div class="ana-insight-lbl" data-i18n="prevMonthLabel">Vs Previous Month</div><div class="ana-insight-val" id="anaPrevCompare">—</div><div class="ana-insight-sub" id="anaPrevCompareSub"></div></div>
+            <div class="ana-insight"><div class="ana-insight-lbl" data-i18n="entriesLabel">Entries</div><div class="ana-insight-val" id="anaTxCount">0</div><div class="ana-insight-sub" id="anaTxCountSub"></div></div>
           </div>
 
           <div class="visual-chart-card">
@@ -3611,6 +3645,14 @@
         analyticsFlowLabel: 'Flow Type',
         periodMonthly: 'Monthly',
         periodDaily: 'Daily',
+        periodCustom: 'Custom',
+        fromDateLabel: 'From',
+        toDateLabel: 'To',
+        analyticsReportBtn: '📄 Report PDF / Print',
+        dailyAvgLabel: 'Daily Average Expense',
+        topExpenseLabel: 'Top Expense',
+        prevMonthLabel: 'Vs Previous Month',
+        entriesLabel: 'Entries',
         selectMonthLabel: 'Month',
         selectDateLabel: 'Date',
         prevVsCurrTitle: 'Previous Month vs Running Month',
@@ -4147,6 +4189,14 @@
         analyticsFlowLabel: 'লেনদেনের ধরন',
         periodMonthly: 'মাসিক',
         periodDaily: 'দৈনিক',
+        periodCustom: 'কাস্টম',
+        fromDateLabel: 'থেকে',
+        toDateLabel: 'পর্যন্ত',
+        analyticsReportBtn: '📄 রিপোর্ট PDF / প্রিন্ট',
+        dailyAvgLabel: 'প্রতিদিনের গড় খরচ',
+        topExpenseLabel: 'সবচেয়ে বেশি খরচ',
+        prevMonthLabel: 'আগের মাসের তুলনায়',
+        entriesLabel: 'এন্ট্রি',
         selectMonthLabel: 'মাস',
         selectDateLabel: 'তারিখ',
         prevVsCurrTitle: 'আগের মাস বনাম চলমান মাস (খাতভিত্তিক তুলনা)',
@@ -6469,6 +6519,10 @@
       if (dateInput && !dateInput.value) {
         dateInput.value = getLocalYearMonthDay(new Date());
       }
+      const fromInput = document.getElementById('analyticsFromInput');
+      const toInput = document.getElementById('analyticsToInput');
+      if (fromInput && !fromInput.value) fromInput.value = getLocalYearMonth(new Date()) + '-01';
+      if (toInput && !toInput.value) toInput.value = getLocalYearMonthDay(new Date());
 
       document.querySelectorAll('#analyticsPeriodGroup .seg-pill-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.period === analyticsPeriod);
@@ -6481,6 +6535,8 @@
       const dayRow = document.getElementById('analyticsDayPickerRow');
       if (monthRow) monthRow.style.display = analyticsPeriod === 'monthly' ? 'block' : 'none';
       if (dayRow) dayRow.style.display = analyticsPeriod === 'daily' ? 'block' : 'none';
+      const customRow = document.getElementById('analyticsCustomRow');
+      if (customRow) customRow.style.display = analyticsPeriod === 'custom' ? 'flex' : 'none';
 
       renderAnalyticsChartsAndComparison();
     }
@@ -6538,11 +6594,13 @@
       const monthVal = document.getElementById('analyticsMonthInput')?.value || getLocalYearMonth(new Date());
       const dateVal = document.getElementById('analyticsDateInput')?.value || getLocalYearMonthDay(new Date());
 
+      let fromVal = document.getElementById('analyticsFromInput')?.value || (monthVal + '-01');
+      let toVal = document.getElementById('analyticsToInput')?.value || dateVal;
+      if (fromVal > toVal) { const tmp = fromVal; fromVal = toVal; toVal = tmp; }
       const matchesPeriod = (txDateIso) => {
         const localDay = getLocalYearMonthDay(new Date(txDateIso));
-        if (analyticsPeriod === 'daily') {
-          return localDay === dateVal;
-        }
+        if (analyticsPeriod === 'daily') return localDay === dateVal;
+        if (analyticsPeriod === 'custom') return localDay >= fromVal && localDay <= toVal;
         return localDay.slice(0, 7) === monthVal;
       };
 
@@ -6552,6 +6610,8 @@
       let sumExpense = 0;
       let sumTransfer = 0;
       const catTotals = {};
+      const expenseCatTotals = {};
+      const anaRows = [];
 
       periodTxs.forEach(tx => {
         if (pfIsGoalRelease(tx)) return;
@@ -6561,6 +6621,15 @@
         if (tx.type === 'add') sumAdd += amt;
         else if (tx.type === 'expense') sumExpense += amt;
         else if (tx.type === 'transfer') sumTransfer += amt;
+        anaRows.push({ tx, amt });
+        if (tx.type === 'expense') {
+          const cObj = state.categories.find(c => c.id === tx.categoryId);
+          const cName = (cObj && cObj.name) || tx.categoryName || 'Other';
+          const cIcon = (cObj && cObj.icon) || tx.icon || '💳';
+          if (!expenseCatTotals[cName]) expenseCatTotals[cName] = { name: cName, icon: cIcon, amount: 0, count: 0 };
+          expenseCatTotals[cName].amount += amt;
+          expenseCatTotals[cName].count += 1;
+        }
 
         if (tx.type === analyticsFlow) {
           const catObj = state.categories.find(c => c.id === tx.categoryId);
@@ -6580,6 +6649,45 @@
       if (anaAddEl) anaAddEl.textContent = `+${pfMaskedMoney(sumAdd, displayCurrency)}`;
       if (anaExpEl) anaExpEl.textContent = `−${pfMaskedMoney(sumExpense, displayCurrency)}`;
       if (anaTrEl) anaTrEl.textContent = `⇄ ${pfMaskedMoney(sumTransfer, displayCurrency)}`;
+
+      // Hero + insights (net, daily average, top expense, prev-month compare)
+      const anaNet = sumAdd - sumExpense;
+      const periodLabel = analyticsPeriod === 'daily' ? dateVal : analyticsPeriod === 'custom' ? (fromVal + ' → ' + toVal) : formatMonthLabel(monthVal);
+      let periodDays = 1;
+      if (analyticsPeriod === 'monthly') {
+        const y = parseInt(monthVal.slice(0,4),10), mo = parseInt(monthVal.slice(5,7),10);
+        const dim = new Date(y, mo, 0).getDate();
+        periodDays = monthVal === getLocalYearMonth(new Date()) ? Math.max(1, new Date().getDate()) : dim;
+      } else if (analyticsPeriod === 'custom') {
+        periodDays = Math.max(1, Math.round((new Date(toVal+'T12:00:00') - new Date(fromVal+'T12:00:00')) / 86400000) + 1);
+      }
+      const dailyAvg = periodDays > 0 ? sumExpense / periodDays : 0;
+      const expenseRanked = Object.values(expenseCatTotals).sort((a,b)=>b.amount-a.amount);
+      const topExp = expenseRanked[0] || null;
+      const prevMonthKeyAna = getPreviousMonthKey(monthVal);
+      let prevExpenseAna = 0;
+      scopedTxs.forEach(tx => {
+        if (pfIsGoalRelease(tx) || tx.type !== 'expense') return;
+        if (getLocalYearMonthDay(new Date(tx.date)).slice(0,7) !== prevMonthKeyAna) return;
+        const a = getTxAmountInCurrency(tx, displayCurrency, selectedCard);
+        if (a !== null) prevExpenseAna += a;
+      });
+      const currMonthExpenseAna = analyticsPeriod === 'monthly' ? sumExpense : (() => { let v=0; scopedTxs.forEach(tx=>{ if(pfIsGoalRelease(tx)||tx.type!=='expense')return; if(getLocalYearMonthDay(new Date(tx.date)).slice(0,7)!==monthVal)return; const a=getTxAmountInCurrency(tx,displayCurrency,selectedCard); if(a!==null)v+=a; }); return v; })();
+      const prevDiff = currMonthExpenseAna - prevExpenseAna;
+      const prevPct = prevExpenseAna > 0 ? (prevDiff / prevExpenseAna) * 100 : null;
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt('anaHeroLabel', periodLabel + ' • ' + displayCurrency + (selectedCard ? ' • ' + selectedCard.name : ''));
+      setTxt('anaHeroNet', (anaNet >= 0 ? '+' : '−') + pfMaskedMoney(Math.abs(anaNet), displayCurrency));
+      setTxt('anaHeroSub', 'Added ' + pfMaskedMoney(sumAdd, displayCurrency) + ' • Expense ' + pfMaskedMoney(sumExpense, displayCurrency) + ' • Transfer ' + pfMaskedMoney(sumTransfer, displayCurrency));
+      setTxt('anaDailyAvg', pfMaskedMoney(dailyAvg, displayCurrency));
+      setTxt('anaDailyAvgSub', periodDays + (periodDays === 1 ? ' day' : ' days'));
+      setTxt('anaTopExpense', topExp ? (topExp.icon + ' ' + topExp.name) : '—');
+      setTxt('anaTopExpenseSub', topExp ? (pfMaskedMoney(topExp.amount, displayCurrency) + (sumExpense>0 ? ' • ' + ((topExp.amount/sumExpense)*100).toFixed(0) + '%' : '')) : '');
+      setTxt('anaPrevCompare', prevPct === null ? '—' : ((prevDiff>0?'▲ +':prevDiff<0?'▼ −':'') + Math.abs(prevPct).toFixed(0) + '%'));
+      setTxt('anaPrevCompareSub', formatMonthLabel(prevMonthKeyAna) + ': ' + pfMaskedMoney(prevExpenseAna, displayCurrency) + ' → ' + formatMonthLabel(monthVal) + ': ' + pfMaskedMoney(currMonthExpenseAna, displayCurrency));
+      setTxt('anaTxCount', String(anaRows.length));
+      setTxt('anaTxCountSub', periodLabel);
+      window.__pfAnaReport = { rows: anaRows, sumAdd, sumExpense, sumTransfer, anaNet, dailyAvg, periodDays, topExp, expenseRanked, prevExpenseAna, currMonthExpenseAna, prevPct, prevDiff, periodLabel, displayCurrency, selectedCard, monthVal, dateVal, fromVal, toVal, period: analyticsPeriod };
 
       const rankedCats = Object.values(catTotals).sort((a, b) => b.amount - a.amount);
       const flowTotal = rankedCats.reduce((acc, item) => acc + item.amount, 0);
@@ -6648,7 +6756,7 @@
       const barSub = document.getElementById('barChartSub');
       const barContainer = document.getElementById('barChartContainer');
       if (barTitle) barTitle.textContent = `${flowLabelMap[analyticsFlow]} ${t('barsWord')} (${displayCurrency})`;
-      if (barSub) barSub.textContent = analyticsPeriod === 'monthly' ? formatMonthLabel(monthVal) : dateVal;
+      if (barSub) barSub.textContent = periodLabel;
 
       if (barContainer) {
         if (rankedCats.length === 0 || flowTotal <= 0) {
@@ -8126,6 +8234,60 @@
       frame.addEventListener('load',()=>{ setTimeout(()=>{ ensurePdf().catch(()=>{}); },500); });
       frame.srcdoc=clean;
     }
+    function generateAnalyticsReportPdf() {
+      renderAnalyticsChartsAndComparison();
+      const r = window.__pfAnaReport;
+      if (!r) return;
+      const cur = r.displayCurrency;
+      const rows = [...r.rows].sort((a,b)=>new Date(b.tx.date)-new Date(a.tx.date));
+      const maxCat = r.expenseRanked.length ? r.expenseRanked[0].amount : 1;
+      const catHtml = r.expenseRanked.map((c,i)=>`<div style="margin:0 0 10px;"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;"><span>${escapeHtml(c.icon)} ${escapeHtml(c.name)} <span style="color:#6b7280;font-weight:600;">(${r.sumExpense>0?((c.amount/r.sumExpense)*100).toFixed(1):'0.0'}%)</span></span><span>${escapeHtml(formatReportAmount(c.amount,cur))}</span></div><div style="height:9px;background:#eef2f7;border-radius:999px;overflow:hidden;margin-top:4px;"><div style="height:100%;width:${Math.max(3,Math.round(c.amount/maxCat*100))}%;background:${CHART_PALETTE[i%CHART_PALETTE.length]};border-radius:999px;"></div></div></div>`).join('');
+      const txHtml = rows.map(({tx,amt})=>{
+        const cat = state.categories.find(c=>c.id===tx.categoryId) || {name:tx.categoryName||'Entry',icon:tx.icon||'💳'};
+        const card = state.cards.find(c=>c.id===tx.cardId);
+        const dateStr = new Date(tx.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+        const sign = tx.type==='add' ? '+' : tx.type==='expense' ? '-' : '⇄ ';
+        const color = tx.type==='add' ? '#059669' : tx.type==='expense' ? '#dc2626' : '#2563eb';
+        return `<tr><td>${escapeHtml(dateStr)}</td><td>${escapeHtml(cat.icon||'')} ${escapeHtml(cat.name)}${tx.note?' · '+escapeHtml(tx.note):''}</td><td>${escapeHtml(card?card.name:'')}</td><td style="text-align:right;font-weight:800;color:${color};">${sign}${escapeHtml(formatReportAmount(amt,cur))}</td></tr>`;
+      }).join('');
+      const printHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Wallet Analytics Report</title><style>
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:28px;color:#111827}
+        .head{background:linear-gradient(135deg,#14171f,#2563eb);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:16px}
+        .head h1{font-size:23px;margin:0 0 4px}.head .sub{color:rgba(255,255,255,.82);font-size:13px}
+        .net{font-size:30px;font-weight:900;margin-top:10px}
+        h2{font-size:16px;margin:22px 0 10px}
+        .summary-grid{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px}
+        .summary-box{flex:1;min-width:140px;background:#f3f4f6;border:1px solid #e5e7eb;padding:12px;border-radius:12px}
+        .summary-lbl{font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:700}
+        .summary-val{font-size:16px;font-weight:800;margin-top:4px}
+        table{width:100%;border-collapse:collapse;font-size:12.5px}
+        th,td{border-bottom:1px solid #e5e7eb;padding:9px 7px;text-align:left}
+        th{background:#111827;color:#fff}tr:nth-child(even) td{background:#f9fafb}
+        @media print{body{padding:10px}}
+        </style></head><body>
+        <div class="head"><h1>Wallet — Analytics Report</h1><div class="sub">${escapeHtml(r.periodLabel)} • ${escapeHtml(cur)}${r.selectedCard?' • '+escapeHtml(r.selectedCard.name):' • All Cards'} • Generated ${escapeHtml(new Date().toLocaleString('en-GB'))}</div>
+        <div class="net">${r.anaNet>=0?'+':'-'}${escapeHtml(formatReportAmount(Math.abs(r.anaNet),cur))}</div><div class="sub">Net (Added − Expense)</div></div>
+        <div class="summary-grid">
+          <div class="summary-box"><div class="summary-lbl">Added</div><div class="summary-val" style="color:#059669;">+${escapeHtml(formatReportAmount(r.sumAdd,cur))}</div></div>
+          <div class="summary-box"><div class="summary-lbl">Expense</div><div class="summary-val" style="color:#dc2626;">-${escapeHtml(formatReportAmount(r.sumExpense,cur))}</div></div>
+          <div class="summary-box"><div class="summary-lbl">Transfer</div><div class="summary-val" style="color:#2563eb;">${escapeHtml(formatReportAmount(r.sumTransfer,cur))}</div></div>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-box"><div class="summary-lbl">Daily Average Expense</div><div class="summary-val">${escapeHtml(formatReportAmount(r.dailyAvg,cur))}</div></div>
+          <div class="summary-box"><div class="summary-lbl">Top Expense</div><div class="summary-val">${r.topExp?escapeHtml(r.topExp.icon+' '+r.topExp.name+' • '+formatReportAmount(r.topExp.amount,cur)):'—'}</div></div>
+          <div class="summary-box"><div class="summary-lbl">Entries</div><div class="summary-val">${rows.length}</div></div>
+        </div>
+        <h2>Expense by Category</h2>${catHtml||'<p style="color:#6b7280;">No expense in this period.</p>'}
+        <h2>Previous Month Comparison (Expense)</h2>
+        <p style="font-size:13px;">Previous: <strong>${escapeHtml(formatReportAmount(r.prevExpenseAna,cur))}</strong> → This month: <strong>${escapeHtml(formatReportAmount(r.currMonthExpenseAna,cur))}</strong>${r.prevPct===null?'':' ('+(r.prevDiff>0?'+':r.prevDiff<0?'-':'')+Math.abs(r.prevPct).toFixed(0)+'%)'}</p>
+        <h2>Transactions</h2>
+        <table><thead><tr><th>Date</th><th>Category</th><th>Card</th><th style="text-align:right;">Amount</th></tr></thead>
+        <tbody>${txHtml||'<tr><td colspan="4" style="text-align:center;color:#6b7280;">No transactions in selected period</td></tr>'}</tbody></table>
+        </body></html>`;
+      const fname = 'wallet-analytics-' + (r.period==='monthly'?r.monthVal:r.period==='daily'?r.dateVal:(r.fromVal+'_to_'+r.toVal)) + '.pdf';
+      pfOpenReport(printHtml, fname);
+    }
+
     function generateStatementPdf() {
       const card = state.cards.find(c => c.id === statementCardId);
       if (!card) return;
@@ -9153,6 +9315,9 @@
 
       document.getElementById('analyticsMonthInput').addEventListener('change', renderAnalyticsChartsAndComparison);
       document.getElementById('analyticsDateInput').addEventListener('change', renderAnalyticsChartsAndComparison);
+      document.getElementById('analyticsFromInput').addEventListener('change', renderAnalyticsChartsAndComparison);
+      document.getElementById('analyticsToInput').addEventListener('change', renderAnalyticsChartsAndComparison);
+      document.getElementById('analyticsReportPdfBtn').addEventListener('click', generateAnalyticsReportPdf);
 
       document.getElementById('closeEditDesignBtn').addEventListener('click', () => {
         document.getElementById('editCardDesignBackdrop').classList.remove('open');
