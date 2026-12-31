@@ -3467,6 +3467,9 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           <!-- Category Budgets Sub-Section (Strictly Per-Currency) -->
           <div id="budgetsSubPanel">
             <div id="pfBudgetHero"></div>
+            <!-- budgethide1: summary/list always visible, set-budget form collapsed -->
+            <button type="button" class="pill-btn pill-add" id="budgetFormToggle" style="width:100%;margin-bottom:10px;" onclick="pfBudgetFormToggle()" aria-expanded="false" aria-controls="budgetFormBody">➕ Monthly Category Budget set koro ▾</button>
+            <div id="budgetFormBody" style="display:none;">
             <div class="settings-builder-card">
               <div class="settings-builder-title" data-i18n="setBudgetTitle">Set Monthly Category Budget</div>
               <div class="aligned-grid-2">
@@ -3486,6 +3489,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
               </div>
               <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveBudgetLimitBtn" data-i18n="saveBudgetBtn">Save Category Budget</button>
             </div>
+            </div><!-- /budgetFormBody budgethide1 -->
 
             <div style="font-size:12.5px;font-weight:800;color:var(--text-secondary);margin-bottom:8px;" id="budgetListHeading">Active Budgets</div>
             <div id="budgetsListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -3494,8 +3498,11 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           <!-- Savings Goals Sub-Section (Fixed Target/Vault Card + Warning + Reason + PIN on Release) -->
           <div id="goalsSubPanel" style="display:none;">
             <div id="pfGoalsHero"></div>
+            <!-- budgethide1: summary/list always visible, create-goal form collapsed -->
+            <button type="button" class="pill-btn pill-add" id="goalFormToggle" style="width:100%;margin-bottom:10px;" onclick="pfGoalFormToggle()" aria-expanded="false" aria-controls="goalFormBody">➕ Notun Savings Goal jog koro ▾</button>
+            <div id="goalFormBody" style="display:none;">
             <div class="settings-builder-card">
-              <div class="settings-builder-title" data-i18n="createGoalTitle">+ Create Savings Goal</div>
+              <div class="settings-builder-title" id="goalFormTitle" data-i18n="createGoalTitle">+ Create Savings Goal</div>
               <input type="text" class="form-input" id="newGoalNameInput" placeholder="Goal name (e.g., Dhaka Trip, Emergency...)" data-i18n-placeholder="goalNamePlaceholder" />
               <div class="aligned-grid-3 goal-create-row">
                 <select class="form-select" id="newGoalCustodySelect">
@@ -3517,7 +3524,9 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
                 <select class="form-select" id="newGoalTargetCardSelect"></select>
               </div>
               <button type="button" class="pill-btn pill-add settings-submit-btn" id="createGoalBtn" data-i18n="saveGoalBtn">Save Goal</button>
+              <button type="button" class="pill-btn" id="cancelGoalEditBtn" style="width:100%;margin-top:8px;display:none;" onclick="pfGoalEditCancel()">Cancel edit</button>
             </div>
+            </div><!-- /goalFormBody budgethide1 -->
 
             <div id="goalsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
@@ -6140,6 +6149,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
                 <div style="font-size:12px;margin-top:2px;">${badgeHtml}${catDaily > 0 ? ` <span style="color:var(--text-secondary);font-weight:700;">• ${pfMaskedMoney(catDaily, b.currency)}${escapeHtml(t('perDayWord'))}</span>` : ''}</div>
               </div>
               <span class="pf-pct-chip ${barCls}">${pct}%</span>
+              <button type="button" class="order-btn" data-edit-budget="${b.id}" title="Edit budget">✏️</button>
               <button type="button" class="order-btn" data-del-budget="${b.id}" title="Delete budget" style="color:var(--danger);">✕</button>
             </div>
             <div class="pf-bg-bar"><div class="pf-bg-bar-fill ${barCls}" style="width:${pct}%;"></div></div>
@@ -6151,6 +6161,18 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         `;
       }).join('');
 
+      listEl.querySelectorAll('[data-edit-budget]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = (state.budgets || []).find(item => item.id === btn.getAttribute('data-edit-budget'));
+          if (!b) return;
+          document.getElementById('budgetCurrencySelect').value = b.currency;
+          document.getElementById('budgetMonthInput').value = b.month;
+          document.getElementById('budgetCategorySelect').value = b.categoryId;
+          document.getElementById('budgetLimitInput').value = b.limit;
+          if (window.pfBudgetFormSet) pfBudgetFormSet(true); /* budgethide1: edit opens form */
+          document.getElementById('budgetFormBody')?.scrollIntoView({behavior:'smooth',block:'start'});
+        });
+      });
       listEl.querySelectorAll('[data-del-budget]').forEach(btn => {
         btn.addEventListener('click', () => {
           const bid = btn.getAttribute('data-del-budget');
@@ -6217,6 +6239,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
                   ${t('savedWord')}: <span style="color:var(--emerald);font-weight:900;">${pfMaskedMoney(saved, g.currency)}</span> / ${pfMaskedMoney(target, g.currency)}<br>${stillNeed > 0 ? `${escapeHtml(t('stillNeedWord'))}: <strong style="color:var(--text-primary);">${pfMaskedMoney(stillNeed, g.currency)}</strong>` : '✅ ' + escapeHtml(t('goalsDoneWord'))}
                 </div>
               </div>
+              <button type="button" class="order-btn" data-edit-goal="${g.id}" title="Edit goal" style="align-self:flex-start;">✏️</button>
               <button type="button" class="order-btn" data-del-goal="${g.id}" title="Delete goal" style="color:var(--danger);align-self:flex-start;">✕</button>
             </div>
 
@@ -6265,6 +6288,25 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         `;
       }).join('');
 
+      listEl.querySelectorAll('[data-edit-goal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const raw = (state.goals || []).find(item => item.id === btn.getAttribute('data-edit-goal'));
+          if (!raw) return;
+          const g = normalizeGoalObject(raw);
+          window.__pfEditingGoalId = g.id;
+          document.getElementById('newGoalNameInput').value = g.name || '';
+          document.getElementById('newGoalCustodySelect').value = g.custody === 'cash' ? 'cash' : 'vault';
+          document.getElementById('newGoalCurrencySelect').value = g.currency || 'EUR';
+          document.getElementById('newGoalTargetInput').value = g.target || '';
+          syncGoalCreateTargetCardOptions();
+          const tc = document.getElementById('newGoalTargetCardSelect');
+          if (tc && g.targetCardId) tc.value = g.targetCardId;
+          const ti = document.getElementById('goalFormTitle'); if (ti) ti.textContent = '✏️ Edit Savings Goal';
+          const c = document.getElementById('cancelGoalEditBtn'); if (c) c.style.display = '';
+          if (window.pfGoalFormSet) pfGoalFormSet(true); /* budgethide1: edit opens form */
+          document.getElementById('goalFormBody')?.scrollIntoView({behavior:'smooth',block:'start'});
+        });
+      });
       listEl.querySelectorAll('[data-del-goal]').forEach(btn => {
         btn.addEventListener('click', () => {
           const gid = btn.getAttribute('data-del-goal');
@@ -9838,6 +9880,13 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     window.pfUpcomingPanelSet=function(open){ const b=document.getElementById('upcomingPanelBody'); const t=document.getElementById('upcomingPanelToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'➖ Add form bondho koro ▴':'➕ Notun Upcoming / DPS / FD jog koro ▾';} }; /* upcoming3 */
     window.pfUpcomingPanelToggle=function(){ const b=document.getElementById('upcomingPanelBody'); pfUpcomingPanelSet(!(b&&b.style.display!=='none')); };
     window.pfUpcomingPanelInit=function(){ pfUpcomingPanelSet(false); }; /* upcoming3: form closed, list visible */
+    /* budgethide1: Budget/Goal forms collapsed, summary+list always visible */
+    window.__pfEditingGoalId=null;
+    window.pfBudgetFormSet=function(open){ const b=document.getElementById('budgetFormBody'); const t=document.getElementById('budgetFormToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'➖ Budget form bondho koro ▴':'➕ Monthly Category Budget set koro ▾';} };
+    window.pfBudgetFormToggle=function(){ const b=document.getElementById('budgetFormBody'); pfBudgetFormSet(!(b&&b.style.display!=='none')); };
+    window.pfGoalFormSet=function(open){ const b=document.getElementById('goalFormBody'); const t=document.getElementById('goalFormToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'➖ Goal form bondho koro ▴':'➕ Notun Savings Goal jog koro ▾';} };
+    window.pfGoalFormToggle=function(){ const b=document.getElementById('goalFormBody'); const willOpen=!(b&&b.style.display!=='none'); if(!willOpen&&window.__pfEditingGoalId)pfGoalEditCancel(); else pfGoalFormSet(willOpen); };
+    window.pfGoalEditCancel=function(){ window.__pfEditingGoalId=null; const c=document.getElementById('cancelGoalEditBtn'); if(c)c.style.display='none'; const ti=document.getElementById('goalFormTitle'); if(ti)ti.textContent='+ Create Savings Goal'; ['newGoalNameInput','newGoalTargetInput'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';}); pfGoalFormSet(false); };
     // kbnav: iOS keyboard — hide bottom nav instead of floating above keyboard
     (function(){ if(window.__pfKbNavInit)return; window.__pfKbNavInit=true;
       const editable=el=>!!(el&&((el.tagName==='TEXTAREA')||el.isContentEditable||(el.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|reset|file|range|color)$/i.test(el.type||'text'))));
@@ -10326,6 +10375,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         renderHomeBudgetAlert();
         updateLiveExpenseBudgetBanner();
         updateSettingsMenuSubtitles();
+        if (window.pfBudgetFormSet) pfBudgetFormSet(false); /* budgethide1 */
         showToast('Category budget saved!');
       }));
 
@@ -10352,23 +10402,30 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         const targetCardId = custody === 'vault' ? (pickedTargetCardId || (fallbackCard ? fallbackCard.id : '')) : '';
 
         if (!Array.isArray(state.goals)) state.goals = [];
-        state.goals.unshift({
-          id: 'goal_' + Date.now(),
-          name,
-          custody,
-          currency,
-          target,
-          saved: 0,
-          targetCardId,
-          cardReserves: {}
-        });
+        const editingGoal = window.__pfEditingGoalId ? state.goals.find(g => g.id === window.__pfEditingGoalId) : null;
+        if (editingGoal) {
+          Object.assign(editingGoal, { name, custody, currency, target, targetCardId });
+        } else {
+          state.goals.unshift({
+            id: 'goal_' + Date.now(),
+            name,
+            custody,
+            currency,
+            target,
+            saved: 0,
+            targetCardId,
+            cardReserves: {}
+          });
+        }
 
         saveState();
         document.getElementById('newGoalNameInput').value = '';
         document.getElementById('newGoalTargetInput').value = '';
         renderGoalsList();
         updateSettingsMenuSubtitles();
-        showToast('Savings goal created!');
+        const wasEditingGoal = !!window.__pfEditingGoalId;
+        if (window.pfGoalEditCancel) pfGoalEditCancel(); /* budgethide1: collapse after save */
+        showToast(wasEditingGoal ? 'Savings goal updated!' : 'Savings goal created!');
       }));
 
       document.getElementById('analyticsCardSelect').addEventListener('change', (e) => {
