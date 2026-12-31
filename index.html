@@ -3506,8 +3506,11 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
           </div>
         </div>
 
-        <!-- Upcoming Event / DPS / FD Panel (upcoming1) -->
+        <!-- Upcoming Event / DPS / FD Panel (upcoming2) -->
         <div id="upcomingTab" class="settings-tab-panel" style="display:none;">
+          <!-- upcoming2: collapsible -->
+          <button type="button" class="pill-btn" id="upcomingPanelToggle" style="width:100%;margin-bottom:10px;" onclick="pfUpcomingPanelToggle()" aria-expanded="false">📅 Upcoming Event / DPS / FD — Show ▾</button>
+          <div id="upcomingPanelBody" style="display:none;">
           <div class="settings-builder-card">
             <div class="settings-builder-title" id="upcomingFormTitle">+ Upcoming / FD / DPS / Event</div>
             <input type="text" class="form-input" id="upcomingName" placeholder="Name (e.g. DPS, Rent, FD maturity, Event)" />
@@ -3546,6 +3549,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
           <div style="font-size:12.5px;font-weight:800;color:var(--text-secondary);margin:12px 0 8px;">Upcoming list (deadline onujayi)</div>
           <div id="upcomingDetail"></div>
           <div id="upcomingList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div><!-- /upcomingPanelBody upcoming2 -->
         </div>
 
         <!-- 1. My Cards Panel -->
@@ -9771,7 +9775,10 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       el.innerHTML=items.map(o=>{ const x=o.x; const st=pfUpcomingStatus({date:o.due},today); const amt=Number(x.amount)>0?(' • '+(x.currency==='BDT'?'৳':'€')+pfMaskAmtText(Number(x.amount).toFixed(0))):'';
         return '<span class="pf-up-strip-item '+st+'" onclick="pfOpenUpcomingSettings()"><span>'+(x.type==='dps'?'🏦':x.type==='fd'?'💰':x.type==='event'?'📌':'📅')+' '+escapeHtml(x.name||'')+' • '+escapeHtml(o.due)+amt+'</span><button type="button" class="pf-up-strip-del" aria-label="Delete" onclick="event.stopPropagation();pfUpcomingDelete(\''+escapeHtml(x.id)+'\')">✕</button></span>'; }).join('');
     }
-    window.pfOpenUpcomingSettings=function(){ window.__pfFromNav=false; if(typeof openSettingsModal==='function')openSettingsModal(); openSettingsPanel('upcomingTab'); };
+    window.pfUpcomingPanelSet=function(open,remember){ const b=document.getElementById('upcomingPanelBody'); const t=document.getElementById('upcomingPanelToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'📅 Upcoming Event / DPS / FD — Hide ▴':'📅 Upcoming Event / DPS / FD — Show ▾';} if(remember!==false){try{localStorage.setItem('pocketflow_upcoming_panel_open',open?'1':'0');}catch(e){}} };
+    window.pfUpcomingPanelToggle=function(){ const b=document.getElementById('upcomingPanelBody'); pfUpcomingPanelSet(!(b&&b.style.display!=='none')); };
+    window.pfUpcomingPanelInit=function(){ let open=false; try{open=localStorage.getItem('pocketflow_upcoming_panel_open')==='1';}catch(e){} pfUpcomingPanelSet(open,false); };
+    window.pfOpenUpcomingSettings=function(){ window.__pfFromNav=false; if(typeof openSettingsModal==='function')openSettingsModal(); openSettingsPanel('upcomingTab'); pfUpcomingPanelSet(true); };
     function pfUpcomingDetailHtml(item){
       const sum=pfUpcomingSummary(item); const cur=item.currency==='BDT'?'৳':'€';
       const stat=(l,v)=>'<div class="pf-up-stat"><small>'+l+'</small><b>'+v+'</b></div>';
@@ -9791,13 +9798,14 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
           +stat('Status',pfUpcomingStatus(item,pfTodayLocalStr()));
       }
       const paidList=pfUpcomingPaidMonths(item);
-      return '<div class="pf-up-detail"><b style="font-size:17px;">'+escapeHtml(item.name||'')+'</b> <span class="pf-chip">'+escapeHtml(pfUpcomingTypeLabel(item.type))+'</span>'
+      return '<div class="pf-up-detail"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><b style="font-size:17px;">'+escapeHtml(item.name||'')+'</b> <span class="pf-chip">'+escapeHtml(pfUpcomingTypeLabel(item.type))+'</span></div><button type="button" class="pill-btn" style="flex:0 0 auto;" onclick="pfUpcomingCloseSummary()">✕ Bondho</button></div>'
         +(item.note?'<div style="opacity:.85;margin-top:4px;">'+escapeHtml(item.note)+'</div>':'')
         +'<div class="pf-up-grid">'+grid+'</div>'
         +(paidList.length?'<div style="font-size:12.5px;margin-top:10px;">Paid mash: '+escapeHtml(paidList.join(', '))+'</div>':'')
         +'<button type="button" class="pill-btn pill-add" style="width:100%;margin-top:12px;" onclick="pfUpcomingPrint(\''+escapeHtml(item.id)+'\')">📄 PDF / Print summary</button></div>';
     }
-    window.pfUpcomingSelect=function(id){ window.__pfUpcomingSelectedId=id; pfRenderUpcoming(); const d=document.getElementById('upcomingDetail'); if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'}); };
+    window.pfUpcomingCloseSummary=function(){ window.__pfUpcomingSelectedId=null; pfRenderUpcoming(); };
+    window.pfUpcomingSelect=function(id){ if(window.__pfUpcomingSelectedId===id){ pfUpcomingCloseSummary(); return; } window.__pfUpcomingSelectedId=id; pfRenderUpcoming(); const d=document.getElementById('upcomingDetail'); if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'}); };
     window.pfUpcomingPrint=function(id){
       const item=pfUpcomingData().find(x=>x.id===id); if(!item)return;
       const sum=pfUpcomingSummary(item); const cur=item.currency==='BDT'?'৳':'€';
@@ -9813,6 +9821,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       else { const blob=new Blob([html],{type:'text/html'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(item.name||'upcoming')+'-summary.html'; a.click(); }
     };
     function pfRenderUpcoming(){
+      if(!window.__pfUpcomingPanelInited){ window.__pfUpcomingPanelInited=true; pfUpcomingPanelInit(); }
       const listEl=document.getElementById('upcomingList'); if(!listEl) return;
       const items=pfUpcomingSort(pfUpcomingData()); const today=pfTodayLocalStr();
       const meta=document.getElementById('menuUpcomingMeta');
@@ -9828,12 +9837,12 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         const badge=st==='paid'?'✅ Paid':st==='overdue'?'🚨 Overdue':st==='today'?'⏰ Ajke':st==='upcoming'?'🔔 Upcoming':'⏳ Pending';
         const border=st==='overdue'?'border:1px solid #ef4444;':(st==='today'||st==='upcoming')?'border:1px solid #f59e0b;':'';
         return '<div class="pf-debt-item" style="'+border+'"><div class="pf-debt-top"><div><span class="pf-debt-name">'+escapeHtml(item.name||'')+'</span><span class="pf-chip">'+escapeHtml(pfUpcomingTypeLabel(item.type))+'</span><div class="pf-debt-meta">'+escapeHtml(item.date||'')+escapeHtml(when)+amt+(item.repeatMonthly?' • monthly':'')+'</div>'+(item.note?'<div style="font-size:12.5px;opacity:.85;margin-top:3px;">'+escapeHtml(item.note)+'</div>':'')+paidHtml+'</div><div class="pf-debt-rem">'+badge+'</div></div>'
-          +'<div class="pf-debt-actions"><button class="pill-btn" onclick="pfUpcomingSelect(\''+escapeHtml(item.id)+'\')">Summary</button><button class="pill-btn" onclick="pfUpcomingTogglePaid(\''+escapeHtml(item.id)+'\')">'+(st==='paid'?'Paid undo':'Mark paid')+'</button><button class="pill-btn" onclick="pfUpcomingEdit(\''+escapeHtml(item.id)+'\')">✏️ Edit</button><button class="pill-btn" onclick="pfUpcomingDelete(\''+escapeHtml(item.id)+'\')">Delete</button></div></div>';
+          +'<div class="pf-debt-actions"><button class="pill-btn" onclick="pfUpcomingSelect(\''+escapeHtml(item.id)+'\')">'+(window.__pfUpcomingSelectedId===item.id?'Summary bondho':'Summary')+'</button><button class="pill-btn" onclick="pfUpcomingTogglePaid(\''+escapeHtml(item.id)+'\')">'+(st==='paid'?'Paid undo':'Mark paid')+'</button><button class="pill-btn" onclick="pfUpcomingEdit(\''+escapeHtml(item.id)+'\')">✏️ Edit</button><button class="pill-btn" onclick="pfUpcomingDelete(\''+escapeHtml(item.id)+'\')">Delete</button></div></div>';
       }).join('');
     }
     function pfUpcomingResetForm(){ window.__pfUpcomingEditId=null; ['upcomingName','upcomingAmount','upcomingNote'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';}); const ty=document.getElementById('upcomingType'); if(ty)ty.value='expense'; const dt=document.getElementById('upcomingDate'); if(dt)dt.value=pfTodayLocalStr(); const rp=document.getElementById('upcomingRepeat'); if(rp)rp.checked=false; const cu=document.getElementById('upcomingCurrency'); if(cu)cu.value='EUR'; ['upcomingDurationMonths','upcomingTotalInstallments','upcomingDeadlineDay','upcomingPaidCount'].forEach(id=>{const e=document.getElementById(id); if(e)e.value='';}); const tt=document.getElementById('upcomingFormTitle'); if(tt)tt.textContent='+ Upcoming / FD / DPS / Event'; const cb=document.getElementById('cancelUpcomingEditBtn'); if(cb)cb.style.display='none'; pfUpcomingSyncAmountRow(); }
     function pfUpcomingSyncAmountRow(){ const ty=document.getElementById('upcomingType'); const row=document.getElementById('upcomingAmountRow'); if(row) row.style.display=(ty&&ty.value==='event')?'none':''; const dr=document.getElementById('upcomingDpsFdRow'); if(dr)dr.style.display=(ty&&(ty.value==='dps'||ty.value==='fd'))?'':'none'; }
-    window.pfUpcomingEdit=function(id){ const item=pfUpcomingData().find(x=>x.id===id); if(!item)return; window.__pfUpcomingEditId=id; document.getElementById('upcomingName').value=item.name||''; document.getElementById('upcomingType').value=item.type||'expense'; document.getElementById('upcomingDate').value=item.date||pfTodayLocalStr(); document.getElementById('upcomingAmount').value=item.amount||''; document.getElementById('upcomingCurrency').value=item.currency||'EUR'; document.getElementById('upcomingRepeat').checked=!!item.repeatMonthly; document.getElementById('upcomingNote').value=item.note||''; document.getElementById('upcomingDurationMonths').value=item.durationMonths||''; document.getElementById('upcomingTotalInstallments').value=item.totalInstallments||''; document.getElementById('upcomingDeadlineDay').value=item.deadlineDay||''; document.getElementById('upcomingPaidCount').value=pfUpcomingPaidCount(item)||''; document.getElementById('upcomingFormTitle').textContent='✏️ Edit Upcoming'; document.getElementById('cancelUpcomingEditBtn').style.display=''; pfUpcomingSyncAmountRow(); window.scrollTo({top:0,behavior:'smooth'}); };
+    window.pfUpcomingEdit=function(id){ const item=pfUpcomingData().find(x=>x.id===id); if(!item)return; pfUpcomingPanelSet(true); window.__pfUpcomingEditId=id; document.getElementById('upcomingName').value=item.name||''; document.getElementById('upcomingType').value=item.type||'expense'; document.getElementById('upcomingDate').value=item.date||pfTodayLocalStr(); document.getElementById('upcomingAmount').value=item.amount||''; document.getElementById('upcomingCurrency').value=item.currency||'EUR'; document.getElementById('upcomingRepeat').checked=!!item.repeatMonthly; document.getElementById('upcomingNote').value=item.note||''; document.getElementById('upcomingDurationMonths').value=item.durationMonths||''; document.getElementById('upcomingTotalInstallments').value=item.totalInstallments||''; document.getElementById('upcomingDeadlineDay').value=item.deadlineDay||''; document.getElementById('upcomingPaidCount').value=pfUpcomingPaidCount(item)||''; document.getElementById('upcomingFormTitle').textContent='✏️ Edit Upcoming'; document.getElementById('cancelUpcomingEditBtn').style.display=''; pfUpcomingSyncAmountRow(); window.scrollTo({top:0,behavior:'smooth'}); };
     window.pfUpcomingDelete=function(id){ window.__pfGateEntry(()=>{ if(!confirm('Delete korbe?'))return; pfSaveUpcomingData(pfUpcomingData().filter(x=>x.id!==id)); pfRenderUpcoming(); showToast('Deleted'); }); };
     window.pfUpcomingTogglePaid=function(id){ window.__pfGateEntry(()=>{ const items=pfUpcomingData(); const item=items.find(x=>x.id===id); if(!item)return; if(pfUpcomingIsDpsFd(item)){ const total=pfUpcomingTotalInstallments(item); const paid=pfUpcomingPaidCount(item); if(total>0&&paid>=total){ item.paidCount=Math.max(0,paid-1); item.paidMonths=pfUpcomingPaidMonths(item).slice(0,-1); } else { const dueYm=String(pfUpcomingNextDue(item)||pfTodayLocalStr()).slice(0,7); item.paidMonths=pfUpcomingPaidMonths(item); if(!item.paidMonths.includes(dueYm))item.paidMonths.push(dueYm); item.paidCount=paid+1; } pfSaveUpcomingData(items); pfRenderUpcoming(); showToast('Upcoming updated ✓'); return; } const ym=String(item.date||pfTodayLocalStr()).slice(0,7); if(item.repeatMonthly){ item.paidMonths=pfUpcomingPaidMonths(item); const i=item.paidMonths.indexOf(ym); if(i>=0)item.paidMonths.splice(i,1); else item.paidMonths.push(ym); item.paidMonths.sort(); } else { item.paid=!item.paid; } pfSaveUpcomingData(items); pfRenderUpcoming(); showToast('Upcoming updated ✓'); }); };
     function pfSaveUpcomingFromForm(){
