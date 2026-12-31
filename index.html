@@ -2946,6 +2946,10 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 /* upcoming2 kbnav: hide bottom nav while keyboard open (iOS) */
 .bottom-nav{transition:transform .22s ease,opacity .22s ease}
 body.pf-kb-open .bottom-nav{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
+/* navlow: nav at display bottom edge, minimal padding (no empty space below) */
+[data-design] .bottom-nav,.bottom-nav{bottom:2px!important;padding:4px 6px 4px!important}
+.bottom-nav button{padding:4px 2px!important}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
 /* cardpick1 2026-12-31: clear card selector in entry */
 .entry-cardpick{margin:10px 16px 0;padding:12px 14px;border-radius:18px;background:var(--bg-card);border:2px solid var(--pfd-accent,#3b82f6);box-shadow:var(--shadow-sm)}
 .entry-cardpick label{display:block;font-size:12px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:7px}
