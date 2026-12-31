@@ -2933,6 +2933,21 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 .entry-cardpick-hint{font-size:12px;font-weight:700;color:var(--text-secondary);margin-top:7px}
 .quick-active-card{font-size:12.5px;font-weight:800;color:var(--text-secondary);margin:-4px 2px 10px}
 .quick-active-card b{color:var(--pfd-accent,#3b82f6)}
+/* monthlyedit1 2026-12-31 */
+.home-greeting{font-size:19px!important;font-weight:850!important;color:var(--text-primary)}
+#monthlyQuickRow{flex-direction:column;gap:10px;margin-top:10px}
+.monthly-head{display:flex;justify-content:space-between;align-items:center}
+.monthly-head b{font-size:16px}
+#monthlyButtonsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#monthlyButtonsGrid .quick-btn{display:flex;align-items:center;gap:8px;padding:14px 12px;border-radius:18px;background:var(--bg-card);border:1px solid var(--border-color);box-shadow:var(--shadow-sm);font-weight:850;color:var(--text-primary);text-align:left;min-width:0}
+#monthlyButtonsGrid .mb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#monthlyButtonsGrid .mb-val{font-size:12.5px;color:var(--text-secondary);white-space:nowrap}
+.monthly-confirm-amt{font-size:30px;font-weight:950;text-align:center;margin:14px 0 4px}
+.monthly-confirm-sub{text-align:center;color:var(--text-secondary);font-weight:700;margin-bottom:14px}
+.monthly-confirm-card{max-width:380px;width:100%}
+.monthly-confirm-card select,.monthly-confirm-card input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-subtle,var(--bg-card));color:var(--text-primary);font-size:16px;font-weight:800;margin:6px 0 10px}
+.monthly-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.monthly-confirm-actions .pill-btn{width:100%;padding:15px}
 .app-shell{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 </style>
 </head>
@@ -2984,7 +2999,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       <header class="top-bar">
         <div class="wallet-title-group"><button type="button" class="top-settings-dots" id="topSettingsBtn" title="Settings" aria-label="Settings">⋮</button>
           <div class="wallet-heading-row">
-            <h1 class="wallet-title" id="todayDateTitle">Wallet</h1>
+            <h1 class="wallet-title" id="todayDateTitle" style="display:none"></h1>
             <div class="home-greeting" id="homeGreeting"></div>
           </div>
         </div>
@@ -3023,10 +3038,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         <div class="quick-row" id="customQuickRow"></div>
         <button class="quick-btn" id="monthlyToggleBtn" style="width:100%;margin-top:10px;">📅 Monthly ▾</button>
         <div class="quick-row" id="monthlyQuickRow" style="display:none">
-          <button class="quick-btn" id="quickRentBtn" data-i18n="quickRent">🏠 Rent −€150</button>
-          <button class="quick-btn" id="quickSalaryBtn" data-i18n="quickSalary">💶 Salary +€1100</button>
-          <button class="quick-btn" id="quickDpsBtn" data-i18n="quickDps">🏦 DPS ৳6000</button>
-          <button class="quick-btn" id="quickChargeBtn" data-i18n="quickCharge">🏦 Charge −</button>
+          <div class="monthly-head"><b>📅 Monthly</b><button type="button" class="quick-edit-btn" id="monthlyEditBtn">✏️ Edit</button></div>
+          <div id="monthlyButtonsGrid"></div>
         </div>
         <div class="quick-row">
           <button class="quick-btn" id="homeDenaBtn">📒 Dena</button>
@@ -3883,6 +3896,31 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       <label>Color</label><select id="qbColor"><option value="#3b82f6">Blue</option><option value="#f59e0b">Orange</option><option value="#10b981">Green</option><option value="#ef4444">Red</option><option value="#8b5cf6">Purple</option><option value="#ec4899">Pink</option></select>
       <button class="pill-btn pill-add" id="qbSaveBtn" style="width:100%">Save Quick Button</button>
       <button class="pill-btn" id="qbNewBtn" style="width:100%;margin-top:8px">+ Notun button</button>
+    </div>
+  </div></div>
+
+  <div id="monthlyEditorModal" class="pf-modal"><div class="pf-modal-card" style="max-width:380px;width:100%;max-height:86vh;overflow:auto"><button class="pf-close" data-close="monthlyEditorModal">✕</button><b>Monthly Buttons</b>
+    <div id="monthlyEditorList" style="margin:12px 0"></div>
+    <div class="qb-form">
+      <label>Name</label><input id="mbName" placeholder="Jemon: Rent">
+      <label>Value (+ income / − expense, Charge-e 0 = protibar amount chaibe)</label><input id="mbAmount" type="number" step="0.01" placeholder="-150 ba +1100">
+      <label>Currency</label><select id="mbCurrency"><option value="EUR">EUR €</option><option value="BDT">BDT ৳</option></select>
+      <label>Icon</label><input id="mbIcon" placeholder="🏠" maxlength="4">
+      <label>Color</label><select id="mbColor"><option value="#3b82f6">Blue</option><option value="#f59e0b">Orange</option><option value="#10b981">Green</option><option value="#ef4444">Red</option><option value="#8b5cf6">Purple</option><option value="#ec4899">Pink</option></select>
+      <button class="pill-btn pill-add" id="mbSaveBtn" style="width:100%">Save Monthly Button</button>
+      <button class="pill-btn" id="mbNewBtn" style="width:100%;margin-top:8px">+ Notun button</button>
+    </div>
+  </div></div>
+  <div id="monthlyConfirmModal" class="pf-modal"><div class="pf-modal-card monthly-confirm-card"><button class="pf-close" data-close="monthlyConfirmModal">✕</button><b id="monthlyConfirmTitle">Monthly</b>
+    <div class="monthly-confirm-amt" id="monthlyConfirmAmount"></div>
+    <div class="monthly-confirm-sub" id="monthlyConfirmSub"></div>
+    <div id="monthlyChargeAmountWrap" style="display:none"><label>Charge amount</label><input id="monthlyChargeAmount" type="number" step="0.01" min="0" placeholder="Jemon: 1.50"></div>
+    <label id="monthlyConfirmCardLabel">💳 Kon card?</label>
+    <select id="monthlyConfirmCardSelect"></select>
+    <div class="entry-cardpick-hint" id="monthlyConfirmHint"></div>
+    <div class="monthly-confirm-actions">
+      <button type="button" class="pill-btn" id="monthlyConfirmCancelBtn">Cancel</button>
+      <button type="button" class="pill-btn pill-add" id="monthlyConfirmOkBtn">Confirm</button>
     </div>
   </div></div>
 
@@ -8107,6 +8145,134 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       pfEditingQuickId=null; pfSaveQuickButtons(list); showToast('Quick button saved');
     }
 
+
+    const PF_MB_DEFAULTS=[
+      {id:'mb_rent',kind:'rent',name:'Rent',amount:-150,currency:'EUR',icon:'🏠',color:'#ef4444',cat:'bills',note:'House rent',tag:'quick_rent'},
+      {id:'mb_salary',kind:'salary',name:'Salary',amount:1100,currency:'EUR',icon:'💶',color:'#10b981',cat:'salary',note:'Monthly salary',tag:'quick_salary'},
+      {id:'mb_dps',kind:'dps',name:'DPS',amount:-6000,currency:'BDT',icon:'🏦',color:'#3b82f6',cat:'bills',note:'EBL DPS',tag:'quick_dps'},
+      {id:'mb_charge',kind:'charge',name:'Charge',amount:0,currency:'EUR',icon:'🏦',color:'#f59e0b',cat:'bills',note:'Bank service charge',tag:'quick_charge'}
+    ];
+    function pfMonthlyButtons(){
+      try{ const raw=JSON.parse(localStorage.getItem('pocketflow_monthly_buttons')||'null');
+        if(Array.isArray(raw)&&raw.length) return raw.filter(x=>x&&x.name).map(x=>({id:String(x.id||('mb_'+Math.random().toString(36).slice(2,9))),kind:x.kind||'custom',name:String(x.name),amount:Number(x.amount)||0,currency:(x.currency==='BDT'?'BDT':'EUR'),icon:String(x.icon||'⭐'),color:String(x.color||'#3b82f6'),cat:x.cat||'',note:x.note||'',tag:x.tag||''}));
+      }catch(e){}
+      return PF_MB_DEFAULTS.map(x=>({...x}));
+    }
+    function pfSaveMonthlyButtons(list){ try{localStorage.setItem('pocketflow_monthly_buttons',JSON.stringify(list));}catch(e){} if(window.__pfSync)window.__pfSync(); pfRenderMonthlyButtons(); pfRenderMonthlyEditor(); }
+    function pfMonthlySym(cur){ return cur==='BDT'?'৳':'€'; }
+    function pfMonthlyLabel(m){ if(m.kind==='charge'&&Number(m.amount)===0) return m.icon+' '+m.name+' −'; const sign=Number(m.amount)>0?'+':'−'; return m.icon+' '+m.name+' '+sign+pfMonthlySym(m.currency)+Math.abs(Number(m.amount)); }
+    function pfRenderMonthlyButtons(){
+      const grid=document.getElementById('monthlyButtonsGrid'); if(!grid) return; grid.innerHTML='';
+      pfMonthlyButtons().forEach(m=>{
+        const b=document.createElement('button'); b.type='button'; b.className='quick-btn'; b.dataset.mbId=m.id; b.style.setProperty('--qb',m.color);
+        const val=(m.kind==='charge'&&Number(m.amount)===0)?'−':(Number(m.amount)>0?'+':'−')+pfMonthlySym(m.currency)+Math.abs(Number(m.amount));
+        b.innerHTML='<span class="qb-ico">'+escapeHtml(m.icon)+'</span><span class="mb-name">'+escapeHtml(m.name)+'</span><span class="mb-val">'+escapeHtml(val)+'</span>';
+        b.title=pfMonthlyLabel(m);
+        b.addEventListener('click',()=>window.__pfGateEntry(()=>pfOpenMonthlyConfirm(m)));
+        grid.appendChild(b);
+      });
+    }
+    let pfEditingMonthlyId=null;
+    function pfRenderMonthlyEditor(){
+      const box=document.getElementById('monthlyEditorList'); if(!box)return; box.innerHTML='';
+      pfMonthlyButtons().forEach((m,i,arr)=>{
+        const row=document.createElement('div'); row.className='qb-list-row';
+        row.innerHTML='<span style="flex:1;min-width:0"><b></b><br><small></small></span>';
+        row.querySelector('b').textContent=pfMonthlyLabel(m);
+        row.querySelector('small').textContent=(m.kind==='charge'&&Number(m.amount)===0?'Protibar amount chaibe':('Value: '+m.amount+' '+m.currency));
+        const mk=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.addEventListener('click',fn);row.appendChild(b);};
+        mk('↑',()=>{if(i===0)return;const l=pfMonthlyButtons();[l[i-1],l[i]]=[l[i],l[i-1]];pfSaveMonthlyButtons(l);});
+        mk('↓',()=>{if(i===arr.length-1)return;const l=pfMonthlyButtons();[l[i+1],l[i]]=[l[i],l[i+1]];pfSaveMonthlyButtons(l);});
+        mk('✏️',()=>{pfEditingMonthlyId=m.id;document.getElementById('mbName').value=m.name;document.getElementById('mbAmount').value=m.amount;document.getElementById('mbCurrency').value=m.currency;document.getElementById('mbIcon').value=m.icon;document.getElementById('mbColor').value=m.color;});
+        mk('🗑️',()=>{if(!confirm(m.name+' delete korba?'))return;pfSaveMonthlyButtons(pfMonthlyButtons().filter(x=>x.id!==m.id));});
+        box.appendChild(row);
+      });
+    }
+    function pfSaveMonthlyFromForm(){
+      const name=document.getElementById('mbName').value.trim();
+      const amount=parseFloat(document.getElementById('mbAmount').value);
+      if(!name){showToast('Monthly button name dao',true);return;}
+      if(isNaN(amount)){showToast('Value dao, jemon -150 ba +1100 (Charge-e 0)',true);return;}
+      const list=pfMonthlyButtons();
+      const data={name,amount,currency:document.getElementById('mbCurrency').value,icon:document.getElementById('mbIcon').value.trim()||'⭐',color:document.getElementById('mbColor').value};
+      if(pfEditingMonthlyId){ const m=list.find(x=>x.id===pfEditingMonthlyId); if(m) Object.assign(m,data); }
+      else list.push({id:'mb_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),kind:'custom',cat:'',note:'',tag:'',...data});
+      pfEditingMonthlyId=null; pfSaveMonthlyButtons(list); showToast('Monthly button saved');
+    }
+    let pfPendingMonthly=null;
+    function pfMonthlyDefaultCardIdx(m){
+      const active=state.cards[activeCardIndex];
+      if(active&&active.currency===m.currency) return activeCardIndex;
+      const defId=localStorage.getItem('pocketflow_default_card');
+      const di=state.cards.findIndex(c=>c.id===defId&&c.currency===m.currency);
+      if(di>=0) return di;
+      const mi=state.cards.findIndex(c=>c.currency===m.currency);
+      return mi>=0?mi:activeCardIndex;
+    }
+    function pfUpdateMonthlyConfirmHint(){
+      const m=pfPendingMonthly; if(!m) return;
+      const sel=document.getElementById('monthlyConfirmCardSelect'); const card=state.cards[Number(sel.value)];
+      const hint=document.getElementById('monthlyConfirmHint'); if(!hint||!card) return;
+      const isAdd=Number(m.amount)>0;
+      hint.textContent=card.currency!==m.currency
+        ? '⚠️ Ei button '+m.currency+', kintu select kora card '+card.currency+'. '+m.currency+' card select koro.'
+        : (isAdd?('Ei card-e add hobe: '):('Ei card theke katbe: '))+card.name+' ('+card.currency+')';
+    }
+    function pfOpenMonthlyConfirm(m){
+      pfPendingMonthly={...m};
+      const isChargeZero=(m.kind==='charge'&&Number(m.amount)===0);
+      const isAdd=Number(m.amount)>0;
+      document.getElementById('monthlyConfirmTitle').textContent=m.icon+' '+m.name;
+      document.getElementById('monthlyConfirmAmount').textContent=isChargeZero?'− ?':((isAdd?'+':'−')+pfMonthlySym(m.currency)+Math.abs(Number(m.amount)));
+      document.getElementById('monthlyConfirmSub').textContent=isChargeZero?'Charge amount dao, tarpor card select koro':(isAdd?'Kon card-e add hobe, confirm koro':'Kon card theke katbe, confirm koro');
+      document.getElementById('monthlyChargeAmountWrap').style.display=isChargeZero?'block':'none';
+      if(isChargeZero) document.getElementById('monthlyChargeAmount').value='';
+      document.getElementById('monthlyConfirmCardLabel').textContent=isAdd?'💳 Kon card-e add hobe?':'💳 Kon card theke katbe?';
+      const sel=document.getElementById('monthlyConfirmCardSelect');
+      const defIdx=pfMonthlyDefaultCardIdx(m);
+      sel.innerHTML=state.cards.map((c,i)=>'<option value="'+i+'"'+(i===defIdx?' selected':'')+'>'+escapeHtml(pfCardOptionText(c))+'</option>').join('');
+      sel.value=String(defIdx);
+      pfUpdateMonthlyConfirmHint();
+      document.getElementById('monthlyConfirmModal').classList.add('open');
+      if(isChargeZero) setTimeout(()=>document.getElementById('monthlyChargeAmount').focus(),80);
+    }
+    function pfConfirmMonthlyPost(){
+      const m=pfPendingMonthly; if(!m) return;
+      if(pfSubmitBlocked('monthly_'+m.id)) return;
+      const sel=document.getElementById('monthlyConfirmCardSelect');
+      const cardIdx=Number(sel.value); const card=state.cards[cardIdx];
+      if(!card){showToast('Card select koro',true);return;}
+      if(card.currency!==m.currency){showToast(m.currency+' card select koro — ei button '+m.currency,true);pfUpdateMonthlyConfirmHint();return;}
+      let signed=Number(m.amount);
+      if(m.kind==='charge'&&signed===0){
+        const raw=String(document.getElementById('monthlyChargeAmount').value||'').trim();
+        if(!/^\d+([.,]\d{1,2})?$/.test(raw)){showToast('Charge amount thik na — shudhu number din (jemon 1.50)',true);return;}
+        signed=-Math.round(parseFloat(raw.replace(',','.'))*100)/100;
+      }
+      if(!signed){showToast('Value 0 hobe na',true);return;}
+      const type=signed>0?'add':'expense'; const amount=Math.abs(signed);
+      const note=m.note&&m.name===(PF_MB_DEFAULTS.find(d=>d.kind===m.kind)||{}).name?m.note:m.name;
+      const tag=m.tag||('monthly_'+m.id);
+      if(m.kind!=='charge'&&m.kind!=='custom'){
+        const month=getLocalYearMonth(new Date());
+        const already=state.transactions.some(tx=>(tx.quickTag===tag||tx.note===note)&&getLocalYearMonth(new Date(tx.date))===month);
+        if(already&&!confirm(note+' already added this month. Add again?')) return;
+      }
+      if(type==='expense'&&Number(card.balance)<amount&&!confirm('Balance is less than amount. Add anyway?')) return;
+      const catId=m.cat||(type==='add'?'salary':'bills');
+      const catObj=state.categories.find(c=>c.id===catId)||{id:catId,name:catId,icon:m.icon};
+      const undoSnap=pfUndoCapture();
+      card.balance=Number(card.balance)+(type==='add'?amount:-amount);
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type,categoryId:catObj.id,categoryName:catObj.name,icon:m.icon,quickTag:tag,amount,currency:card.currency,note,date:new Date().toISOString()});
+      pfArmSubmitGuard('monthly_'+m.id);
+      pfUndoCommit(undoSnap,note);
+      activeCardIndex=cardIdx;
+      pfPendingMonthly=null;
+      document.getElementById('monthlyConfirmModal').classList.remove('open');
+      saveState(); refreshAll(false);
+      showToast(note+' '+(type==='add'?'add holo':'katlo')+' — '+card.name+' ('+card.currency+')');
+    }
+
     function quickFixedEntry(kind) {
       if (pfSubmitBlocked('quick_' + kind)) return;
       let card = state.cards[activeCardIndex] || state.cards[0];
@@ -9553,7 +9719,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent=(debts[i]&&debts[i].direction==='pawna'?'Receive: ':'Pay: ')+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join(''); if(typeof pfRenderQuickActiveLabel==='function') pfRenderQuickActiveLabel();}
 
-    function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent='Wallet'; const hg=document.getElementById('homeGreeting'); if(hg) hg.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+    function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=''; const hg=document.getElementById('homeGreeting'); if(hg) hg.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
       renderMonthlySummary(); renderHomeBudgetAlert(); renderHomeReminders(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
@@ -9663,10 +9829,13 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       document.getElementById('plusAddBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');openEntryOverlay('add');});
       document.getElementById('plusExpenseBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');openEntryOverlay('expense');});
       document.getElementById('plusTransferBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
-      document.getElementById('quickRentBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('rent')));
-      document.getElementById('quickSalaryBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('salary')));
-      document.getElementById('quickDpsBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('dps')));
-      document.getElementById('quickChargeBtn').addEventListener('click', () => window.__pfGateEntry(quickServiceCharge));
+      pfRenderMonthlyButtons();
+      document.getElementById('monthlyEditBtn').addEventListener('click',()=>{pfEditingMonthlyId=null;pfRenderMonthlyEditor();document.getElementById('monthlyEditorModal').classList.add('open');});
+      document.getElementById('mbSaveBtn').addEventListener('click',pfSaveMonthlyFromForm);
+      document.getElementById('mbNewBtn').addEventListener('click',()=>{pfEditingMonthlyId=null;['mbName','mbAmount','mbIcon'].forEach(id=>document.getElementById(id).value='');document.getElementById('mbName').focus();});
+      document.getElementById('monthlyConfirmCardSelect').addEventListener('change',pfUpdateMonthlyConfirmHint);
+      document.getElementById('monthlyConfirmCancelBtn').addEventListener('click',()=>{pfPendingMonthly=null;document.getElementById('monthlyConfirmModal').classList.remove('open');});
+      document.getElementById('monthlyConfirmOkBtn').addEventListener('click',()=>window.__pfGateEntry(pfConfirmMonthlyPost));
       document.getElementById('monthlyToggleBtn').addEventListener('click', () => {
         const row = document.getElementById('monthlyQuickRow');
         const open = row.style.display === 'none';
