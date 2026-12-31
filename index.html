@@ -2946,10 +2946,12 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 /* upcoming2 kbnav: hide bottom nav while keyboard open (iOS) */
 .bottom-nav{transition:transform .22s ease,opacity .22s ease}
 body.pf-kb-open .bottom-nav{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
-/* navlow: nav at display bottom edge, minimal padding (no empty space below) */
-[data-design] .bottom-nav,.bottom-nav{bottom:2px!important;padding:4px 6px 4px!important}
+/* navlow2: nav raised slightly; strip below nav blocks taps to content underneath */
+[data-design] .bottom-nav,.bottom-nav{bottom:10px!important;padding:5px 6px 5px!important}
 .bottom-nav button{padding:4px 2px!important}
-body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.bottom-nav::after{content:"";position:absolute;left:-14px;right:-14px;top:100%;height:12px;background:var(--bg-app);pointer-events:auto;z-index:-1}
+body.pf-kb-open .bottom-nav::after{pointer-events:none}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 /* cardpick1 2026-12-31: clear card selector in entry */
 .entry-cardpick{margin:10px 16px 0;padding:12px 14px;border-radius:18px;background:var(--bg-card);border:2px solid var(--pfd-accent,#3b82f6);box-shadow:var(--shadow-sm)}
 .entry-cardpick label{display:block;font-size:12px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:7px}
