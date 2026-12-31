@@ -2926,6 +2926,13 @@
 [data-design] .bottom-nav{left:12px!important;right:12px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
 .bottom-nav{bottom:calc(6px + env(safe-area-inset-bottom))!important}
 body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+/* cardpick1 2026-12-31: clear card selector in entry */
+.entry-cardpick{margin:10px 16px 0;padding:12px 14px;border-radius:18px;background:var(--bg-card);border:2px solid var(--pfd-accent,#3b82f6);box-shadow:var(--shadow-sm)}
+.entry-cardpick label{display:block;font-size:12px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:7px}
+.entry-cardpick select{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-subtle,var(--bg-card));color:var(--text-primary);font-size:16px;font-weight:800}
+.entry-cardpick-hint{font-size:12px;font-weight:700;color:var(--text-secondary);margin-top:7px}
+.quick-active-card{font-size:12.5px;font-weight:800;color:var(--text-secondary);margin:-4px 2px 10px}
+.quick-active-card b{color:var(--pfd-accent,#3b82f6)}
 .app-shell{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 </style>
 </head>
@@ -3012,7 +3019,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
           <button class="pill-btn pill-transfer" id="openTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button>
         </div>
         <select id="activeCardSelect" class="form-select" style="width:100%;margin-top:10px;"></select>
-        <div class="quick-head"><b>Quick</b><button type="button" class="quick-edit-btn" id="quickEditBtn">✏️ Edit</button></div>
+        <div class="quick-head"><b>Quick</b><button type="button" class="quick-edit-btn" id="quickEditBtn">✏️ Edit</button></div><div class="quick-active-card" id="quickActiveCardLabel"></div>
         <div class="quick-row" id="customQuickRow"></div>
         <button class="quick-btn" id="monthlyToggleBtn" style="width:100%;margin-top:10px;">📅 Monthly ▾</button>
         <div class="quick-row" id="monthlyQuickRow" style="display:none">
@@ -3098,6 +3105,11 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       <button class="icon-btn" id="closeEntryBtn" aria-label="Close">✕</button>
       <span class="overlay-title" id="entryModeTitle">Add Money</span>
       <span style="width:38px"></span>
+    </div>
+    <div class="entry-cardpick" id="entryCardPick">
+      <label id="entryCardPickLabel" for="entryCardSelect">💳 Kon card-e hobe?</label>
+      <select id="entryCardSelect" class="form-select"></select>
+      <div class="entry-cardpick-hint" id="entryCardPickHint"></div>
     </div>
 
     <div class="cat-strip" id="catStrip"></div>
@@ -7513,7 +7525,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       });
       const ac=state.cards[activeCardIndex]||state.cards[0]||{};
       const foot=document.createElement('div'); foot.className='hero-foot';
-      foot.innerHTML='<span class="hero-cardname">'+escapeHtml(ac.name||'Main Card')+' • '+escapeHtml(ac.currency||'EUR')+'</span>';
+      foot.innerHTML='<span class="hero-cardname">💳 Active: '+escapeHtml(ac.name||'Main Card')+' • '+escapeHtml(ac.currency||'EUR')+' • '+escapeHtml(pfMaskedMoney(ac.balance||0,ac.currency||'EUR'))+'</span>';
       const showBtn=document.createElement('button'); showBtn.type='button'; showBtn.className='hero-show'; showBtn.textContent=state.hideTotalBalance?'Show':'Hide';
       showBtn.addEventListener('click',()=>{const eye=document.getElementById('toggleTotalEyeBtn'); if(eye)eye.click();});
       foot.appendChild(showBtn); box.appendChild(foot);
@@ -7796,6 +7808,37 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       openEntryOverlay(tx.type, tx);
     }
 
+    function pfCardOptionText(c){ const def=c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''; return def+c.name+' • '+c.currency+' • '+pfMaskedMoney(c.balance,c.currency); }
+    function pfSyncEntryCardSelect(selectedIdx){
+      const sel=document.getElementById('entryCardSelect'); if(!sel) return;
+      const idx=(selectedIdx===undefined||selectedIdx===null)?activeCardIndex:selectedIdx;
+      sel.innerHTML=state.cards.map((c,i)=>'<option value="'+i+'"'+(i===idx?' selected':'')+'>'+escapeHtml(pfCardOptionText(c))+'</option>').join('');
+      sel.value=String(idx);
+      const c=state.cards[idx]||state.cards[0];
+      const hint=document.getElementById('entryCardPickHint');
+      if(hint&&c) hint.textContent=(entryMode==='transfer'?'From: ':'Ei card-ei '+(entryMode==='add'?'add':'expense')+' hobe: ')+c.name+' ('+c.currency+')';
+      const lbl=document.getElementById('entryCardPickLabel');
+      if(lbl) lbl.textContent=entryMode==='transfer'?'💳 From Card (kon card theke jabe?)':'💳 Kon card-e hobe?';
+    }
+    function pfSetActiveCard(idx,refresh){
+      if(idx<0||idx>=state.cards.length) return;
+      activeCardIndex=idx; syncCardSelect(); pfSyncEntryCardSelect(idx); pfRenderQuickActiveLabel();
+      const c=state.cards[idx];
+      const sym=(CURRENCY_META[c.currency]||CURRENCY_META.EUR).symbol;
+      const symEl=document.getElementById('entryCurrencySym'); if(symEl) symEl.textContent=sym;
+      if(refresh) refreshAll(false);
+    }
+    function pfRenderQuickActiveLabel(){
+      const el=document.getElementById('quickActiveCardLabel'); if(!el) return;
+      const c=state.cards[activeCardIndex]||state.cards[0]; if(!c){el.textContent='';return;}
+      el.innerHTML='Quick button → <b>'+escapeHtml(c.name)+'</b> ('+escapeHtml(c.currency)+') card-e add hobe';
+    }
+    function pfRebuildTransferTo(){
+      const sel=document.getElementById('transferToSelect'); if(!sel) return;
+      const prev=sel.value; sel.innerHTML='';
+      state.cards.forEach((c,idx)=>{ if(idx!==activeCardIndex){ const o=document.createElement('option'); o.value=c.id; o.textContent=c.name+' ('+c.currency+') — '+formatMoney(c.balance,c.currency); sel.appendChild(o);} });
+      if([...sel.options].some(o=>o.value===prev)) sel.value=prev;
+    }
     function openEntryOverlay(mode, editTx = null) {
       ensureAudioContext();
       triggerHaptic();
@@ -7806,7 +7849,9 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       document.getElementById('nativeAmountInput').value = editTx ? (editTx.sourceAmount || editTx.amount) : '';
       document.getElementById('entryNoteInput').value = editTx ? (editTx.note || '') : '';
 
+      if(editTx){ const ei=state.cards.findIndex(c=>c.id===editTx.cardId); if(ei>=0) activeCardIndex=ei; }
       const card = state.cards[activeCardIndex] || state.cards[0];
+      pfSyncEntryCardSelect(activeCardIndex);
       const sym = (CURRENCY_META[card.currency] || CURRENCY_META.EUR).symbol;
       document.getElementById('entryCurrencySym').textContent = sym;
 
@@ -8157,6 +8202,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       reconcileVaultReservesWithCards();
       const amount = parseFloat(document.getElementById('nativeAmountInput').value);
       const note = document.getElementById('entryNoteInput').value.trim();
+      const _ecs=document.getElementById('entryCardSelect');
+      if(_ecs && _ecs.value!=='' && state.cards[Number(_ecs.value)]) activeCardIndex=Number(_ecs.value);
       const card = state.cards[activeCardIndex] || state.cards[0];
 
       if (!selectedCatId) {
@@ -9504,7 +9551,7 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     window.deleteDebt=function(i){window.__pfGateEntry(()=>deleteDebtInner(i));};window.deleteDebtInner=function(i){if(!confirm(t('deleteDebtConfirm')))return;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');debts.splice(i,1);localStorage.setItem('pocketflow_debts',JSON.stringify(debts));renderDebtGrocery();};
     window.editDebt=function(i){const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;window.__editDebtIndex=i;document.getElementById('debtDirection').value=d.direction==='pawna'?'pawna':'dena';document.getElementById('debtName').value=d.name||'';document.getElementById('debtAmount').value=d.amount||'';document.getElementById('debtCurrency').value=d.currency||'EUR';document.getElementById('debtDate').value=d.date||new Date().toISOString().slice(0,10);document.getElementById('debtReason').value=d.reason||'';document.getElementById('addDebtModal').classList.add('open');};
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent=(debts[i]&&debts[i].direction==='pawna'?'Receive: ':'Pay: ')+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
-    function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join('');}
+    function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join(''); if(typeof pfRenderQuickActiveLabel==='function') pfRenderQuickActiveLabel();}
 
     function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent='Wallet'; const hg=document.getElementById('homeGreeting'); if(hg) hg.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
@@ -9757,6 +9804,8 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
       document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
       document.getElementById('saveReminderBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');}));
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
+      const _ecsEl=document.getElementById('entryCardSelect');
+      if(_ecsEl) _ecsEl.addEventListener('change',(e)=>{ pfSetActiveCard(Number(e.target.value),false); if(entryMode==='transfer'){ pfRebuildTransferTo(); updateTransferLiveCalculation(); } renderPresets(state.cards[activeCardIndex].currency); updateLiveExpenseBudgetBanner(); refreshAll(false); pfSyncEntryCardSelect(activeCardIndex); });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         pfCloseSettings();
       });
