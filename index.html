@@ -3176,11 +3176,11 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         <div class="transfer-row" id="fxRateFieldsContainer">
           <div>
             <label class="form-label" id="fxRateLabel">Exchange Rate (1 EUR = ?)</label>
-            <input type="number" step="any" class="form-input" id="manualRateInput" value="130" placeholder="130" />
+            <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="manualRateInput" value="130" placeholder="130" />
           </div>
           <div>
             <label class="form-label" data-i18n="serviceCharge">Service Charge</label>
-            <input type="number" step="any" class="form-input" id="manualFeeInput" value="2" placeholder="2.00" />
+            <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="manualFeeInput" value="2" placeholder="2.00" />
           </div>
         </div>
 
@@ -3191,7 +3191,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     <div class="amount-stage">
       <div class="native-amount-wrapper">
         <span class="native-sym" id="entryCurrencySym">€</span>
-        <input type="number" step="any" inputmode="decimal" class="native-amount-input" id="nativeAmountInput" placeholder="0" />
+        <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="native-amount-input" id="nativeAmountInput" placeholder="0" />
       </div>
       <input type="text" class="note-input" id="entryNoteInput" placeholder="Add a note (optional)..." />
     </div>
@@ -3474,7 +3474,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
               </div>
               <div class="aligned-grid-2">
                 <select class="form-select" id="budgetCategorySelect"></select>
-                <input type="number" step="any" class="form-input" id="budgetLimitInput" placeholder="Budget limit" data-i18n-placeholder="budgetLimitPlaceholder" />
+                <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="budgetLimitInput" placeholder="Budget limit" data-i18n-placeholder="budgetLimitPlaceholder" />
               </div>
               <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveBudgetLimitBtn" data-i18n="saveBudgetBtn">Save Category Budget</button>
             </div>
@@ -3502,7 +3502,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
                   <option value="JPY">JPY (¥)</option>
                   <option value="CHF">CHF</option>
                 </select>
-                <input type="number" step="any" class="form-input" id="newGoalTargetInput" placeholder="Target" data-i18n-placeholder="targetPlaceholder" />
+                <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="newGoalTargetInput" placeholder="Target" data-i18n-placeholder="targetPlaceholder" />
               </div>
               <div id="newGoalTargetCardRow">
                 <label class="form-label" style="margin-bottom:4px;" data-i18n="fixedTargetLabel">Fixed Target / Vault Card (All savings go here)</label>
@@ -3533,7 +3533,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
               <input type="date" class="form-input" id="upcomingDate" />
             </div>
             <div class="aligned-grid-2 even" id="upcomingAmountRow">
-              <input type="number" step="any" min="0" class="form-input" id="upcomingAmount" placeholder="Amount" />
+              <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="upcomingAmount" placeholder="Amount" />
               <select class="form-select" id="upcomingCurrency">
                 <option value="EUR">EUR (€)</option>
                 <option value="BDT">BDT (৳)</option>
@@ -3542,12 +3542,12 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;"><input type="checkbox" id="upcomingRepeat" /> Proti mashe repeat (monthly)</label>
             <div id="upcomingDpsFdRow">
               <div class="aligned-grid-2 even">
-                <input type="number" min="0" step="1" class="form-input" id="upcomingDurationMonths" placeholder="Duration (months, e.g. 36)" />
-                <input type="number" min="0" step="1" class="form-input" id="upcomingTotalInstallments" placeholder="Total installments" />
+                <input type="text" inputmode="numeric" pattern="[0-9]*" data-pf-int="1" class="form-input" id="upcomingDurationMonths" placeholder="Duration (months, e.g. 36)" />
+                <input type="text" inputmode="numeric" pattern="[0-9]*" data-pf-int="1" class="form-input" id="upcomingTotalInstallments" placeholder="Total installments" />
               </div>
               <div class="aligned-grid-2 even">
-                <input type="number" min="1" max="31" step="1" class="form-input" id="upcomingDeadlineDay" placeholder="Deadline day (e.g. 8)" />
-                <input type="number" min="0" step="1" class="form-input" id="upcomingPaidCount" placeholder="Paid installments count" />
+                <input type="text" inputmode="numeric" pattern="[0-9]*" data-pf-int="1" class="form-input" id="upcomingDeadlineDay" placeholder="Deadline day (e.g. 8)" />
+                <input type="text" inputmode="numeric" pattern="[0-9]*" data-pf-int="1" class="form-input" id="upcomingPaidCount" placeholder="Paid installments count" />
               </div>
               <div style="font-size:12px;opacity:.75;margin:4px 0 8px;">DPS/FD: date = start date. Duration ba total installments jekono ekta dilei hobe.</div>
             </div>
@@ -3570,7 +3570,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             <div class="settings-builder-title" data-i18n="addNewCardTitle">+ Add New Card</div>
             <input type="text" class="form-input" id="newCardName" placeholder="Card Name (e.g. UniCredit, Postepay...)" data-i18n-placeholder="cardNamePlaceholder" />
             <div class="aligned-grid-2 even">
-              <input type="text" class="form-input" id="newCardDigits" maxlength="4" placeholder="Last 4 digits (4568)" data-i18n-placeholder="cardDigitsPlaceholder" />
+              <input type="text" class="form-input" id="newCardDigits" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Last 4 digits (4568)" data-i18n-placeholder="cardDigitsPlaceholder" />
               <select class="form-select" id="newCardCurrency">
                 <option value="EUR" selected>EUR (€) — Euro</option>
                 <option value="USD">USD ($) — Dollar</option>
@@ -3584,7 +3584,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
               <label class="form-label" data-i18n="pickDesign">Pick Premium Material Design</label>
               <div class="color-swatches" id="cardColorSwatches"></div>
             </div>
-            <input type="number" class="form-input" id="newCardBalance" placeholder="Initial Balance (0)" step="any" data-i18n-placeholder="initialBalancePlaceholder" />
+            <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="newCardBalance" placeholder="Initial Balance (0)" data-i18n-placeholder="initialBalancePlaceholder" />
             <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveNewCardBtn" data-i18n="saveCardBtn">Save Card</button>
           </div></div></div>
         </div>
@@ -3840,11 +3840,11 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             <input type="text" class="form-input" id="pfDocName" placeholder="File name" />
             <div class="aligned-grid-2" id="pfDocDateAmountGrid">
               <div><label class="form-label">Date</label><input type="date" class="form-input" id="pfDocDate" /></div>
-              <div id="pfDocAmountEurWrap" style="display:none;"><label class="form-label" id="pfDocAmountEurLabel">Amount €</label><input type="number" step="any" class="form-input" id="pfDocAmountEur" placeholder="0.00" /></div>
+              <div id="pfDocAmountEurWrap" style="display:none;"><label class="form-label" id="pfDocAmountEurLabel">Amount €</label><input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="pfDocAmountEur" placeholder="0.00" /></div>
             </div>
             <div id="pfDocAmountBdtWrap" style="display:none;">
               <label class="form-label" id="pfDocAmountBdtLabel">Amount ৳ BDT received</label>
-              <input type="number" step="any" class="form-input" id="pfDocAmountBdt" placeholder="0" />
+              <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="pfDocAmountBdt" placeholder="0" />
             </div>
             <div id="pfDocAmountNote" style="font-size:12px;opacity:.7;margin:6px 0;">Ei type-e amount nai — shudhu file + date save hobe.</div>
             <input type="file" id="pfDocFileInput" multiple accept="image/*,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" style="display:none;" />
@@ -3900,14 +3900,14 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             <b data-i18n="addNewDebt">Add New Debt</b>
             <label>Dena / Pawna</label><select id="debtDirection"><option value="dena">Dena — ami dibo</option><option value="pawna">Pawna — ami pabo</option></select>
             <label data-i18n="fromWhom">From whom?</label><input id="debtName" placeholder="Name" data-i18n-placeholder="namePlaceholder">
-            <div class="pf-row"><div><label data-i18n="amountLabel">Amount</label><input id="debtAmount" type="number" step="0.01" placeholder="0.00"></div><div><label data-i18n="currencyLabel">Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
+            <div class="pf-row"><div><label data-i18n="amountLabel">Amount</label><input id="debtAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="0.00"></div><div><label data-i18n="currencyLabel">Currency</label><select id="debtCurrency"><option>EUR</option><option>BDT</option></select></div></div>
             <label data-i18n="dateTakenLabel">Date taken</label><input id="debtDate" type="date">
             <label data-i18n="reasonOptionalLabel">Reason (optional)</label><input id="debtReason" placeholder="Why did you take it?" data-i18n-placeholder="debtReasonPlaceholder">
             <button class="pill-btn pill-add" id="saveDebtBtn" style="width:100%;margin-top:14px;" data-i18n="saveDebtBtn">Save Debt</button>
           </div></div></div>
           <div id="payDebtModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="payDebtModal">✕</button><div id="payDebtForm" class="pf-form" style="margin-top:0;border:none;padding:0;">
             <b id="payDebtTitle">Pay Debt</b>
-            <label data-i18n="paidAmountLabel">Paid amount</label><input id="payAmount" type="number" step="0.01" placeholder="0.00">
+            <label data-i18n="paidAmountLabel">Paid amount</label><input id="payAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="0.00">
             <label data-i18n="paidFromLabel">Paid from</label><select id="paySource"></select>
             <label data-i18n="paymentDateLabel">Payment date</label><input id="payDate" type="date">
             <button class="pill-btn pill-add" id="savePayBtn" style="width:100%;margin-top:14px;" data-i18n="savePaymentBtn">Save Payment</button>
@@ -3922,7 +3922,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           <div id="groceryModal" class="pf-modal"><div class="pf-modal-card"><button class="pf-close" data-close="groceryModal">✕</button>
             <div class="pf-form" style="margin-top:0;border:none;padding:0;"><b data-i18n="groceryEntryTitle">Grocery Entry</b>
             <label data-i18n="whoseEntryLabel">Whose entry?</label><select id="groceryWho"><option value="roommate" data-i18n="roommateTotalOption">Roommate total this month</option><option value="me" data-i18n="mySharedGroceryOption">My shared grocery (manual)</option></select>
-            <label data-i18n="amountEurLabel">Amount (€)</label><input id="groceryAmount" type="number" step="0.01" placeholder="0.00">
+            <label data-i18n="amountEurLabel">Amount (€)</label><input id="groceryAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="0.00">
             <button class="pill-btn pill-add" id="saveGroceryBtn" style="width:100%;margin-top:14px;" data-i18n="saveBtn">Save</button></div>
           </div></div>
           <button class="pill-btn" id="addGroceryPersonBtn" data-i18n="addGroceryPersonBtn">+ Add Person to Grocery Split</button>
@@ -3975,7 +3975,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     <div id="quickEditorList" style="margin:12px 0"></div>
     <div class="qb-form">
       <label>Name</label><input id="qbName" placeholder="Jemon: Nasta">
-      <label>Value (+ income / − expense)</label><input id="qbAmount" type="number" step="0.01" placeholder="-3 ba +3">
+      <label>Value (+ income / − expense)</label><input id="qbAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="-3 ba +3">
       <label>Icon</label><input id="qbIcon" placeholder="☕" maxlength="4">
       <label>Color</label><select id="qbColor"><option value="#3b82f6">Blue</option><option value="#f59e0b">Orange</option><option value="#10b981">Green</option><option value="#ef4444">Red</option><option value="#8b5cf6">Purple</option><option value="#ec4899">Pink</option></select>
       <button class="pill-btn pill-add" id="qbSaveBtn" style="width:100%">Save Quick Button</button>
@@ -3987,7 +3987,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     <div id="monthlyEditorList" style="margin:12px 0"></div>
     <div class="qb-form">
       <label>Name</label><input id="mbName" placeholder="Jemon: Rent">
-      <label>Value (+ income / − expense, Charge-e 0 = protibar amount chaibe)</label><input id="mbAmount" type="number" step="0.01" placeholder="-150 ba +1100">
+      <label>Value (+ income / − expense, Charge-e 0 = protibar amount chaibe)</label><input id="mbAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="-150 ba +1100">
       <label>Currency</label><select id="mbCurrency"><option value="EUR">EUR €</option><option value="BDT">BDT ৳</option></select>
       <label>Icon</label><input id="mbIcon" placeholder="🏠" maxlength="4">
       <label>Color</label><select id="mbColor"><option value="#3b82f6">Blue</option><option value="#f59e0b">Orange</option><option value="#10b981">Green</option><option value="#ef4444">Red</option><option value="#8b5cf6">Purple</option><option value="#ec4899">Pink</option></select>
@@ -3998,7 +3998,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
   <div id="monthlyConfirmModal" class="pf-modal"><div class="pf-modal-card monthly-confirm-card"><button class="pf-close" data-close="monthlyConfirmModal">✕</button><b id="monthlyConfirmTitle">Monthly</b>
     <div class="monthly-confirm-amt" id="monthlyConfirmAmount"></div>
     <div class="monthly-confirm-sub" id="monthlyConfirmSub"></div>
-    <div id="monthlyChargeAmountWrap" style="display:none"><label>Charge amount</label><input id="monthlyChargeAmount" type="number" step="0.01" min="0" placeholder="Jemon: 1.50"></div>
+    <div id="monthlyChargeAmountWrap" style="display:none"><label>Charge amount</label><input id="monthlyChargeAmount" type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" placeholder="Jemon: 1.50"></div>
     <label id="monthlyConfirmCardLabel">💳 Kon card?</label>
     <select id="monthlyConfirmCardSelect"></select>
     <div class="entry-cardpick-hint" id="monthlyConfirmHint"></div>
@@ -4010,6 +4010,44 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
+    /* decimal1: amount keyboard comma fix. iOS decimal pad shows comma in
+       Italian locale; accept comma or dot, show dot (2,50 -> 2.50), no
+       language switch needed. pfParseAmount normalizes every read. */
+    function pfParseAmount(v){
+      if(v===null||v===undefined) return NaN;
+      let t=String(v).trim().replace(/\s+/g,'');
+      if(!t) return NaN;
+      const hasDot=t.includes('.'), hasComma=t.includes(',');
+      if(hasDot&&hasComma){
+        if(t.lastIndexOf(',')>t.lastIndexOf('.')) t=t.replace(/\./g,'').replace(',','.');
+        else t=t.replace(/,/g,'');
+      } else if(hasComma){
+        t=t.replace(/,/g,'.');
+      }
+      return parseFloat(t);
+    }
+    window.pfParseAmount=pfParseAmount;
+    document.addEventListener('input',function(e){
+      const el=e.target;
+      if(!el||!el.getAttribute) return;
+      if(el.getAttribute('data-pf-decimal')){
+        let v=String(el.value).replace(/,/g,'.');
+        v=v.replace(/[^0-9.\-+]/g,'');
+        const neg=v.startsWith('-');
+        v=v.replace(/[-+]/g,'');
+        const parts=v.split('.');
+        if(parts.length>2) v=parts[0]+'.'+parts.slice(1).join('');
+        if(neg) v='-'+v;
+        if(v!==el.value){
+          const pos=el.selectionStart;
+          el.value=v;
+          try{ el.setSelectionRange(Math.min(pos,v.length),Math.min(pos,v.length)); }catch(err){}
+        }
+      } else if(el.getAttribute('data-pf-int')){
+        const v=String(el.value).replace(/[^0-9]/g,'');
+        if(v!==el.value) el.value=v;
+      }
+    },true);
     /* Modals must live directly under <body>: inside the settings sheet / tab
        panels (which keep a transform from their rise/fade animations) a
        position:fixed overlay is positioned against that scrolled ancestor
@@ -5865,7 +5903,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       const currency = card.currency || 'EUR';
       const reservedOnCard = getReservedAmountOnCard(card.id);
       const freeSpendable = getFreeSpendableBalance(card);
-      const currentInputAmt = Math.max(0, parseFloat(document.getElementById('nativeAmountInput')?.value) || 0);
+      const currentInputAmt = Math.max(0, pfParseAmount(document.getElementById('nativeAmountInput')?.value) || 0);
 
       let reserveAlertHtml = '';
       if ((entryMode === 'expense' || entryMode === 'transfer') && reservedOnCard > 0) {
@@ -6203,8 +6241,8 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
                   </div>
                 `}
                 <div class="form-row" style="gap:8px;">
-                  <input type="number" step="any" class="form-input" id="goalAmtInput_${g.id}" placeholder="${t('amountPlaceholder')}" />
-                  <input type="number" step="any" class="form-input" id="goalRateInput_${g.id}" value="1" placeholder="${t('ratePlaceholder')}" style="max-width:86px;" />
+                  <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="goalAmtInput_${g.id}" placeholder="${t('amountPlaceholder')}" />
+                  <input type="text" inputmode="decimal" pattern="-?[0-9]*[.,]?[0-9]*" data-pf-decimal="1" lang="en" class="form-input" id="goalRateInput_${g.id}" value="1" placeholder="${t('ratePlaceholder')}" style="max-width:86px;" />
                 </div>
                 ${activeGoalActionType === 'withdraw' ? `
                   <input type="text" class="form-input" id="goalReasonInput_${g.id}" placeholder="${t('goalReasonPlaceholder')}" />
@@ -6276,7 +6314,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       if (!rawGoal) return;
       const goal = normalizeGoalObject(rawGoal);
       const isVault = goal.custody !== 'cash';
-      const amt = parseFloat(document.getElementById(`goalAmtInput_${goalId}`)?.value) || 0;
+      const amt = pfParseAmount(document.getElementById(`goalAmtInput_${goalId}`)?.value) || 0;
       const rateInput = document.getElementById(`goalRateInput_${goalId}`);
       const hintEl = document.getElementById(`goalRateHint_${goalId}`);
       if (!rateInput || !hintEl) return;
@@ -6296,7 +6334,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             : `Moves ${formatMoney(amt, sourceCard.currency, true)} from ${escapeHtml(sourceCard.name)} ➔ Cash Goal`;
         } else {
           rateInput.disabled = false;
-          const rate = parseFloat(rateInput.value) || 1;
+          const rate = pfParseAmount(rateInput.value) || 1;
           const goalGain = amt * rate;
           hintEl.textContent = `From ${sourceCard.name} (${formatMoney(amt, sourceCard.currency, true)}) ➔ ${goal.name} (${formatMoney(goalGain, goal.currency, true)}) • 1 ${sourceCard.currency} = ${rate} ${goal.currency}`;
         }
@@ -6310,7 +6348,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           hintEl.textContent = `Releases ${formatMoney(amt, goal.currency, true)} from ${goal.name} ➔ ${vaultCard ? vaultCard.name : 'Card'}`;
         } else {
           rateInput.disabled = false;
-          const rate = parseFloat(rateInput.value) || 1;
+          const rate = pfParseAmount(rateInput.value) || 1;
           const cardGain = rate > 0 ? amt / rate : 0;
           hintEl.textContent = `Releases ${formatMoney(amt, goal.currency, true)} from ${goal.name} ➔ ${vaultCard ? vaultCard.name : 'Card'} (${formatMoney(cardGain, targetCurr, true)})`;
         }
@@ -6385,8 +6423,8 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       rawGoal.saved = goal.saved;
       rawGoal.cardReserves = { ...goal.cardReserves };
 
-      const amt = parseFloat(document.getElementById(`goalAmtInput_${goalId}`)?.value) || 0;
-      const rate = parseFloat(document.getElementById(`goalRateInput_${goalId}`)?.value) || 1;
+      const amt = pfParseAmount(document.getElementById(`goalAmtInput_${goalId}`)?.value) || 0;
+      const rate = pfParseAmount(document.getElementById(`goalRateInput_${goalId}`)?.value) || 1;
 
       if (amt <= 0 || rate <= 0) {
         showToast(t('validAmountErr'), true);
@@ -8034,7 +8072,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     }
 
     function updateTransferLiveCalculation() {
-      const amount = parseFloat(document.getElementById('nativeAmountInput').value) || 0;
+      const amount = pfParseAmount(document.getElementById('nativeAmountInput').value) || 0;
       const fromCard = state.cards[activeCardIndex] || state.cards[0];
       const toCardId = document.getElementById('transferToSelect').value;
       const toCard = state.cards.find(c => c.id === toCardId) || state.cards.find(c => c.id !== fromCard.id);
@@ -8043,7 +8081,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       const sameCurrency = fromCard.currency === toCard.currency;
       const rateInput = document.getElementById('manualRateInput');
       const rateLabel = document.getElementById('fxRateLabel');
-      const fee = Math.max(0, parseFloat(document.getElementById('manualFeeInput').value) || 0);
+      const fee = Math.max(0, pfParseAmount(document.getElementById('manualFeeInput').value) || 0);
       const chargeMode = document.getElementById('chargeModeSelect').value;
 
       if (sameCurrency) {
@@ -8052,13 +8090,13 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         rateLabel.textContent = `${t('rateLabel')} (${fromCard.currency} = ${toCard.currency})`;
       } else {
         rateInput.disabled = false;
-        if (parseFloat(rateInput.value) === 1 || !rateInput.value) {
+        if (pfParseAmount(rateInput.value) === 1 || !rateInput.value) {
           rateInput.value = fromCard.currency === 'EUR' && toCard.currency === 'BDT' ? '130' : '1';
         }
         rateLabel.textContent = `Rate (1 ${fromCard.currency} = ? ${toCard.currency})`;
       }
 
-      const rate = sameCurrency ? 1 : (parseFloat(rateInput.value) || 1);
+      const rate = sameCurrency ? 1 : (pfParseAmount(rateInput.value) || 1);
       let netAmountToConvert = amount;
       let totalDeductedFromSource = amount;
 
@@ -8226,7 +8264,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     }
     function pfSaveQuickFromForm(){
       const name=document.getElementById('qbName').value.trim();
-      const amount=parseFloat(document.getElementById('qbAmount').value);
+      const amount=pfParseAmount(document.getElementById('qbAmount').value);
       if(!name){showToast('Quick button name dao',true);return;}
       if(isNaN(amount)){showToast('Value dao, jemon -3 ba +3',true);return;}
       const list=pfQuickButtons();
@@ -8281,7 +8319,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
     }
     function pfSaveMonthlyFromForm(){
       const name=document.getElementById('mbName').value.trim();
-      const amount=parseFloat(document.getElementById('mbAmount').value);
+      const amount=pfParseAmount(document.getElementById('mbAmount').value);
       if(!name){showToast('Monthly button name dao',true);return;}
       if(isNaN(amount)){showToast('Value dao, jemon -150 ba +1100 (Charge-e 0)',true);return;}
       const list=pfMonthlyButtons();
@@ -8340,7 +8378,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       if(m.kind==='charge'&&signed===0){
         const raw=String(document.getElementById('monthlyChargeAmount').value||'').trim();
         if(!/^\d+([.,]\d{1,2})?$/.test(raw)){showToast('Charge amount thik na — shudhu number din (jemon 1.50)',true);return;}
-        signed=-Math.round(parseFloat(raw.replace(',','.'))*100)/100;
+        signed=-Math.round(pfParseAmount(raw)*100)/100;
       }
       if(!signed){showToast('Value 0 hobe na',true);return;}
       const type=signed>0?'add':'expense'; const amount=Math.abs(signed);
@@ -8442,7 +8480,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       const val = prompt('Bank service charge amount ('+card.currency+') — '+card.name+':');
       const raw = String(val||'').trim();
       if (!/^\d+([.,]\d{1,2})?$/.test(raw)) { if (raw) showToast('Charge amount thik na — shudhu number din (jemon 1.50)', true); return; }
-      const amount = Math.round(parseFloat(raw.replace(',','.'))*100)/100;
+      const amount = Math.round(pfParseAmount(raw)*100)/100;
       if (!(amount > 0)) return;
       if (!confirm('Service charge '+formatMoney(amount, card.currency, true)+' — '+card.name+' theke katbe. Thik ache?')) return;
       const catObj = state.categories.find(c=>c.id==='bills') || {id:'bills',name:'Bills',icon:'⚡'};
@@ -8459,7 +8497,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       if (pfSubmitBlocked('entry')) return;
       ensureAudioContext();
       reconcileVaultReservesWithCards();
-      const amount = parseFloat(document.getElementById('nativeAmountInput').value);
+      const amount = pfParseAmount(document.getElementById('nativeAmountInput').value);
       const note = document.getElementById('entryNoteInput').value.trim();
       const _ecs=document.getElementById('entryCardSelect');
       if(_ecs && _ecs.value!=='' && state.cards[Number(_ecs.value)]) activeCardIndex=Number(_ecs.value);
@@ -8498,10 +8536,10 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       if (entryMode === 'transfer' && state.cards.length > 1) {
         toCardId = document.getElementById('transferToSelect').value;
         const toCard = state.cards.find(c => c.id === toCardId);
-        transferFee = Math.max(0, parseFloat(document.getElementById('manualFeeInput').value) || 0);
+        transferFee = Math.max(0, pfParseAmount(document.getElementById('manualFeeInput').value) || 0);
         chargeMode = document.getElementById('chargeModeSelect').value;
         const sameCurrency = card.currency === toCard.currency;
-        exchangeRate = sameCurrency ? 1 : parseFloat(document.getElementById('manualRateInput').value);
+        exchangeRate = sameCurrency ? 1 : pfParseAmount(document.getElementById('manualRateInput').value);
 
         let netToConvert = amount;
         if (chargeMode === 'deduct_from_amount') {
@@ -9873,7 +9911,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       const name=document.getElementById('upcomingName').value.trim(); const type=document.getElementById('upcomingType').value; const date=document.getElementById('upcomingDate').value;
       if(!name){ showToast('Name dao',true); return; }
       if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){ showToast('Deadline/date dao',true); return; }
-      let amount=parseFloat(document.getElementById('upcomingAmount').value);
+      let amount=pfParseAmount(document.getElementById('upcomingAmount').value);
       if(type!=='event'&&(!isFinite(amount)||amount<=0)){ showToast('Amount dao (event hole amount lagbe na)',true); return; }
       if(type==='event') amount=isFinite(amount)&&amount>0?amount:0;
       const items=pfUpcomingData(); const editId=window.__pfUpcomingEditId;
@@ -10198,11 +10236,11 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       document.getElementById('homeDenaBtn').addEventListener('click',()=>openDebtShortcut('dena'));
       document.getElementById('homePawnaBtn').addEventListener('click',()=>openDebtShortcut('pawna'));
       document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);
-      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=parseFloat(document.getElementById('debtAmount').value);if(!name||isNaN(amount)||amount<=0){showToast('Name ar 0-er beshi amount dao',true);return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const dir=document.getElementById('debtDirection').value==='pawna'?'pawna':'dena';const ei=window.__editDebtIndex;if(ei!==null&&ei!==undefined&&debts[ei]){const paidSoFar=(debts[ei].payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);if(amount<paidSoFar-0.004){showToast('Amount paid-er cheye kom hobe na ('+paidSoFar.toFixed(2)+')',true);return;}Object.assign(debts[ei],{name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir});window.__editDebtIndex=null;}else debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir,payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
-      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=parseFloat(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);const card=src.startsWith('card:')?state.cards.find(c=>c.id===src.slice(5)):null;let cardAmount=v;if(card&&card.currency!==d.currency){const rate=parseFloat(prompt('Debt '+d.currency+', card '+card.currency+'. Rate din: 1 '+card.currency+' = koto '+d.currency+'? (jemon 1 EUR = 130 BDT hole 130)',''));if(!isFinite(rate)||rate<=0){showToast('Rate chara onno currency card theke pay hobe na',true);return;}cardAmount=Math.round((v/rate)*100)/100;if(!confirm(v+' '+d.currency+' = '+cardAmount+' '+card.currency+' card theke katbe. Thik ache?'))return;}const isPawna=pfDebtDirection(d)==='pawna';if(card&&!isPawna&&cardAmount>Number(card.balance)&&!confirm('Card balance kom ('+Number(card.balance).toFixed(2)+' '+card.currency+'), katbe '+cardAmount+'. Balance negative hobe. Tao save?'))return;d.payments=d.payments||[];d.payments.push({amount:v,source:card?card.name:'Cash',cardAmount:cardAmount,cardCurrency:card?card.currency:d.currency,date});if(card){card.balance=Number(card.balance)+(isPawna?cardAmount:-cardAmount);state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:cardAmount,convertedAmount:cardAmount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:cardAmount,type:isPawna?'add':'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:cardAmount,currency:card.currency,note:(isPawna?'Pawna received: ':'Debt payment: ')+d.name+' ('+v+' '+d.currency+')',date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
+      document.getElementById('saveDebtBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('debtName').value.trim();const amount=pfParseAmount(document.getElementById('debtAmount').value);if(!name||isNaN(amount)||amount<=0){showToast('Name ar 0-er beshi amount dao',true);return;}const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const dir=document.getElementById('debtDirection').value==='pawna'?'pawna':'dena';const ei=window.__editDebtIndex;if(ei!==null&&ei!==undefined&&debts[ei]){const paidSoFar=(debts[ei].payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);if(amount<paidSoFar-0.004){showToast('Amount paid-er cheye kom hobe na ('+paidSoFar.toFixed(2)+')',true);return;}Object.assign(debts[ei],{name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir});window.__editDebtIndex=null;}else debts.push({name,amount,currency:document.getElementById('debtCurrency').value,date:document.getElementById('debtDate').value,reason:document.getElementById('debtReason').value.trim(),direction:dir,payments:[]});localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('debtName').value='';document.getElementById('debtAmount').value='';document.getElementById('debtReason').value='';document.getElementById('addDebtModal').classList.remove('open');renderDebtGrocery();showToast('Debt saved');}));
+      document.getElementById('savePayBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const i=window.__payDebtIndex;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');const d=debts[i];if(!d)return;const v=pfParseAmount(document.getElementById('payAmount').value);if(isNaN(v)||v<=0){showToast('Amount dao');return;}const already=(d.payments||[]).reduce((a,x)=>a+Number(x.amount||0),0);const left=Math.max(0,Number(d.amount)-already);if(v>left+0.004){if(!confirm('Warning: only '+left.toFixed(2)+' '+d.currency+' left, but you entered '+v+'. This is '+(v-left).toFixed(2)+' extra. Save anyway?'))return;}const src=document.getElementById('paySource').value;const date=document.getElementById('payDate').value||new Date().toISOString().slice(0,10);const card=src.startsWith('card:')?state.cards.find(c=>c.id===src.slice(5)):null;let cardAmount=v;if(card&&card.currency!==d.currency){const rate=pfParseAmount(prompt('Debt '+d.currency+', card '+card.currency+'. Rate din: 1 '+card.currency+' = koto '+d.currency+'? (jemon 1 EUR = 130 BDT hole 130)',''));if(!isFinite(rate)||rate<=0){showToast('Rate chara onno currency card theke pay hobe na',true);return;}cardAmount=Math.round((v/rate)*100)/100;if(!confirm(v+' '+d.currency+' = '+cardAmount+' '+card.currency+' card theke katbe. Thik ache?'))return;}const isPawna=pfDebtDirection(d)==='pawna';if(card&&!isPawna&&cardAmount>Number(card.balance)&&!confirm('Card balance kom ('+Number(card.balance).toFixed(2)+' '+card.currency+'), katbe '+cardAmount+'. Balance negative hobe. Tao save?'))return;d.payments=d.payments||[];d.payments.push({amount:v,source:card?card.name:'Cash',cardAmount:cardAmount,cardCurrency:card?card.currency:d.currency,date});if(card){card.balance=Number(card.balance)+(isPawna?cardAmount:-cardAmount);state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:cardAmount,convertedAmount:cardAmount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:cardAmount,type:isPawna?'add':'expense',categoryId:'bills',categoryName:'Bills',icon:'⚡',amount:cardAmount,currency:card.currency,note:(isPawna?'Pawna received: ':'Debt payment: ')+d.name+' ('+v+' '+d.currency+')',date:new Date(date).toISOString()});saveState();}localStorage.setItem('pocketflow_debts',JSON.stringify(debts));document.getElementById('payDebtModal').classList.remove('open');refreshAll(false);showToast('Payment saved');}));
       document.querySelectorAll('.pf-close').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).classList.remove('open')));
       document.getElementById('toggleGroceryBtn').addEventListener('click',()=>{document.getElementById('groceryAmount').value='';const whoSel=document.getElementById('groceryWho');whoSel.innerHTML='<option value="roommate">'+t('roommateTotalOption')+'</option><option value="me">'+t('mySharedGroceryOption')+'</option>'+pfGroceryPeopleData().people.map(function(p){return '<option value="person:'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' '+t('totalThisMonthSuffix')+'</option>';}).join('');document.getElementById('groceryModal').classList.add('open');});
-      document.getElementById('saveGroceryBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const who=document.getElementById('groceryWho').value;const amount=parseFloat(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');}));
+      document.getElementById('saveGroceryBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const who=document.getElementById('groceryWho').value;const amount=pfParseAmount(document.getElementById('groceryAmount').value);if(isNaN(amount)||amount<0){showToast('Amount dao');return;}const now=new Date();const ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');if(who==='roommate'){localStorage.setItem('pocketflow_roommate_total_'+ym,String(amount));if(window.__pfSync)window.__pfSync();}else if(who.indexOf('person:')===0){const pid=who.slice(7);const d=pfGroceryPeopleData();if(!d.totals[ym])d.totals[ym]={};d.totals[ym][pid]=amount;pfSaveGroceryPeopleData(d);}else{const g=JSON.parse(localStorage.getItem('pocketflow_grocery')||'[]');g.push({who:'me',amount,date:new Date().toISOString()});localStorage.setItem('pocketflow_grocery',JSON.stringify(g));if(window.__pfSync)window.__pfSync();}document.getElementById('groceryModal').classList.remove('open');renderDebtGrocery();showToast('Saved');}));
       document.getElementById('addGroceryPersonBtn').addEventListener('click',()=>{document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.add('open');});
       document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');}));
       document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
@@ -10243,7 +10281,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         const currency = document.getElementById('budgetCurrencySelect').value || 'EUR';
         const month = document.getElementById('budgetMonthInput').value || getLocalYearMonth(new Date());
         const categoryId = document.getElementById('budgetCategorySelect').value;
-        const limit = parseFloat(document.getElementById('budgetLimitInput').value);
+        const limit = pfParseAmount(document.getElementById('budgetLimitInput').value);
 
         if (!categoryId) {
           showToast(t('selectCatFirst'), true);
@@ -10289,7 +10327,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         const name = document.getElementById('newGoalNameInput').value.trim();
         const custody = document.getElementById('newGoalCustodySelect').value === 'cash' ? 'cash' : 'vault';
         const currency = document.getElementById('newGoalCurrencySelect').value || 'EUR';
-        const target = parseFloat(document.getElementById('newGoalTargetInput').value);
+        const target = pfParseAmount(document.getElementById('newGoalTargetInput').value);
         const pickedTargetCardId = document.getElementById('newGoalTargetCardSelect')?.value || '';
 
         if (!name) {
@@ -10379,7 +10417,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
         const name = document.getElementById('newCardName').value.trim();
         const digits = document.getElementById('newCardDigits').value.trim().slice(-4) || '0000';
         const currency = document.getElementById('newCardCurrency').value;
-        const bal = parseFloat(document.getElementById('newCardBalance').value) || 0;
+        const bal = pfParseAmount(document.getElementById('newCardBalance').value) || 0;
 
         if (!name) {
           showToast('Please enter card name', true);
@@ -11213,7 +11251,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           const snap={files:chosenFiles.slice(),type:$('pfDocType').value,
             date:$('pfDocDate').value||new Date().toISOString().slice(0,10),
             baseName:$('pfDocName').value.trim(),
-            eur:$('pfDocAmountEur').value,bdt:$('pfDocAmountBdt').value};
+            eur:(window.pfParseAmount?window.pfParseAmount($('pfDocAmountEur').value):$('pfDocAmountEur').value),bdt:(window.pfParseAmount?window.pfParseAmount($('pfDocAmountBdt').value):$('pfDocAmountBdt').value)};
           const runUpload=async()=>{
           if(uploading) return;
           const files=snap.files, type=snap.type, date=snap.date, baseName=snap.baseName;
