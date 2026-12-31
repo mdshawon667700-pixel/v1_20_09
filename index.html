@@ -2857,6 +2857,59 @@
     .design-option-card small{display:block;color:var(--text-secondary);font-weight:600;margin-top:2px;}
     .design-check{margin-left:auto;font-weight:900;color:var(--pfd-accent);}
   </style>
+
+<style id="pf-navplus-style">
+.top-settings-dots{width:42px;height:42px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:24px;font-weight:900;cursor:pointer;flex:0 0 auto;transition:transform .15s ease,box-shadow .15s ease}
+.top-settings-dots:hover,.top-settings-dots:active{transform:scale(1.05);box-shadow:0 8px 22px color-mix(in srgb,var(--pfd-accent,#3b82f6) 45%,transparent)}
+.wallet-title-group{display:flex;align-items:center;gap:10px;min-width:0}
+.action-row{display:none!important}
+.bottom-nav{align-items:center}
+.bottom-nav .nav-plus-btn{flex:0 0 64px;width:64px;height:64px;margin:-26px 4px 0;border-radius:50%!important;background:linear-gradient(135deg,var(--home-grad-1,#14171f),var(--pfd-accent,#3b82f6))!important;color:#fff!important;font-size:34px!important;line-height:1;box-shadow:0 14px 30px color-mix(in srgb,var(--pfd-accent,#3b82f6) 55%,transparent);border:4px solid var(--bg-card)}
+.bottom-nav .nav-plus-btn:hover,.bottom-nav .nav-plus-btn:active{transform:scale(1.07);box-shadow:0 18px 38px color-mix(in srgb,var(--pfd-accent,#3b82f6) 70%,transparent)}
+.pf-plus-card{max-width:340px;width:100%;text-align:center}
+.pf-plus-card .pill-btn{width:100%;margin-top:10px;padding:16px;font-size:16px}
+.quick-btn{--qb:var(--pfd-accent,#3b82f6);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.quick-btn:hover,.quick-btn:active{transform:translateY(-2px) scale(1.02);border-color:var(--qb);box-shadow:0 12px 28px color-mix(in srgb,var(--qb) 55%,transparent)}
+.quick-edit-row{display:flex;justify-content:flex-end;margin-top:6px}
+.quick-edit-btn{border:none;background:transparent;color:var(--text-secondary);font-size:12px;font-weight:800;cursor:pointer;padding:4px 6px}
+#customQuickRow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#customQuickRow .quick-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 4px 12px;border-radius:20px;background:var(--bg-card);border:1px solid var(--border-color);box-shadow:var(--shadow-sm);min-width:0}
+.qb-ico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:color-mix(in srgb,var(--qb) 14%,#fff)}
+.qb-name{font-size:13px;font-weight:800;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qb-val{font-size:11px;font-weight:700;color:var(--text-secondary)}
+.quick-head{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}
+.quick-head b{font-size:19px}
+.ms-head{display:flex;justify-content:space-between;align-items:baseline}
+.ms-head h4{font-size:19px!important;margin:0!important}
+.ms-month{color:var(--text-secondary);font-weight:700;font-size:13px}
+.ms-cols{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:14px}
+.ms-col{padding:0 12px;border-left:1px solid var(--border-color)}
+.ms-col:first-child{padding-left:0;border-left:none}
+.ms-col small{display:block;color:var(--text-secondary);font-weight:700;font-size:12.5px;margin-bottom:4px}
+.ms-col b{font-size:17px;white-space:nowrap}
+.hero-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;position:relative;z-index:1}
+.hero-cardname{font-weight:700;font-size:15px}
+.hero-show{border:none;border-radius:999px;padding:8px 20px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.hero-show:hover,.hero-show:active{transform:scale(1.05);box-shadow:0 8px 22px rgba(59,130,246,.55)}
+.wallet-title{font-size:34px!important;line-height:1.05}
+.home-greeting{font-size:14px!important;font-weight:600!important}
+#activeCardSelect{display:none}
+#monthlyToggleBtn{display:none}
+#homeDenaBtn,#homePawnaBtn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg-card)!important;border:1px solid var(--border-color);border-radius:20px;padding:16px 14px 16px 18px;box-shadow:var(--shadow-sm);text-align:left}
+#homeDenaBtn{border-left:6px solid #ef4444}
+#homePawnaBtn{border-left:6px solid #3b82f6}
+.dp-name{display:block;font-size:19px;font-weight:900;color:var(--text-primary)}
+.dp-sub{display:block;font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-top:2px}
+.dp-amt{font-size:19px;font-weight:900;white-space:nowrap}
+#homeDenaBtn .dp-amt{color:#ef4444}#homePawnaBtn .dp-amt{color:#3b82f6}
+#homeDenaBtn:hover,#homeDenaBtn:active{box-shadow:0 12px 28px rgba(239,68,68,.45)}
+#homePawnaBtn:hover,#homePawnaBtn:active{box-shadow:0 12px 28px rgba(59,130,246,.45)}
+.tx-list{background:var(--bg-card);border:1px solid var(--border-color);border-radius:22px;padding:6px 14px;box-shadow:var(--shadow-sm)}
+.tx-list .tx-item{border:none!important;box-shadow:none!important;background:transparent!important}
+.qb-list-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border-color)}
+.qb-list-row button{border:1px solid var(--border-color);background:var(--bg-subtle);border-radius:10px;padding:6px 9px;cursor:pointer;color:var(--text-primary)}
+.qb-form input,.qb-form select{width:100%;box-sizing:border-box;margin:5px 0 10px;padding:11px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary)}
+</style>
 </head>
 <body>
   <!-- iPhone-style 4-Digit PIN Lock Screen -->
@@ -2904,10 +2957,10 @@
     <!-- ZONE 1: Top Header & Total Balance Hero -->
     <div class="top-zone">
       <header class="top-bar">
-        <div class="wallet-title-group">
+        <div class="wallet-title-group"><button type="button" class="top-settings-dots" id="topSettingsBtn" title="Settings" aria-label="Settings">⋮</button>
           <div class="wallet-heading-row">
-            <div class="home-greeting" id="homeGreeting">Wallet</div>
-            <h1 class="wallet-title" id="todayDateTitle" style="font-size:20px;">Wallet</h1>
+            <h1 class="wallet-title" id="todayDateTitle">Wallet</h1>
+            <div class="home-greeting" id="homeGreeting"></div>
           </div>
         </div>
         <div class="header-actions">
@@ -2941,11 +2994,8 @@
           <button class="pill-btn pill-transfer" id="openTransferBtn" data-i18n="btnTransfer">⇄ Transfer</button>
         </div>
         <select id="activeCardSelect" class="form-select" style="width:100%;margin-top:10px;"></select>
-        <div class="quick-row">
-          <button class="quick-btn" id="quickCoffeeBtn" data-i18n="quickNasta">☕ Nasta −€3</button>
-          <button class="quick-btn" id="quickIncentiveBtn" data-i18n="quickIncentive">💰 Incentive +€3</button>
-          <button class="quick-btn" id="quickDutyBtn" data-i18n="quickDuty">✅ Duty Day</button>
-        </div>
+        <div class="quick-head"><b>Quick</b><button type="button" class="quick-edit-btn" id="quickEditBtn">✏️ Edit</button></div>
+        <div class="quick-row" id="customQuickRow"></div>
         <button class="quick-btn" id="monthlyToggleBtn" style="width:100%;margin-top:10px;">📅 Monthly ▾</button>
         <div class="quick-row" id="monthlyQuickRow" style="display:none">
           <button class="quick-btn" id="quickRentBtn" data-i18n="quickRent">🏠 Rent −€150</button>
@@ -3785,10 +3835,26 @@
   <nav class="bottom-nav">
     <button id="navHomeBtn" class="active"><span>🏠</span><span class="pf-nav-label" data-i18n="navHome">Home</span></button>
     <button id="navAnalyticsBtn"><span>📊</span><span class="pf-nav-label" data-i18n="navAnalytics">Analytics</span></button>
+    <button id="navPlusBtn" class="nav-plus-btn" aria-label="Add, Expense or Transfer">+</button>
     <button id="navCardsBtn"><span>💳</span><span class="pf-nav-label" data-i18n="navCards">Cards</span></button>
     <button id="navDebtBtn"><span>📒</span><span class="pf-nav-label" data-i18n="navDebt">Debt</span></button>
-    <button id="navSettingsBtn"><span>⚙️</span><span class="pf-nav-label" data-i18n="navSettings">Settings</span></button>
   </nav>
+  <div id="pfPlusModal" class="pf-modal"><div class="pf-modal-card pf-plus-card"><button class="pf-close" data-close="pfPlusModal">✕</button><b>Ki add korba?</b>
+    <button class="pill-btn pill-add" id="plusAddBtn">+ Add</button>
+    <button class="pill-btn pill-expense" id="plusExpenseBtn">− Expense</button>
+    <button class="pill-btn pill-transfer" id="plusTransferBtn">⇄ Transfer</button>
+  </div></div>
+  <div id="quickEditorModal" class="pf-modal"><div class="pf-modal-card" style="max-width:380px;width:100%;max-height:86vh;overflow:auto"><button class="pf-close" data-close="quickEditorModal">✕</button><b>Quick Buttons</b>
+    <div id="quickEditorList" style="margin:12px 0"></div>
+    <div class="qb-form">
+      <label>Name</label><input id="qbName" placeholder="Jemon: Nasta">
+      <label>Value (+ income / − expense)</label><input id="qbAmount" type="number" step="0.01" placeholder="-3 ba +3">
+      <label>Icon</label><input id="qbIcon" placeholder="☕" maxlength="4">
+      <label>Color</label><select id="qbColor"><option value="#3b82f6">Blue</option><option value="#f59e0b">Orange</option><option value="#10b981">Green</option><option value="#ef4444">Red</option><option value="#8b5cf6">Purple</option><option value="#ec4899">Pink</option></select>
+      <button class="pill-btn pill-add" id="qbSaveBtn" style="width:100%">Save Quick Button</button>
+      <button class="pill-btn" id="qbNewBtn" style="width:100%;margin-top:8px">+ Notun button</button>
+    </div>
+  </div></div>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
@@ -7425,6 +7491,12 @@
         span.textContent = formatTotalCurrency(val, curr, state.hideTotalBalance);
         box.appendChild(span);
       });
+      const ac=state.cards[activeCardIndex]||state.cards[0]||{};
+      const foot=document.createElement('div'); foot.className='hero-foot';
+      foot.innerHTML='<span class="hero-cardname">'+escapeHtml(ac.name||'Main Card')+' • '+escapeHtml(ac.currency||'EUR')+'</span>';
+      const showBtn=document.createElement('button'); showBtn.type='button'; showBtn.className='hero-show'; showBtn.textContent=state.hideTotalBalance?'Show':'Hide';
+      showBtn.addEventListener('click',()=>{const eye=document.getElementById('toggleTotalEyeBtn'); if(eye)eye.click();});
+      foot.appendChild(showBtn); box.appendChild(foot);
     }
 
     function populateHomeCategoryFilter() {
@@ -7902,6 +7974,73 @@
       });
     }
 
+
+
+    const PF_QB_DEFAULTS=[
+      {id:'qb_coffee',kind:'coffee',name:'Nasta',amount:-3,icon:'☕',color:'#f59e0b'},
+      {id:'qb_incentive',kind:'incentive',name:'Incentive',amount:3,icon:'💰',color:'#10b981'},
+      {id:'qb_duty',kind:'duty',name:'Duty Day',amount:0,icon:'✅',color:'#3b82f6'},
+      {id:'qb_monthly',kind:'monthly',name:'Monthly',amount:0,icon:'📅',color:'#3b82f6'}
+    ];
+    function pfQuickButtons(){
+      try{ const raw=JSON.parse(localStorage.getItem('pocketflow_quick_buttons')||'null');
+        if(Array.isArray(raw)&&raw.length) return raw.filter(x=>x&&x.name).map(x=>({id:String(x.id||('qb_'+Math.random().toString(36).slice(2,9))),kind:x.kind||'custom',name:String(x.name),amount:Number(x.amount)||0,icon:String(x.icon||'⭐'),color:String(x.color||'#3b82f6')}));
+      }catch(e){}
+      return PF_QB_DEFAULTS.map(x=>({...x}));
+    }
+    function pfSaveQuickButtons(list){ try{localStorage.setItem('pocketflow_quick_buttons',JSON.stringify(list));}catch(e){} if(window.__pfSync)window.__pfSync(); pfRenderQuickButtons(); pfRenderQuickEditor(); }
+    function pfQuickLabel(q){ if(q.kind==='duty'&&Number(q.amount)===0) return q.icon+' '+q.name;
+      const sign=Number(q.amount)>0?'+':'−'; return q.icon+' '+q.name+' '+sign+'€'+Math.abs(Number(q.amount)); }
+    function pfRenderQuickButtons(){
+      const row=document.getElementById('customQuickRow'); if(!row) return; row.innerHTML='';
+      pfQuickButtons().forEach(q=>{
+        const b=document.createElement('button'); b.type='button'; b.className='quick-btn'; const qv=(q.kind==='duty'||q.kind==='monthly')&&Number(q.amount)===0?'':(Number(q.amount)>0?'+':'−')+'€'+Math.abs(Number(q.amount)); b.innerHTML='<span class="qb-ico">'+escapeHtml(q.icon)+'</span><span class="qb-name">'+escapeHtml(q.name)+'</span><span class="qb-val">'+qv+'</span>'; b.title=pfQuickLabel(q);
+        b.style.setProperty('--qb',q.color); b.dataset.qbId=q.id;
+        b.addEventListener('click',()=>window.__pfGateEntry(()=>pfRunQuickButton(q)));
+        row.appendChild(b);
+      });
+    }
+    function pfRunQuickButton(q){
+      if(q.kind==='coffee'&&Number(q.amount)===-3) return quickFixedEntry('coffee');
+      if(q.kind==='incentive'&&Number(q.amount)===3) return quickFixedEntry('incentive');
+      if(q.kind==='duty'&&Number(q.amount)===0) return quickFixedEntry('duty');
+      if(q.kind==='monthly'&&Number(q.amount)===0){const mr=document.getElementById('monthlyQuickRow'); if(mr){mr.style.display=mr.style.display==='none'?'flex':'none'; mr.scrollIntoView({behavior:'smooth',block:'nearest'});} return;}
+      const amount=Math.abs(Number(q.amount)); if(!(amount>0)){showToast('Quick button value thik na',true);return;}
+      const card=state.cards[activeCardIndex]||state.cards[0]; if(!card)return;
+      const type=Number(q.amount)>0?'add':'expense';
+      if(type==='expense'&&Number(card.balance)<amount&&!confirm('Balance kom, negative hobe. Tao add korben?'))return;
+      const catObj=state.categories.find(c=>c.id===(type==='add'?'salary':'other'))||state.categories[0]||{id:'other',name:'Other',icon:q.icon};
+      const undoSnap=pfUndoCapture();
+      card.balance=Number(card.balance)+(type==='add'?amount:-amount);
+      state.transactions.unshift({id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),cardId:card.id,toCardId:null,sourceAmount:amount,convertedAmount:amount,transferFee:0,exchangeRate:1,chargeMode:'deduct_from_amount',totalDeducted:amount,type,categoryId:catObj.id,categoryName:catObj.name,icon:q.icon,quickTag:'custom_'+q.id,amount,currency:card.currency,note:q.name,date:new Date().toISOString()});
+      pfUndoCommit(undoSnap,q.name); saveState(); refreshAll(false); showToast(q.name+' added — '+card.name);
+    }
+    let pfEditingQuickId=null;
+    function pfRenderQuickEditor(){
+      const box=document.getElementById('quickEditorList'); if(!box)return; box.innerHTML='';
+      pfQuickButtons().forEach((q,i,arr)=>{
+        const row=document.createElement('div'); row.className='qb-list-row';
+        row.innerHTML='<span style="flex:1;min-width:0"><b></b><br><small></small></span>';
+        row.querySelector('b').textContent=pfQuickLabel(q); row.querySelector('small').textContent=q.kind==='duty'?'Duty Day (coffee+incentive)':'Value: '+q.amount;
+        const mk=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.addEventListener('click',fn);row.appendChild(b);};
+        mk('↑',()=>{if(i===0)return;const l=pfQuickButtons();[l[i-1],l[i]]=[l[i],l[i-1]];pfSaveQuickButtons(l);});
+        mk('↓',()=>{if(i===arr.length-1)return;const l=pfQuickButtons();[l[i+1],l[i]]=[l[i],l[i+1]];pfSaveQuickButtons(l);});
+        mk('✏️',()=>{pfEditingQuickId=q.id;document.getElementById('qbName').value=q.name;document.getElementById('qbAmount').value=q.amount;document.getElementById('qbIcon').value=q.icon;document.getElementById('qbColor').value=q.color;});
+        mk('🗑️',()=>{if(!confirm(q.name+' delete korba?'))return;pfSaveQuickButtons(pfQuickButtons().filter(x=>x.id!==q.id));});
+        box.appendChild(row);
+      });
+    }
+    function pfSaveQuickFromForm(){
+      const name=document.getElementById('qbName').value.trim();
+      const amount=parseFloat(document.getElementById('qbAmount').value);
+      if(!name){showToast('Quick button name dao',true);return;}
+      if(isNaN(amount)){showToast('Value dao, jemon -3 ba +3',true);return;}
+      const list=pfQuickButtons();
+      const data={name,amount,icon:document.getElementById('qbIcon').value.trim()||'⭐',color:document.getElementById('qbColor').value};
+      if(pfEditingQuickId){ const q=list.find(x=>x.id===pfEditingQuickId); if(q){Object.assign(q,data); if(!(q.kind==='duty'&&amount===0)) q.kind='custom';} }
+      else list.push({id:'qb_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),kind:'custom',...data});
+      pfEditingQuickId=null; pfSaveQuickButtons(list); showToast('Quick button saved');
+    }
 
     function quickFixedEntry(kind) {
       if (pfSubmitBlocked('quick_' + kind)) return;
@@ -9185,14 +9324,11 @@
         if (tx.type==='expense') sums[cur].exp += Number(tx.amount)||0;
       });
       const curs = Object.keys(sums).length ? Object.keys(sums) : ['EUR'];
-      el.innerHTML = '<h4>' + t('monthlySummaryTitle') + '</h4>' + curs.map(cur=>{
+      const msMonthName=new Date().toLocaleDateString('en-GB',{month:'long'});
+      el.innerHTML = '<div class="ms-head"><h4>Monthly Summary</h4><span class="ms-month">'+msMonthName+'</span></div>' + curs.map(cur=>{
         const {inc,exp}=sums[cur]||{inc:0,exp:0};
         const net=inc-exp;
-        const pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;
-        return `<div class="ms-row"><span>${cur} ${t('incomeWord')}</span><span style="color:var(--emerald)">+${formatMoney(inc,cur)}</span></div>
-        <div class="ms-row"><span>${cur} ${t('expenseWord')}</span><span style="color:var(--danger)">−${formatMoney(exp,cur)}</span></div>
-        <div class="ms-row"><span>${cur} ${t('netWord')}</span><span>${formatMoney(net,cur)}</span></div>
-        <div class="ms-bar"><div class="ms-bar-fill" style="width:${pct}%"></div></div>`;
+        return `<div class="ms-cols"><div class="ms-col"><small>${t('incomeWord')}</small><b style="color:#10b981">+${formatMoney(inc,cur)}</b></div><div class="ms-col"><small>${t('expenseWord')}</small><b style="color:#ef4444">−${formatMoney(exp,cur)}</b></div><div class="ms-col"><small>${t('netWord')}</small><b style="color:#3b82f6">${net<0?'−':'+'}${formatMoney(Math.abs(net),cur)}</b></div></div>`;
       }).join('');
     }
 
@@ -9302,7 +9438,9 @@
       }
       const lbl={bn:['📒 দেনা','📗 পাওনা'],rb:['📒 Dena','📗 Pawna'],en:['📒 I Owe','📗 Owed to Me'],it:['📒 Debiti','📗 Crediti'],es:['📒 Debo','📗 Me deben']}[state.lang]||['📒 Dena','📗 Pawna'];
       const hb1=document.getElementById('homeDenaBtn'),hb2=document.getElementById('homePawnaBtn');
-      if(hb1)hb1.textContent=lbl[0]; if(hb2)hb2.textContent=lbl[1];
+      const dpSum=dir=>{const by={}; debts.filter(d=>dirOf(d)===dir).forEach(d=>{const left=Math.max(0,(Number(d.amount)||0)-(d.payments||[]).reduce((a,x)=>a+(Number(x.amount)||0),0)); const c=d.currency||'EUR'; by[c]=(by[c]||0)+left;}); const cur=by.EUR!==undefined?'EUR':(Object.keys(by)[0]||'EUR'); return (cur==='EUR'?'€':cur+' ')+pfMaskAmtText((by[cur]||0).toFixed(0));};
+      if(hb1)hb1.innerHTML='<span><span class="dp-name">Dena</span><span class="dp-sub">Ami dibo</span></span><span class="dp-amt">'+dpSum('dena')+'</span>';
+      if(hb2)hb2.innerHTML='<span><span class="dp-name">Pawna</span><span class="dp-sub">Ami pabo</span></span><span class="dp-amt">'+dpSum('pawna')+'</span>';
       const wi=debts.map((d,i)=>({d,i,left:(d.amount||0)-(d.payments||[]).reduce((a,x)=>a+x.amount,0)}));
       const act=wi.filter(x=>x.left>0.004), cl=wi.filter(x=>x.left<=0.004);
       if(dl)dl.innerHTML=act.length?act.map(x=>card(x.d,x.i,false)).join(''):'<p class="pf-empty">'+t('noActiveDebt')+'</p>';
@@ -9348,7 +9486,7 @@
     window.payDebt=function(i){window.__payDebtIndex=i;const debts=JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');document.getElementById('payDebtTitle').textContent=(debts[i]&&debts[i].direction==='pawna'?'Receive: ':'Pay: ')+(debts[i]?.name||'');const sel=document.getElementById('paySource');sel.innerHTML='<option value="Cash">Cash</option>'+state.cards.map(c=>`<option value="card:${escapeHtml(c.id)}">${c.id===localStorage.getItem('pocketflow_default_card')?'⭐ ':''}${escapeHtml(c.name)} (${c.currency})</option>`).join('');document.getElementById('payAmount').value='';document.getElementById('payDate').value=new Date().toISOString().slice(0,10);document.getElementById('payDebtModal').classList.add('open');};
     function syncCardSelect(){if(!window.__pfDefaultApplied){window.__pfDefaultApplied=true;const did=localStorage.getItem('pocketflow_default_card');const di=state.cards.findIndex(c=>c.id===did);if(di>=0)activeCardIndex=di;}const sel=document.getElementById('activeCardSelect');if(!sel)return;sel.innerHTML=state.cards.map((c,i)=>`<option value="${i}" ${i===activeCardIndex?'selected':''}>${escapeHtml(c.name)} (${c.currency}) ${formatMoney(c.balance,c.currency)}</option>`).join('');}
 
-    function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); const hg=document.getElementById('homeGreeting'); if(hg){const h=new Date().getHours(); hg.textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+' 👋';}
+    function refreshAll(animateTx = false) { const td=document.getElementById('todayDateTitle'); if(td) td.textContent='Wallet'; const hg=document.getElementById('homeGreeting'); if(hg) hg.textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
       if(!state.categories.some(c=>c.id==='shared_grocery')) state.categories.push({id:'shared_grocery',name:'Shared Grocery',icon:'🧺'});
       renderMonthlySummary(); renderHomeBudgetAlert(); renderHomeReminders(); renderDebtGrocery(); syncCardSelect();
       reconcileVaultReservesWithCards();
@@ -9449,9 +9587,15 @@
       document.getElementById('cardTransferBtn').addEventListener('click', () => {document.getElementById('cardActionModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
       document.getElementById('undoLastBtn').addEventListener('click', () => window.__pfGateEntry(pfUndoPerform));
       pfUndoUpdateButton();
-      document.getElementById('quickCoffeeBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedEntry('coffee')));
-      document.getElementById('quickIncentiveBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedEntry('incentive')));
-      document.getElementById('quickDutyBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedEntry('duty')));
+      pfRenderQuickButtons();
+      document.getElementById('quickEditBtn').addEventListener('click',()=>{pfEditingQuickId=null;pfRenderQuickEditor();document.getElementById('quickEditorModal').classList.add('open');});
+      document.getElementById('qbSaveBtn').addEventListener('click',pfSaveQuickFromForm);
+      document.getElementById('qbNewBtn').addEventListener('click',()=>{pfEditingQuickId=null;['qbName','qbAmount','qbIcon'].forEach(id=>document.getElementById(id).value='');document.getElementById('qbName').focus();});
+      document.getElementById('topSettingsBtn').addEventListener('click',()=>{window.__pfFromNav=false;openSettingsModal();});
+      document.getElementById('navPlusBtn').addEventListener('click',()=>document.getElementById('pfPlusModal').classList.add('open'));
+      document.getElementById('plusAddBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');openEntryOverlay('add');});
+      document.getElementById('plusExpenseBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');openEntryOverlay('expense');});
+      document.getElementById('plusTransferBtn').addEventListener('click',()=>{document.getElementById('pfPlusModal').classList.remove('open');document.getElementById('openTransferBtn').click();});
       document.getElementById('quickRentBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('rent')));
       document.getElementById('quickSalaryBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('salary')));
       document.getElementById('quickDpsBtn').addEventListener('click', () => window.__pfGateEntry(() => quickFixedAmount('dps')));
@@ -9577,7 +9721,6 @@
       document.getElementById('navAnalyticsBtn').addEventListener('click', () => { setNavActive('navAnalyticsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('analyticsTab'); });
       document.getElementById('navCardsBtn').addEventListener('click', () => { setNavActive('navCardsBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('cardsTab'); });
       document.getElementById('navDebtBtn').addEventListener('click', () => { setNavActive('navDebtBtn'); window.__pfFromNav=true; openSettingsModal(); openSettingsPanel('debtTab'); renderDebtGrocery(); });
-      document.getElementById('navSettingsBtn').addEventListener('click', () => { setNavActive('navSettingsBtn'); window.__pfFromNav=false; openSettingsModal(); });
       const openDebtForm=(dir)=>{window.__editDebtIndex=null;['debtName','debtAmount','debtReason'].forEach(id=>document.getElementById(id).value='');document.getElementById('debtDirection').value=dir||'dena';document.getElementById('debtDate').value=new Date().toISOString().slice(0,10);document.getElementById('addDebtModal').classList.add('open');};
       document.getElementById('toggleDebtFormBtn').addEventListener('click',()=>openDebtForm('dena'));
       const openDebtShortcut=(dir)=>{setNavActive('navDebtBtn');window.__pfFromNav=true;openSettingsModal();openSettingsPanel('debtTab');renderDebtGrocery();openDebtForm(dir);};
