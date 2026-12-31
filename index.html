@@ -2943,6 +2943,9 @@
 [data-design] .bottom-nav{left:12px!important;right:12px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
 .bottom-nav{bottom:calc(6px + env(safe-area-inset-bottom))!important}
 body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+/* upcoming2 kbnav: hide bottom nav while keyboard open (iOS) */
+.bottom-nav{transition:transform .22s ease,opacity .22s ease}
+body.pf-kb-open .bottom-nav{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
 /* cardpick1 2026-12-31: clear card selector in entry */
 .entry-cardpick{margin:10px 16px 0;padding:12px 14px;border-radius:18px;background:var(--bg-card);border:2px solid var(--pfd-accent,#3b82f6);box-shadow:var(--shadow-sm)}
 .entry-cardpick label{display:block;font-size:12px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:7px}
@@ -9782,6 +9785,17 @@ body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     window.pfUpcomingPanelSet=function(open,remember){ const b=document.getElementById('upcomingPanelBody'); const t=document.getElementById('upcomingPanelToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'📅 Upcoming Event / DPS / FD — Hide ▴':'📅 Upcoming Event / DPS / FD — Show ▾';} if(remember!==false){try{localStorage.setItem('pocketflow_upcoming_panel_open',open?'1':'0');}catch(e){}} };
     window.pfUpcomingPanelToggle=function(){ const b=document.getElementById('upcomingPanelBody'); pfUpcomingPanelSet(!(b&&b.style.display!=='none')); };
     window.pfUpcomingPanelInit=function(){ let open=false; try{open=localStorage.getItem('pocketflow_upcoming_panel_open')==='1';}catch(e){} pfUpcomingPanelSet(open,false); };
+    // kbnav: iOS keyboard — hide bottom nav instead of floating above keyboard
+    (function(){ if(window.__pfKbNavInit)return; window.__pfKbNavInit=true;
+      const editable=el=>!!(el&&((el.tagName==='TEXTAREA')||el.isContentEditable||(el.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|reset|file|range|color)$/i.test(el.type||'text'))));
+      let baseH=Math.max(window.innerHeight||0,(window.visualViewport&&window.visualViewport.height)||0);
+      const touchKb=()=>window.matchMedia&&window.matchMedia('(pointer:coarse)').matches||window.innerWidth<820; const setKb=open=>document.body.classList.toggle('pf-kb-open',!!open&&touchKb());
+      const check=()=>{ const vv=window.visualViewport; const h=vv?vv.height:window.innerHeight; if(h>baseH)baseH=h; const kb=baseH-h>120; setKb(kb||editable(document.activeElement)&&kb); if(!kb&&!editable(document.activeElement))setKb(false); };
+      document.addEventListener('focusin',e=>{ if(editable(e.target)){ setKb(true); setTimeout(check,350); } },true);
+      document.addEventListener('focusout',()=>{ setTimeout(()=>{ if(!editable(document.activeElement))setKb(false); check(); },120); },true);
+      if(window.visualViewport){ window.visualViewport.addEventListener('resize',check); window.visualViewport.addEventListener('scroll',check); }
+      window.addEventListener('resize',check); window.addEventListener('orientationchange',()=>{ baseH=0; setTimeout(()=>{baseH=Math.max(window.innerHeight||0,(window.visualViewport&&window.visualViewport.height)||0); check();},300); });
+    })();
     window.pfOpenUpcomingSettings=function(){ window.__pfFromNav=false; if(typeof openSettingsModal==='function')openSettingsModal(); openSettingsPanel('upcomingTab'); pfUpcomingPanelSet(true); };
     function pfUpcomingDetailHtml(item){
       const sum=pfUpcomingSummary(item); const cur=item.currency==='BDT'?'৳':'€';
