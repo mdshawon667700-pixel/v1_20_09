@@ -2975,6 +2975,14 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 .monthly-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .monthly-confirm-actions .pill-btn{width:100%;padding:15px}
 .app-shell{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+/* header1 2026-12-31: top date/bell/three-dot crisp — no fade/blur, stronger contrast */
+.top-zone,.top-bar{opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.top-bar{position:relative;z-index:5}
+.home-greeting{color:var(--text-primary)!important;opacity:1!important;filter:none!important;text-shadow:none!important;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.top-settings-dots,.bell-btn{opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.top-settings-dots{color:var(--text-primary)!important;background:var(--bg-card)!important;border:1.5px solid color-mix(in srgb,var(--text-primary) 24%,transparent)!important;box-shadow:0 2px 8px rgba(20,23,31,.10)!important}
+[data-design="darkglass"] .top-settings-dots{background:#1a2440!important}
+.bell-btn{border:1.5px solid color-mix(in srgb,var(--text-primary) 24%,transparent)!important;box-shadow:0 2px 8px rgba(20,23,31,.16)!important}
 </style>
 </head>
 <body>
