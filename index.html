@@ -3523,10 +3523,10 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
           </div>
         </div>
 
-        <!-- Upcoming Event / DPS / FD Panel (upcoming2) -->
+        <!-- Upcoming Event / DPS / FD Panel (upcoming3: list always visible, add form collapsed) -->
         <div id="upcomingTab" class="settings-tab-panel" style="display:none;">
-          <!-- upcoming2: collapsible + home-hide -->
-          <button type="button" class="pill-btn" id="upcomingPanelToggle" style="width:100%;margin-bottom:10px;" onclick="pfUpcomingPanelToggle()" aria-expanded="false">📅 Upcoming Event / DPS / FD — Show ▾</button>
+          <!-- upcoming3: added items always open; only add-new form hides -->
+          <button type="button" class="pill-btn pill-add" id="upcomingPanelToggle" style="width:100%;margin-bottom:10px;" onclick="pfUpcomingPanelToggle()" aria-expanded="false" aria-controls="upcomingPanelBody">➕ Notun Upcoming / DPS / FD jog koro ▾</button>
           <div id="upcomingPanelBody" style="display:none;">
           <div class="settings-builder-card">
             <div class="settings-builder-title" id="upcomingFormTitle">+ Upcoming / FD / DPS / Event</div>
@@ -3563,10 +3563,10 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
             <button type="button" class="pill-btn pill-add settings-submit-btn" id="saveUpcomingBtn">Save Upcoming</button>
             <button type="button" class="pill-btn" id="cancelUpcomingEditBtn" style="width:100%;margin-top:8px;display:none;">Cancel edit</button>
           </div>
+          </div><!-- /upcomingPanelBody upcoming3 add-form only -->
           <div style="font-size:12.5px;font-weight:800;color:var(--text-secondary);margin:12px 0 8px;">Upcoming list (deadline onujayi)</div>
           <div id="upcomingDetail"></div>
           <div id="upcomingList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div><!-- /upcomingPanelBody upcoming2 -->
         </div>
 
         <!-- 1. My Cards Panel -->
@@ -9834,9 +9834,9 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       el.innerHTML=items.map(o=>{ const x=o.x; const st=pfUpcomingStatus({date:o.due},today); const amt=Number(x.amount)>0?(' • '+(x.currency==='BDT'?'৳':'€')+pfMaskAmtText(Number(x.amount).toFixed(0))):'';
         return '<span class="pf-up-strip-item '+st+'" onclick="pfOpenUpcomingSettings()"><span>'+(x.type==='dps'?'🏦':x.type==='fd'?'💰':x.type==='event'?'📌':'📅')+' '+escapeHtml(x.name||'')+' • '+escapeHtml(o.due)+amt+'</span><button type="button" class="pf-up-strip-del" aria-label="Home theke hide" title="Home theke hide" onclick="event.stopPropagation();pfUpcomingHomeHide(\''+escapeHtml(x.id)+'\',\''+escapeHtml(o.due)+'\')">✕</button></span>'; }).join('');
     }
-    window.pfUpcomingPanelSet=function(open,remember){ const b=document.getElementById('upcomingPanelBody'); const t=document.getElementById('upcomingPanelToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'📅 Upcoming Event / DPS / FD — Hide ▴':'📅 Upcoming Event / DPS / FD — Show ▾';} if(remember!==false){try{localStorage.setItem('pocketflow_upcoming_panel_open',open?'1':'0');}catch(e){}} };
+    window.pfUpcomingPanelSet=function(open){ const b=document.getElementById('upcomingPanelBody'); const t=document.getElementById('upcomingPanelToggle'); if(b)b.style.display=open?'':'none'; if(t){t.setAttribute('aria-expanded',open?'true':'false'); t.textContent=open?'➖ Add form bondho koro ▴':'➕ Notun Upcoming / DPS / FD jog koro ▾';} }; /* upcoming3 */
     window.pfUpcomingPanelToggle=function(){ const b=document.getElementById('upcomingPanelBody'); pfUpcomingPanelSet(!(b&&b.style.display!=='none')); };
-    window.pfUpcomingPanelInit=function(){ let open=false; try{open=localStorage.getItem('pocketflow_upcoming_panel_open')==='1';}catch(e){} pfUpcomingPanelSet(open,false); };
+    window.pfUpcomingPanelInit=function(){ pfUpcomingPanelSet(false); }; /* upcoming3: form closed, list visible */
     // kbnav: iOS keyboard — hide bottom nav instead of floating above keyboard
     (function(){ if(window.__pfKbNavInit)return; window.__pfKbNavInit=true;
       const editable=el=>!!(el&&((el.tagName==='TEXTAREA')||el.isContentEditable||(el.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|reset|file|range|color)$/i.test(el.type||'text'))));
@@ -9848,7 +9848,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       if(window.visualViewport){ window.visualViewport.addEventListener('resize',check); window.visualViewport.addEventListener('scroll',check); }
       window.addEventListener('resize',check); window.addEventListener('orientationchange',()=>{ baseH=0; setTimeout(()=>{baseH=Math.max(window.innerHeight||0,(window.visualViewport&&window.visualViewport.height)||0); check();},300); });
     })();
-    window.pfOpenUpcomingSettings=function(){ window.__pfFromNav=false; if(typeof openSettingsModal==='function')openSettingsModal(); openSettingsPanel('upcomingTab'); pfUpcomingPanelSet(true); };
+    window.pfOpenUpcomingSettings=function(){ window.__pfFromNav=false; if(typeof openSettingsModal==='function')openSettingsModal(); openSettingsPanel('upcomingTab'); pfUpcomingPanelSet(false); }; /* upcoming3 */
     function pfUpcomingDetailHtml(item){
       const sum=pfUpcomingSummary(item); const cur=item.currency==='BDT'?'৳':'€';
       const stat=(l,v)=>'<div class="pf-up-stat"><small>'+l+'</small><b>'+v+'</b></div>';
@@ -9926,7 +9926,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       const _dur=parseInt(document.getElementById('upcomingDurationMonths').value)||0; const _tot=parseInt(document.getElementById('upcomingTotalInstallments').value)||_dur; const data={name:name,type:type,date:date,amount:amount,currency:document.getElementById('upcomingCurrency').value||'EUR',repeatMonthly:!!document.getElementById('upcomingRepeat').checked||type==='dps'||type==='fd',note:document.getElementById('upcomingNote').value.trim(),durationMonths:_dur||_tot,totalInstallments:_tot,deadlineDay:parseInt(document.getElementById('upcomingDeadlineDay').value)||Number(date.slice(8,10)),paidCount:Math.max(0,parseInt(document.getElementById('upcomingPaidCount').value)||0)};
       if(editId){ const idx=items.findIndex(x=>x.id===editId); if(idx>=0) items[idx]=Object.assign({},items[idx],data); }
       else items.push(Object.assign({id:'up_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),paid:false,paidMonths:[],createdAt:new Date().toISOString()},data));
-      pfSaveUpcomingData(items); pfUpcomingResetForm(); pfRenderUpcoming(); showToast('Upcoming saved ✓');
+      pfSaveUpcomingData(items); pfUpcomingResetForm(); pfUpcomingPanelSet(false); pfRenderUpcoming(); showToast('Upcoming saved ✓'); /* upcoming3 */
     }
     function renderDebtGrocery() {
       const debts = JSON.parse(localStorage.getItem('pocketflow_debts')||'[]');
@@ -10252,7 +10252,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
       document.getElementById('addGroceryPersonBtn').addEventListener('click',()=>{document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.add('open');});
       document.getElementById('saveGroceryPersonBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const name=document.getElementById('groceryPersonName').value.trim();if(!name){showToast('Name dao');return;}const d=pfGroceryPeopleData();if(d.people.some(function(p){return p.name.toLowerCase()===name.toLowerCase();})||name.toLowerCase()==='me'||name.toLowerCase()==='roommate'){showToast('This name is already in the split',true);return;}d.people.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),name:name});pfSaveGroceryPeopleData(d);document.getElementById('groceryPersonName').value='';document.getElementById('addGroceryPersonModal').classList.remove('open');renderDebtGrocery();showToast('Person added');}));
       document.getElementById('addReminderBtn').addEventListener('click',()=>{document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();document.getElementById('reminderModal').classList.add('open');});
-      const _upType=document.getElementById('upcomingType'); if(_upType)_upType.addEventListener('change',pfUpcomingSyncAmountRow); const _upSave=document.getElementById('saveUpcomingBtn'); if(_upSave)_upSave.addEventListener('click',()=>window.__pfGateEntry(pfSaveUpcomingFromForm)); const _upCancel=document.getElementById('cancelUpcomingEditBtn'); if(_upCancel)_upCancel.addEventListener('click',pfUpcomingResetForm); pfUpcomingResetForm(); pfRenderUpcoming();
+      const _upType=document.getElementById('upcomingType'); if(_upType)_upType.addEventListener('change',pfUpcomingSyncAmountRow); const _upSave=document.getElementById('saveUpcomingBtn'); if(_upSave)_upSave.addEventListener('click',()=>window.__pfGateEntry(pfSaveUpcomingFromForm)); const _upCancel=document.getElementById('cancelUpcomingEditBtn'); if(_upCancel)_upCancel.addEventListener('click',function(){pfUpcomingResetForm();pfUpcomingPanelSet(false);}); /* upcoming3 */ pfUpcomingResetForm(); pfRenderUpcoming();
       document.getElementById('saveReminderBtn').addEventListener('click',()=>window.__pfGateEntry(()=>{const title=document.getElementById('reminderTitle').value.trim();const date=document.getElementById('reminderDate').value;if(!title){showToast('Reminder name dao');return;}if(!date||pfReminderDayDiff(date,pfTodayLocalStr())===null){showToast('Date dao');return;}const d=pfRemindersData();d.push({id:'rem_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),title:title,date:date,done:false,createdAt:new Date().toISOString()});pfSaveRemindersData(d);document.getElementById('reminderTitle').value='';document.getElementById('reminderDate').value=pfTodayLocalStr();renderHomeReminders();showToast('Reminder saved');}));
       document.getElementById('activeCardSelect').addEventListener('change', (e)=>{ activeCardIndex=Number(e.target.value); refreshAll(false); });
       const _ecsEl=document.getElementById('entryCardSelect');
