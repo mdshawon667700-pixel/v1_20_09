@@ -2813,6 +2813,49 @@
     #cardsTab .mini-card.is-current{box-shadow:0 28px 56px rgba(0,0,0,.38),0 8px 24px color-mix(in srgb,var(--home-grad-1) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -18px 34px rgba(0,0,0,.22)}
     #cardsTab .blank-card{border-radius:28px;background:radial-gradient(70% 100% at 85% 0%,color-mix(in srgb,var(--home-grad-2) 24%,transparent),transparent 60%),linear-gradient(155deg,color-mix(in srgb,var(--bg-card) 94%,transparent),color-mix(in srgb,var(--bg-card) 68%,var(--home-grad-2) 14%))}
     @media (prefers-reduced-motion:reduce){.mc-act,#cardsTab .mini-card,.pf-cards-dot{transition:none}}
+
+    /* === Design themes 2026-12-31: layout/design layer, composes with colour themes (data-theme) === */
+    :root{--pfd-radius:24px;--pfd-card-bg:var(--bg-card);--pfd-shadow:0 14px 34px rgba(20,23,31,.10);--pfd-nav-bg:color-mix(in srgb,var(--bg-card) 90%,transparent);--pfd-accent:var(--home-grad-2);}
+    [data-design="darkglass"]{--pfd-radius:26px;--pfd-shadow:0 18px 42px rgba(0,0,0,.45);--pfd-nav-bg:rgba(13,18,32,.82);--pfd-accent:#22d3ee;
+      --bg-app:#070b16;--bg-card:rgba(24,32,54,.72);--bg-subtle:rgba(56,72,112,.45);--bg-input:rgba(24,32,54,.8);
+      --text-primary:#eef4ff;--text-secondary:#a9b8d8;--text-muted:#7183a8;--border-color:rgba(125,211,252,.18);
+      --home-grad-1:#0b1226;--home-grad-2:#7c3aed;--blue:#22d3ee;}
+    [data-design="lightclean"]{--pfd-radius:18px;--pfd-shadow:0 6px 18px rgba(20,23,31,.06);--pfd-nav-bg:rgba(255,255,255,.94);--pfd-accent:#2563eb;
+      --bg-app:#f4f6f9;--bg-card:#ffffff;--bg-subtle:#eef1f5;--bg-input:#f1f4f8;
+      --text-primary:#17202e;--text-secondary:#667386;--text-muted:#98a3b3;--border-color:rgba(23,32,46,.08);
+      --home-grad-1:#1e293b;--home-grad-2:#2563eb;}
+    [data-design] body{background:var(--bg-app);}
+    [data-design="darkglass"] .app-shell{background:radial-gradient(90% 38% at 90% -6%,rgba(34,211,238,.28),transparent 60%),radial-gradient(80% 34% at -10% 14%,rgba(124,58,237,.32),transparent 60%),#070b16;}
+    [data-design="lightclean"] .app-shell{background:linear-gradient(180deg,#fbfcfe,#eef2f7);}
+    [data-design] .total-hero-box{border-radius:calc(var(--pfd-radius) + 6px);padding:28px 20px 24px;box-shadow:var(--pfd-shadow);}
+    [data-design="darkglass"] .total-hero-box{background:radial-gradient(90% 130% at 92% -20%,rgba(34,211,238,.45),transparent 55%),linear-gradient(135deg,#0b1226,#7c3aed 130%);border-color:rgba(125,211,252,.35);}
+    [data-design="lightclean"] .total-hero-box{background:linear-gradient(135deg,#1e293b,#2563eb 135%);}
+    [data-design] .monthly-summary,[data-design] .visual-chart-card,[data-design] .settings-menu-card,
+    [data-design] .settings-builder-card,[data-design] .tx-item,[data-design] .ana-insight,
+    [data-design] .security-status-card,[data-design] .theme-option-card{
+      border-radius:var(--pfd-radius);box-shadow:var(--pfd-shadow);border:1px solid var(--border-color);}
+    [data-design="darkglass"] .monthly-summary,[data-design="darkglass"] .visual-chart-card,
+    [data-design="darkglass"] .settings-menu-card,[data-design="darkglass"] .settings-builder-card,
+    [data-design="darkglass"] .tx-item,[data-design="darkglass"] .ana-insight{
+      background:linear-gradient(155deg,rgba(36,48,82,.72),rgba(16,24,44,.72));backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);}
+    [data-design="lightclean"] .monthly-summary,[data-design="lightclean"] .visual-chart-card,
+    [data-design="lightclean"] .settings-menu-card,[data-design="lightclean"] .settings-builder-card,
+    [data-design="lightclean"] .tx-item,[data-design="lightclean"] .ana-insight{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}
+    [data-design] .quick-btn{border-radius:20px;padding:16px 6px;}
+    [data-design] #homeDenaBtn{border-left:5px solid var(--danger);}
+    [data-design] #homePawnaBtn{border-left:5px solid var(--pfd-accent);}
+    [data-design] .bottom-nav{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));border-radius:26px;
+      padding:8px;border:1px solid var(--border-color);background:var(--pfd-nav-bg);box-shadow:var(--pfd-shadow);
+      backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);}
+    [data-design] .bottom-nav button{border-radius:19px;}
+    [data-design] .bottom-nav button.active{background:linear-gradient(135deg,var(--home-grad-1),var(--pfd-accent) 140%);color:#fff;}
+    .design-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+    .design-option-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+      padding:12px 14px;border-radius:20px;border:2px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);}
+    .design-option-card.active{border-color:var(--pfd-accent);box-shadow:var(--pfd-shadow);}
+    .design-preview{flex:0 0 54px;height:40px;border-radius:12px;border:1px solid var(--border-color);}
+    .design-option-card small{display:block;color:var(--text-secondary);font-weight:600;margin-top:2px;}
+    .design-check{margin-left:auto;font-weight:900;color:var(--pfd-accent);}
   </style>
 </head>
 <body>
@@ -3477,6 +3520,10 @@
         <!-- 3. Themes & Language Panel -->
         <div id="appearanceTab" class="settings-tab-panel" style="display:none;">
           <div class="form-group">
+            <label class="form-label">Design / Template</label>
+            <div class="design-grid" id="settingsDesignGrid"></div>
+          </div>
+          <div class="form-group">
             <label class="form-label" data-i18n="chooseTheme">Choose App Theme</label>
             <div class="theme-grid" id="settingsThemeGrid"></div>
           </div>
@@ -3752,6 +3799,32 @@
        Moving them out keeps every popup truly centered. IDs and handlers
        are unaffected (looked up by id after this runs). */
     document.querySelectorAll('.pf-modal').forEach(function(m){ document.body.appendChild(m); });
+
+    const APP_DESIGNS = [
+      { id:'bluepremium', name:'Blue Premium', desc:'Default clean premium look', preview:'linear-gradient(135deg,#14171f,#3b82f6)' },
+      { id:'darkglass', name:'Dark Glass Neon', desc:'Dark glass with neon glow', preview:'linear-gradient(135deg,#070b16,#7c3aed 60%,#22d3ee)' },
+      { id:'lightclean', name:'Light Clean', desc:'Light, simple and calm', preview:'linear-gradient(135deg,#ffffff 55%,#2563eb)' }
+    ];
+    function pfGetDesign(){ try{ const d=localStorage.getItem('pocketflow_design'); return APP_DESIGNS.some(x=>x.id===d)?d:'bluepremium'; }catch(e){ return 'bluepremium'; } }
+    function pfApplyDesign(){
+      const d=pfGetDesign();
+      document.documentElement.setAttribute('data-design',d);
+      if(document.body) document.body.setAttribute('data-design',d);
+      return d;
+    }
+    function pfRenderDesignGrid(){
+      const box=document.getElementById('settingsDesignGrid'); if(!box) return;
+      const cur=pfGetDesign(); box.innerHTML='';
+      APP_DESIGNS.forEach(ds=>{
+        const b=document.createElement('button'); b.type='button';
+        b.className='design-option-card'+(cur===ds.id?' active':'');
+        b.setAttribute('data-design-option',ds.id);
+        b.innerHTML='<span class="design-preview" style="background:'+ds.preview+'"></span><span><b>'+ds.name+'</b><small>'+ds.desc+'</small></span>'+(cur===ds.id?'<span class="design-check">✓</span>':'');
+        b.addEventListener('click',()=>{ try{localStorage.setItem('pocketflow_design',ds.id);}catch(e){}
+          pfApplyDesign(); pfRenderDesignGrid(); if(typeof triggerHaptic==='function') triggerHaptic(); });
+        box.appendChild(b);
+      });
+    }
     const APP_THEMES = [
       { id: 'light', name: 'Light Minimal', bg: '#f5f6f8', accent: '#14171f', meta: '#f5f6f8' },
       { id: 'dark', name: 'Midnight Dark', bg: '#0f1218', accent: '#3b82f6', meta: '#0f1218' },
@@ -7212,6 +7285,7 @@
     }
 
     function applyTheme() {
+      pfApplyDesign();
       const themeId = state.theme || 'light';
       document.documentElement.setAttribute('data-theme', themeId);
       document.body.setAttribute('data-theme', themeId);
@@ -7251,6 +7325,7 @@
     }
 
     function renderThemeAndLangGrids() {
+      pfRenderDesignGrid();
       const container = document.getElementById('settingsThemeGrid');
       if (container) {
         container.innerHTML = '';
